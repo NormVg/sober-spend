@@ -10,10 +10,11 @@ import { QueryClientProvider } from '@tanstack/react-query';
 import { DarkTheme, router, Stack, ThemeProvider, usePathname } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { Platform, StyleSheet, View } from 'react-native';
 
 import { ToastHost } from '@/components/toast';
+import { BootScreen } from '@/components/boot-screen';
 import { Colors } from '@/constants/theme';
 import { captureConnectLink, pendingConnect, usePendingConnect } from '@/features/connect/pending';
 import { useSession } from '@/features/session/session';
@@ -52,7 +53,13 @@ export default function RootLayout() {
     BricolageGrotesque_700Bold,
     BricolageGrotesque_800ExtraBold,
   });
-  const ready = (fontsLoaded || !!fontError) && !sessionPending;
+  // Never wait on fonts for ever: after a few seconds the app opens in the fallback face.
+  const [fontsTimedOut, setFontsTimedOut] = useState(false);
+  useEffect(() => {
+    const id = setTimeout(() => setFontsTimedOut(true), 4000);
+    return () => clearTimeout(id);
+  }, []);
+  const ready = (fontsLoaded || !!fontError || fontsTimedOut) && !sessionPending;
 
   useEffect(() => {
     if (ready) SplashScreen.hideAsync();
@@ -68,7 +75,8 @@ export default function RootLayout() {
       router.push({ pathname: '/connect/[code]', params: { code: pending } });
   }, [session, pending, pathname]);
 
-  if (!ready) return null;
+  // Phones keep the native splash up until ready; the web shows its own boot screen.
+  if (!ready) return Platform.OS === 'web' ? <BootScreen /> : null;
 
   return (
     <QueryClientProvider client={queryClient}>

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Alert, StyleSheet, View } from 'react-native';
+import { Alert, Platform, StyleSheet, View } from 'react-native';
 import Animated from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -24,11 +24,12 @@ export default function SignInScreen() {
     setBusy(true);
     try {
       await signInWithGoogle();
+      // Web: the page is now leaving for Google, so stay busy until it's gone.
+      // Phone: on success this screen unmounts; on cancel the button comes back.
+      if (Platform.OS !== 'web') setBusy(false);
     } catch (e) {
-      Alert.alert('Couldn’t sign in', e instanceof Error ? e.message : 'Try again.');
-    } finally {
-      // On success this screen unmounts as the app opens; on cancel the button comes back.
       setBusy(false);
+      Alert.alert('Couldn’t sign in', e instanceof Error ? e.message : 'Try again.');
     }
   };
 
@@ -47,6 +48,7 @@ export default function SignInScreen() {
             icon="google"
             onPress={continueWithGoogle}
             loading={busy}
+            loadingLabel="Opening Google…"
           />
           <Text variant="meta" style={styles.note}>
             Friends see your name and your code, nothing else.

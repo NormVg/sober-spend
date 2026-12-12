@@ -22,6 +22,8 @@ type Props = {
   icon?: IconName;
   disabled?: boolean;
   loading?: boolean;
+  /** Said beside the spinner while loading, e.g. "Opening Google…". */
+  loadingLabel?: string;
   style?: StyleProp<ViewStyle>;
 };
 
@@ -44,6 +46,7 @@ export function Button({
   icon,
   disabled,
   loading,
+  loadingLabel,
   style,
 }: Props) {
   const fg = disabled ? Colors.faint : FG[variant];
@@ -61,7 +64,10 @@ export function Button({
       accessibilityState={{ disabled: inactive, busy: loading }}
       style={[styles.base, styles[variant], disabled && styles.disabled, style]}>
       {loading ? (
-        <ActivityIndicator color={fg} />
+        <>
+          <ActivityIndicator color={fg} />
+          {loadingLabel && <Text style={[styles.label, { color: fg }]}>{loadingLabel}</Text>}
+        </>
       ) : (
         <>
           {icon && <Icon name={icon} size={20} color={fg} />}
