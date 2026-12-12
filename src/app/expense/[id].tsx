@@ -11,14 +11,18 @@ import { Numeral } from '@/components/numeral';
 import { LeaderLine, Perforation, Receipt } from '@/components/receipt';
 import { Refresh } from '@/components/refresh';
 import { EmptyState, ErrorState, Loading, Screen } from '@/components/screen';
+import { SectionLabel } from '@/components/section-label';
 import { Text } from '@/components/text';
 import { showToast } from '@/components/toast';
 import { TopBar } from '@/components/top-bar';
 import { Colors, Fonts, Spacing } from '@/constants/theme';
+import { monthRange, shareOf } from '@/domain/balances';
 import type { Expense, Ledger } from '@/domain/types';
 import { CATEGORY_META } from '@/features/ledger/categories';
 import { firstName, impactOf } from '@/features/ledger/derive';
+import { ExpenseRow } from '@/features/ledger/expense-row';
 import { useCurrency } from '@/features/settings/currency';
+import { monthName } from '@/lib/dates';
 import { formatMoney } from '@/lib/money';
 
 /**
@@ -88,9 +92,10 @@ export default function ExpenseScreen() {
         </Animated.View>
         <Animated.View entering={riseIn(120)}>
           <Outcome expense={expense} ledger={ledger} />
+          <MonthContext expense={expense} ledger={ledger} />
         </Animated.View>
         {canDelete && (
-          <Animated.View entering={riseIn(180)}>
+          <Animated.View entering={riseIn(180)} style={styles.delete}>
             <Button
               label="Delete expense"
               icon="trash"
@@ -106,6 +111,8 @@ export default function ExpenseScreen() {
 }
 
 function ExpenseReceipt({ expense, ledger }: { expense: Expense; ledger: Ledger }) {
+  const currency = useCurrency();
+  const money = (minor: number) => formatMoney(minor, currency.code);
   const me = ledger.me.id;
   const kind = CATEGORY_META[expense.category];
   const group = ledger.groups.find((g) => g.id === expense.groupId);
@@ -116,6 +123,7 @@ function ExpenseReceipt({ expense, ledger }: { expense: Expense; ledger: Ledger 
     month: 'short',
   });
   const nameOf = (id: string) => (id === me ? 'You' : (ledger.users[id]?.name ?? 'Someone'));
+  const personal = expense.splits.length === 1 && expense.splits[0].userId === expense.paidBy;
   // The payer first, then everyone else.
   const splits = [...expense.splits].sort(
     (a, b) => Number(b.userId === expense.paidBy) - Number(a.userId === expense.paidBy),
@@ -138,39 +146,41 @@ function ExpenseReceipt({ expense, ledger }: { expense: Expense; ledger: Ledger 
       </Text>
       {group && <Text variant="meta">{when}</Text>}
 
-      <Perforation />
+      {!personal && <Perforation />}
 
-      <View style={styles.lines}>
-        {splits.map((s) => {
-          const isPayer = s.userId === expense.paidBy;
-          const status = isPayer
-            ? 'paid the bill'
-            : `owes ${expense.paidBy === me ? 'you' : payer}`;
-          const statusColor = isPayer
-            ? 'muted'
-            : expense.paidBy === me
-              ? 'owed'
-              : s.userId === me
-                ? 'owe'
-                : 'muted';
-          return (
-            <View key={s.userId} style={styles.line}>
-              <LeaderLine
-                left={
-                  <View style={styles.who}>
-                    <Avatar name={nameOf(s.userId)} size={26} />
-                    <Text variant="bodyStrong">{nameOf(s.userId)}</Text>
-                  </View>
-                }
-                right={<Numeral minor={s.shareMinor} size="small" />}
-              />
-              <Text variant="meta" color={statusColor} style={styles.status}>
-                {status}
-              </Text>
-            </View>
-          );
-        })}
-      </View>
+      {!personal && (
+        <View style={styles.lines}>
+          {splits.map((s) => {
+            const isPayer = s.userId === expense.paidBy;
+            const status = isPayer
+              ? `paid ${money(expense.amountMinor)}`
+              : `owes ${expense.paidBy === me ? 'you' : payer}`;
+            const statusColor = isPayer
+              ? 'muted'
+              : expense.paidBy === me
+                ? 'owed'
+                : s.userId === me
+                  ? 'owe'
+                  : 'muted';
+            return (
+              <View key={s.userId} style={styles.line}>
+                <LeaderLine
+                  left={
+                    <View style={styles.who}>
+                      <Avatar name={nameOf(s.userId)} size={26} />
+                      <Text variant="bodyStrong">{nameOf(s.userId)}</Text>
+                    </View>
+                  }
+                  right={<Numeral minor={s.shareMinor} size="small" />}
+                />
+                <Text variant="meta" color={statusColor} style={styles.status}>
+                  {status}
+                </Text>
+              </View>
+            );
+          })}
+        </View>
+      )}
 
       <Perforation />
 
@@ -178,8 +188,9 @@ function ExpenseReceipt({ expense, ledger }: { expense: Expense; ledger: Ledger 
         <View>
           <Text variant="label">Total</Text>
           <Text variant="meta">
-            paid by {payer === 'You' ? 'you' : payer}
-            {expense.splits.length > 1 ? ` · split ${expense.splits.length} ways` : ''}
+            {personal
+              ? 'just you'
+              : `paid by ${payer === 'You' ? 'you' : payer} · split ${expense.splits.length} ways`}
           </Text>
         </View>
         <Numeral minor={expense.amountMinor} size="large" color="blush" symbol animate />
@@ -216,8 +227,7 @@ function Outcome({ expense, ledger }: { expense: Expense; ledger: Ledger }) {
       tail: ' for this.',
       color: 'owe',
     };
-  else if (impact.kind === 'personal')
-    sentence = { lead: 'Just yours. It counts toward your month.' };
+  else if (impact.kind === 'personal') return null;
   else sentence = { lead: 'You weren’t part of this one.' };
 
   return (
@@ -231,6 +241,42 @@ function Outcome({ expense, ledger }: { expense: Expense; ledger: Ledger }) {
         )}
         {sentence.tail}
       </Text>
+    </View>
+  );
+}
+
+/**
+ * Tracking context: this kind of spending across the month, with the other entries, so one
+ * receipt answers "how much have I spent on food lately?".
+ */
+function MonthContext({ expense, ledger }: { expense: Expense; ledger: Ledger }) {
+  const currency = useCurrency();
+  const me = ledger.me.id;
+  if (shareOf(expense, me) === 0) return null;
+  const when = new Date(expense.createdAt);
+  const range = monthRange(when);
+  const kind = CATEGORY_META[expense.category];
+  const same = ledger.expenses.filter((e) => {
+    const t = new Date(e.createdAt);
+    return e.category === expense.category && t >= range.from && t < range.to && shareOf(e, me) > 0;
+  });
+  const total = same.reduce((sum, e) => sum + shareOf(e, me), 0);
+  const others = same.filter((e) => e.id !== expense.id).slice(0, 6);
+
+  return (
+    <View style={styles.context}>
+      <SectionLabel aside={`yours ${formatMoney(total, currency.code)}`}>
+        {`${kind.label} in ${monthName(when)}`}
+      </SectionLabel>
+      {others.length === 0 ? (
+        <Text variant="meta" style={styles.contextEmpty}>
+          The only {kind.label.toLowerCase()} expense this month.
+        </Text>
+      ) : (
+        others.map((e, i) => (
+          <ExpenseRow key={e.id} expense={e} ledger={ledger} showDate index={i} />
+        ))
+      )}
     </View>
   );
 }
@@ -260,15 +306,18 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     gap: Spacing.three,
   },
+  context: { marginHorizontal: -Spacing.three, paddingTop: Spacing.two },
+  contextEmpty: { paddingHorizontal: Spacing.four, paddingTop: Spacing.two },
+  delete: { marginTop: Spacing.four },
   outcome: {
     paddingHorizontal: Spacing.two,
     paddingTop: Spacing.four,
-    paddingBottom: Spacing.three,
+    paddingBottom: 0,
   },
   sentence: {
     fontFamily: Fonts.semibold,
-    fontSize: 20,
-    lineHeight: 27,
+    fontSize: 18,
+    lineHeight: 25,
     letterSpacing: -0.3,
     color: Colors.text,
   },
