@@ -1,0 +1,9 @@
+# Its own pnpm root, so the Expo app's install (and EAS Build) never pulls in Nuxt.
+packages:
+  - '.'
+
+# esbuild ships prebuilt binaries; its install script only double-checks them.
+ignoredBuiltDependencies: # pnpm 10
+  - esbuild
+allowBuilds: # pnpm 11
+  esbuild: false

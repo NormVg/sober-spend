@@ -7,7 +7,7 @@ module.exports = defineConfig([
   expoConfig,
   prettier,
   {
-    ignores: ['dist/*', '.expo/*', 'ios/*', 'android/*'],
+    ignores: ['dist/*', '.expo/*', 'ios/*', 'android/*', 'server/**'],
     rules: {
       'no-console': ['warn', { allow: ['warn', 'error'] }],
       'react-hooks/exhaustive-deps': 'error',

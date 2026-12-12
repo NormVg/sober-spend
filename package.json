@@ -60,7 +60,8 @@
     "testPathIgnorePatterns": [
       "/node_modules/",
       "/ios/",
-      "/android/"
+      "/android/",
+      "<rootDir>/server/"
     ]
   }
 }
