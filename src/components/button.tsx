@@ -1,0 +1,130 @@
+import * as Haptics from 'expo-haptics';
+import {
+  ActivityIndicator,
+  Pressable,
+  StyleSheet,
+  View,
+  type StyleProp,
+  type ViewStyle,
+} from 'react-native';
+
+import { Colors, Fonts, Radius, Spacing } from '@/constants/theme';
+
+import { Icon, type IconName } from './icon';
+import { PressableScale } from './motion';
+import { Text } from './text';
+
+type Props = {
+  label: string;
+  onPress: () => void;
+  /** primary: the one action on a screen. secondary: a quieter alternative. ghost: text only. */
+  variant?: 'primary' | 'secondary' | 'ghost' | 'danger' | 'dangerGhost';
+  icon?: IconName;
+  disabled?: boolean;
+  loading?: boolean;
+  style?: StyleProp<ViewStyle>;
+};
+
+export function tapFeedback() {
+  Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
+}
+
+const FG = {
+  primary: Colors.onBlush,
+  secondary: Colors.text,
+  ghost: Colors.muted,
+  danger: Colors.danger,
+  dangerGhost: Colors.danger,
+} as const;
+
+export function Button({
+  label,
+  onPress,
+  variant = 'primary',
+  icon,
+  disabled,
+  loading,
+  style,
+}: Props) {
+  const fg = disabled ? Colors.faint : FG[variant];
+  const inactive = disabled || loading;
+  return (
+    <PressableScale
+      scaleTo={0.97}
+      onPress={() => {
+        tapFeedback();
+        onPress();
+      }}
+      disabled={inactive}
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      accessibilityState={{ disabled: inactive, busy: loading }}
+      style={[styles.base, styles[variant], disabled && styles.disabled, style]}>
+      {loading ? (
+        <ActivityIndicator color={fg} />
+      ) : (
+        <>
+          {icon && <Icon name={icon} size={20} color={fg} />}
+          <Text style={[styles.label, { color: fg }]}>{label}</Text>
+        </>
+      )}
+    </PressableScale>
+  );
+}
+
+/** An icon in a round, quiet well, with a 44pt hit area. */
+export function IconButton({
+  icon,
+  label,
+  onPress,
+}: {
+  icon: IconName;
+  label: string;
+  onPress: () => void;
+}) {
+  return (
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      hitSlop={4}
+      style={styles.iconHit}>
+      {({ pressed }) => (
+        <View style={[styles.well, pressed && styles.wellPressed]}>
+          <Icon name={icon} size={20} color={Colors.text} />
+        </View>
+      )}
+    </Pressable>
+  );
+}
+
+const styles = StyleSheet.create({
+  base: {
+    minHeight: 56,
+    borderRadius: Radius.pill,
+    borderCurve: 'continuous',
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: Spacing.two,
+    paddingHorizontal: Spacing.four,
+  },
+  primary: { backgroundColor: Colors.blush },
+  secondary: { backgroundColor: Colors.surfaceHigh },
+  ghost: { minHeight: 44 },
+  danger: { backgroundColor: 'rgba(255, 77, 90, 0.12)' },
+  dangerGhost: { minHeight: 44 },
+  // Disabled reads as "not yet": a quiet well, not a faded version of the real thing.
+  disabled: { backgroundColor: Colors.surface },
+  label: { fontFamily: Fonts.bold, fontSize: 16, letterSpacing: -0.2 },
+  iconHit: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
+  well: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: Colors.surface,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  wellPressed: { backgroundColor: Colors.surfaceHigh, transform: [{ scale: 0.92 }] },
+});
