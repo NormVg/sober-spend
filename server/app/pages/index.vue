@@ -20,53 +20,98 @@
       ></ClientOnly>
     </section>
 
-    <!-- How it works: a real sequence, so it's numbered. -->
-    <section id="how" class="wrap how">
-      <p class="label">How it works</p>
-      <ol>
-        <li>
-          <span class="step num">1</span>
-          <h3>Scan their code</h3>
-          <p>
-            Every person and every group has a QR. Scan it once and you’re connected — no usernames,
-            no phone numbers.
-          </p>
-        </li>
-        <li>
-          <span class="step num">2</span>
-          <h3>Add what you paid</h3>
-          <p>
-            Split equally, or type the amounts you know and the rest fills itself in. Shares always
-            add up to the paisa.
-          </p>
-        </li>
-        <li>
-          <span class="step num">3</span>
-          <h3>Settle up</h3>
-          <p>See who owes whom, pay them back however you like, and record it in two taps.</p>
-        </li>
-      </ol>
+    <!-- How it works: the steps, and the split itself, live. -->
+    <section ref="howEl" class="wrap split how" :class="{ in: howIn }">
+      <div class="copy">
+        <p class="label reveal">How it works</p>
+        <h2 class="reveal" style="--d: 60ms">Scan. Split. Settle.</h2>
+        <ol class="steps">
+          <li
+            v-for="(step, i) in steps"
+            :key="step.title"
+            class="reveal"
+            :style="{ '--d': `${140 + i * 70}ms` }">
+            <span class="step num">{{ i + 1 }}</span>
+            <div>
+              <h3>{{ step.title }}</h3>
+              <p>{{ step.body }}</p>
+            </div>
+          </li>
+        </ol>
+      </div>
+      <ClientOnly>
+        <HairlineFigure
+          class="split-fig reveal"
+          style="--d: 120ms"
+          name="split"
+          label="A ₹1,000 bill cut into equal slices. Move along it to split it more ways.">
+          <template #default="{ code }">
+            <div class="shares">
+              <div class="shares-head">
+                <span class="label">Dinner · ₹1,000</span>
+                <span class="label shares-ways">{{ ways(code) }} ways</span>
+              </div>
+              <TransitionGroup tag="div" name="chip" class="chips">
+                <span
+                  v-for="(share, i) in sharesOf(ways(code))"
+                  :key="i"
+                  class="chip"
+                  :class="{ mine: i === 0 }">
+                  <span class="chip-who">{{ i === 0 ? 'you' : friends[i - 1] }}</span>
+                  <span class="num">₹{{ share }}</span>
+                </span>
+              </TransitionGroup>
+              <p class="shares-sum"><span class="pip" /> Adds up to ₹1,000.00, to the paisa.</p>
+            </div>
+          </template>
+        </HairlineFigure>
+        <template #fallback><div class="split-hold" /></template>
+      </ClientOnly>
     </section>
 
-    <!-- One balance per person. -->
-    <section class="wrap split">
+    <!-- One balance per person: switch the group, watch the numbers move. -->
+    <section ref="peopleEl" class="wrap split" :class="{ in: peopleIn }">
       <div class="copy">
-        <p class="label">People</p>
-        <h2>One number per person.</h2>
-        <p>
-          The Goa trip, the flat, that one dinner — Sober Spend nets it all into a single balance
-          with each friend. Mint is coming to you, coral is yours to pay.
+        <p class="label reveal">People</p>
+        <h2 class="reveal" style="--d: 60ms">One number per person.</h2>
+        <p class="reveal" style="--d: 120ms">
+          Riya is up ₹1,130 on the Goa trip and down ₹280 on the flat. You don’t have to do that
+          maths: she owes you ₹850, full stop. Switch the view and watch it net.
         </p>
       </div>
-      <div class="card">
-        <div class="card-hero">
-          <div class="label">Net · all friends</div>
-          <div class="num hero-num" style="color: var(--owed)"><span class="sym">₹</span>2,930</div>
-          <div class="muted small">₹3,250 coming in · ₹320 going out</div>
-          <div class="rule" />
+      <div class="card people reveal" style="--d: 100ms">
+        <div class="seg" role="tablist" aria-label="Show balances for">
+          <span class="seg-thumb" :style="{ transform: `translateX(${groupIndex * 100}%)` }" />
+          <button
+            v-for="(g, i) in GROUPS"
+            :key="g"
+            type="button"
+            role="tab"
+            :aria-selected="i === groupIndex"
+            :class="{ on: i === groupIndex }"
+            @click="groupIndex = i">
+            {{ g }}
+          </button>
         </div>
-        <ul class="rows">
-          <li v-for="r in balances" :key="r.name">
+        <div class="card-hero">
+          <div class="label">
+            {{ groupIndex === 0 ? 'Net · all friends' : `Net · ${GROUPS[groupIndex]}` }}
+          </div>
+          <div class="hero-num" :style="{ color: net >= 0 ? 'var(--owed)' : 'var(--owe)' }">
+            <span class="sym">{{ net < 0 ? '−₹' : '₹' }}</span><GlideNum
+              :value="Math.abs(net)"
+              :go="peopleIn" />
+          </div>
+          <div class="muted small">
+            ₹<GlideNum :value="comingIn" :go="peopleIn" /> coming in · ₹<GlideNum
+              :value="goingOut"
+              :go="peopleIn" />
+            going out
+          </div>
+          <div class="rule draw" />
+        </div>
+        <TransitionGroup tag="ul" name="row" class="rows">
+          <li v-for="r in rows" :key="r.name">
             <span class="avatar lg" :style="{ background: r.bg, color: r.fg }">{{
               r.name[0]
             }}</span>
@@ -75,32 +120,37 @@
               <span class="muted small">{{ r.where }}</span>
             </span>
             <span class="row-amt">
-              <span class="num" :style="{ color: r.zero ? 'var(--muted)' : 'var(--text)' }">{{
-                r.amount
-              }}</span>
-              <span class="small" :style="{ color: r.color }">{{ r.note }}</span>
+              <span
+                :style="{ color: r.amount === 0 ? 'var(--muted)' : 'var(--text)' }"
+                class="row-num"
+                >₹<GlideNum :value="Math.abs(r.amount)" :go="peopleIn" :duration="700"
+              /></span>
+              <span class="small" :style="{ color: tone(r.amount) }">{{ note(r.amount) }}</span>
             </span>
           </li>
-        </ul>
+        </TransitionGroup>
       </div>
     </section>
 
-    <!-- The pass: how people connect. -->
-    <section class="wrap split reverse">
+    <!-- The pass: a camera finds it, and you're connected. -->
+    <section ref="passEl" class="wrap split reverse" :class="{ in: passIn }">
       <div class="copy">
-        <p class="label">Connect</p>
-        <h2>Scan, don’t search.</h2>
-        <p>
+        <p class="label reveal">Connect</p>
+        <h2 class="reveal" style="--d: 60ms">Scan, don’t search.</h2>
+        <p class="reveal" style="--d: 120ms">
           Your code is a ticket. A friend points their camera at it and you’re in each other’s tab.
           Groups work the same way: one scan and you’ve joined the trip.
         </p>
       </div>
-      <div class="pass-wrap">
-        <div class="pass">
+      <div class="pass-wrap reveal" style="--d: 100ms" @pointermove="tilt" @pointerleave="untilt">
+        <div class="pass" :style="passTilt">
           <div class="pass-top">
             <span class="pass-eyebrow">Scan to split with</span>
             <span class="pass-name">Asha Verma</span>
-            <div class="pass-qr"><QrArt /></div>
+            <div class="pass-qr">
+              <QrArt />
+              <span class="scan" aria-hidden="true" />
+            </div>
           </div>
           <div class="pass-tear" aria-hidden="true" />
           <button
@@ -112,27 +162,31 @@
             <span class="pass-hint">{{ copied ? 'copied' : 'tap to copy' }}</span>
           </button>
         </div>
+        <p class="found" aria-hidden="true">
+          <span class="avatar" style="background: #3b2a22; color: #ffb36b">A</span>
+          <span><strong>Asha added.</strong> You’re in each other’s tab.</span>
+        </p>
       </div>
     </section>
 
-    <!-- Personal tab. -->
-    <section class="wrap split">
+    <!-- Personal tab: the month prints. -->
+    <section ref="tabEl" class="wrap split" :class="{ in: tabIn }">
       <div class="copy">
-        <p class="label">Your tab</p>
-        <h2>Your own month, too.</h2>
-        <p>
+        <p class="label reveal">Your tab</p>
+        <h2 class="reveal" style="--d: 60ms">Your own month, too.</h2>
+        <p class="reveal" style="--d: 120ms">
           Every share you owe and everything you spend alone adds up to one number for the month —
           tagged by kind, so you can see where it went.
         </p>
       </div>
       <div class="paper tab">
-        <div class="tab-head">
+        <div class="tab-head print" style="--i: 0">
           <span class="label">Your share · December</span>
           <span class="muted small">Day 13 of 31</span>
         </div>
-        <div class="perf" />
+        <div class="perf print" style="--i: 1" />
         <ul class="tab-lines">
-          <li v-for="e in month" :key="e.what" class="leader">
+          <li v-for="(e, i) in month" :key="e.what" class="leader print" :style="{ '--i': i + 2 }">
             <span class="tab-what">
               <strong>{{ e.what }}</strong>
               <span class="small" :style="{ color: e.color }"
@@ -142,17 +196,23 @@
             <span class="dots" />
             <span class="num tab-amt">{{ e.amount }}</span>
           </li>
-          <li class="tab-more muted small">+ 19 more this month</li>
+          <li class="tab-more muted small print" :style="{ '--i': month.length + 2 }">
+            + 19 more this month
+          </li>
         </ul>
-        <div class="perf" />
-        <div class="tab-total">
+        <div class="perf print" :style="{ '--i': month.length + 3 }" />
+        <div class="tab-total print" :style="{ '--i': month.length + 4 }">
           <div>
             <div class="label">Total</div>
             <div class="muted small">23 receipts</div>
           </div>
-          <div class="num tab-sum"><span class="sym">₹</span>18,240</div>
+          <div class="tab-sum">
+            <span class="sym">₹</span><GlideNum :value="18240" :go="tabTotal" :duration="1100" />
+          </div>
         </div>
-        <p class="tab-note">That’s about ₹1,400 a day so far.</p>
+        <p class="tab-note print" :style="{ '--i': month.length + 5 }">
+          That’s about ₹1,400 a day so far.
+        </p>
       </div>
     </section>
 
@@ -180,7 +240,65 @@
 <script setup lang="ts">
 const { androidUrl } = useRuntimeConfig().public;
 
-// The pass's stub copies its code, as in the app.
+/* How it works */
+const howEl = ref<HTMLElement | null>(null);
+const howIn = useInView(howEl);
+const steps = [
+  {
+    title: 'Scan their code',
+    body: 'Every person and group has a QR. One scan and you’re connected.',
+  },
+  { title: 'Add what you paid', body: 'Equal or exact. Whatever’s left over fills itself in.' },
+  { title: 'Settle up', body: 'Pay them back however you like, then mark it in two taps.' },
+];
+const friends = ['Aman', 'Riya', 'Kabir', 'Meera', 'Dev'];
+/** The figure reads out "4 ways"; at rest it's split three ways. */
+const ways = (code: string) => Number.parseInt(code, 10) || 3;
+/** ₹1,000 in paise split n ways, the leftover paise going one each to the first shares. */
+function sharesOf(n: number) {
+  const total = 100000;
+  const base = Math.floor(total / n);
+  const extra = total - base * n;
+  return Array.from({ length: n }, (_, i) => ((base + (i < extra ? 1 : 0)) / 100).toFixed(2));
+}
+
+/* People */
+const peopleEl = ref<HTMLElement | null>(null);
+const peopleIn = useInView(peopleEl);
+const GROUPS = ['Everything', 'Goa trip', 'Flat'] as const;
+const groupIndex = ref(0);
+type Person = { name: string; bg: string; fg: string; by: Record<string, [number, string]> };
+const PEOPLE: Person[] = [
+  { name: 'Aman', bg: '#232c40', fg: '#7fb2ff', by: { 'Goa trip': [2400, 'dinner, cab'] } },
+  {
+    name: 'Riya',
+    bg: '#3b2a22',
+    fg: '#ffb36b',
+    by: { 'Goa trip': [1130, 'dinner, cab, petrol'], Flat: [-280, 'groceries'] },
+  },
+  { name: 'Kabir', bg: '#2a2340', fg: '#b9a0ff', by: { Flat: [-320, 'electricity'] } },
+  { name: 'Meera', bg: '#1f3330', fg: '#6fd8e6', by: { Movies: [0, 'tickets'] } },
+];
+const rows = computed(() => {
+  const group = GROUPS[groupIndex.value] ?? 'Everything';
+  return PEOPLE.flatMap((p) => {
+    if (group === 'Everything') {
+      const amount = Object.values(p.by).reduce((sum, [v]) => sum + v, 0);
+      return [{ ...p, amount, where: Object.keys(p.by).join(' · ') }];
+    }
+    const entry = p.by[group];
+    return entry ? [{ ...p, amount: entry[0], where: entry[1] }] : [];
+  });
+});
+const net = computed(() => rows.value.reduce((s, r) => s + r.amount, 0));
+const comingIn = computed(() => rows.value.reduce((s, r) => s + Math.max(0, r.amount), 0));
+const goingOut = computed(() => rows.value.reduce((s, r) => s - Math.min(0, r.amount), 0));
+const note = (v: number) => (v > 0 ? 'owes you' : v < 0 ? 'you owe' : 'settled');
+const tone = (v: number) => (v > 0 ? 'var(--owed)' : v < 0 ? 'var(--owe)' : 'var(--muted)');
+
+/* Pass */
+const passEl = ref<HTMLElement | null>(null);
+const passIn = useInView(passEl);
 const code = 'U-7KQ2MX';
 const copied = ref(false);
 async function copy() {
@@ -192,47 +310,25 @@ async function copy() {
     console.error('[pass] Couldn’t copy the code', error);
   }
 }
+/** The ticket leans a few degrees toward the pointer. */
+const passTilt = ref<Record<string, string>>({});
+function tilt(e: PointerEvent) {
+  if (e.pointerType !== 'mouse' || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const r = (e.currentTarget as HTMLElement).getBoundingClientRect();
+  const x = (e.clientX - r.left) / r.width - 0.5;
+  const y = (e.clientY - r.top) / r.height - 0.5;
+  passTilt.value = { transform: `perspective(900px) rotateY(${x * 10}deg) rotateX(${-y * 8}deg)` };
+}
+const untilt = () => (passTilt.value = {});
 
-const balances = [
-  {
-    name: 'Aman',
-    where: 'Goa trip · dinner',
-    amount: '₹2,400',
-    note: 'owes you',
-    color: 'var(--owed)',
-    bg: '#232c40',
-    fg: '#7fb2ff',
-  },
-  {
-    name: 'Riya',
-    where: 'Goa trip · flat',
-    amount: '₹850',
-    note: 'owes you',
-    color: 'var(--owed)',
-    bg: '#3b2a22',
-    fg: '#ffb36b',
-  },
-  {
-    name: 'Kabir',
-    where: 'Flat',
-    amount: '₹320',
-    note: 'you owe',
-    color: 'var(--owe)',
-    bg: '#2a2340',
-    fg: '#b9a0ff',
-  },
-  {
-    name: 'Meera',
-    where: 'Movies',
-    amount: '₹0',
-    note: 'settled',
-    color: 'var(--muted)',
-    bg: '#1f3330',
-    fg: '#6fd8e6',
-    zero: true,
-  },
-];
-
+/* Your tab */
+const tabEl = ref<HTMLElement | null>(null);
+const tabIn = useInView(tabEl);
+// the total counts once the lines above it have printed
+const tabTotal = ref(false);
+watch(tabIn, (v) => {
+  if (v) setTimeout(() => (tabTotal.value = true), 850);
+});
 const month = [
   {
     what: 'Dinner at the shack',
@@ -263,7 +359,7 @@ useHead({ title: 'Sober Spend — split it with friends' });
   gap: clamp(32px, 6vw, 88px);
   align-items: center;
   padding-top: clamp(24px, 6vw, 72px);
-  padding-bottom: clamp(56px, 8vw, 112px);
+  padding-bottom: clamp(8px, 2vw, 24px);
 }
 h1 {
   margin: 14px 0 22px;
@@ -309,23 +405,32 @@ h1 {
   letter-spacing: 0;
 }
 
-/* ---------- How ---------- */
-.how {
-  padding-top: 24px;
-  padding-bottom: 24px;
+/* ---------- Motion: sections arrive when they scroll in (only with script: html.motion) ---------- */
+.motion .reveal {
+  opacity: 0;
+  transform: translateY(14px);
 }
-.how ol {
+.in .reveal {
+  opacity: 1;
+  transform: none;
+  transition:
+    opacity 600ms var(--ease) var(--d, 0ms),
+    transform 600ms var(--ease) var(--d, 0ms);
+}
+
+/* ---------- How ---------- */
+.steps {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 18px;
-  margin: 18px 0 0;
+  gap: 22px;
+  margin: 30px 0 0;
   padding: 0;
   list-style: none;
 }
-.how li {
-  padding: 28px;
-  border-radius: 22px;
-  background: var(--surface);
+.steps li {
+  display: grid;
+  grid-template-columns: 36px 1fr;
+  gap: 16px;
+  align-items: start;
 }
 .step {
   display: inline-grid;
@@ -337,15 +442,97 @@ h1 {
   color: var(--blush);
   font-size: 16px;
 }
-.how h3 {
-  margin: 18px 0 8px;
+.steps h3 {
+  margin: 4px 0;
   font-weight: 800;
-  font-size: 24px;
+  font-size: 22px;
   letter-spacing: -0.03em;
 }
-.how p {
+.steps p {
   margin: 0;
   color: var(--muted);
+  font-size: 17px;
+}
+.split-fig,
+.split-hold {
+  max-width: 560px;
+  width: 100%;
+  justify-self: center;
+}
+.split-hold {
+  aspect-ratio: 5 / 4;
+}
+.shares {
+  margin: 4px auto 0;
+  max-width: 440px;
+  padding: 18px 22px;
+  border-radius: 20px;
+  background: var(--surface);
+}
+.shares-head {
+  display: flex;
+  justify-content: space-between;
+}
+.shares-ways {
+  color: var(--blush);
+}
+.chips {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 14px;
+}
+.chip {
+  display: grid;
+  gap: 2px;
+  min-width: 84px;
+  padding: 8px 12px;
+  border-radius: 12px;
+  background: var(--surface-high);
+}
+.chip.mine {
+  box-shadow: inset 0 0 0 1.5px var(--blush);
+}
+.chip-who {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
+}
+.chip .num {
+  font-size: 17px;
+}
+.shares-sum {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 14px 0 0;
+  color: var(--owed);
+  font-weight: 700;
+  font-size: 14px;
+}
+.pip {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--owed);
+}
+.chip-enter-active,
+.chip-leave-active {
+  transition:
+    opacity 280ms var(--ease),
+    transform 280ms var(--ease);
+}
+.chip-enter-from,
+.chip-leave-to {
+  opacity: 0;
+  transform: translateY(6px);
+}
+.chip-leave-active {
+  position: absolute;
+}
+.chip-move {
+  transition: transform 280ms var(--ease);
 }
 
 /* ---------- Feature splits ---------- */
@@ -426,6 +613,92 @@ h2 {
   font-size: 24px;
 }
 
+/* People: a segmented switch whose thumb slides; rows come and go; the rule draws in. */
+.people {
+  padding-top: 18px;
+}
+.seg {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  margin: 0 18px 22px;
+  padding: 4px;
+  border-radius: 999px;
+  background: var(--ink);
+}
+.seg-thumb {
+  position: absolute;
+  top: 4px;
+  bottom: 4px;
+  left: 4px;
+  width: calc((100% - 8px) / 3);
+  border-radius: 999px;
+  background: var(--surface-high);
+  transition: transform 280ms var(--ease);
+}
+.seg button {
+  position: relative;
+  height: 40px;
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  font-weight: 700;
+  font-size: 14px;
+  cursor: pointer;
+  transition:
+    color 200ms var(--ease),
+    transform 110ms var(--ease);
+}
+.seg button.on {
+  color: var(--text);
+}
+.seg button:active {
+  transform: scale(0.97);
+}
+.motion .rule.draw {
+  transform: scaleX(0);
+  transform-origin: left;
+}
+.in .rule.draw {
+  transform: none;
+  transition: transform 900ms var(--ease) 250ms;
+}
+.rows {
+  position: relative;
+}
+.rows li {
+  transition: background-color 200ms var(--ease);
+}
+.rows li:hover {
+  background: var(--surface-high);
+}
+.row-num {
+  font-weight: 700;
+  font-size: 24px;
+  letter-spacing: -0.03em;
+}
+.row-enter-active,
+.row-leave-active {
+  transition:
+    opacity 280ms var(--ease),
+    transform 280ms var(--ease);
+}
+.row-enter-from,
+.row-leave-to {
+  opacity: 0;
+  transform: translateX(-10px);
+}
+.row-leave-active {
+  position: absolute;
+  left: 0;
+  right: 0;
+}
+.row-move {
+  transition: transform 280ms var(--ease);
+}
+
 /* The pass: the app's blush ticket — QR on the paper, a torn line with punched notches, the stub. */
 .pass-wrap {
   display: grid;
@@ -433,6 +706,8 @@ h2 {
 }
 .pass {
   --notch: 24px;
+  transition: transform 280ms var(--ease);
+  will-change: transform;
   width: min(360px, 100%);
   border-radius: 30px;
   background: var(--blush);
@@ -457,8 +732,78 @@ h2 {
   letter-spacing: -0.045em;
 }
 .pass-qr {
+  position: relative;
   width: 72%;
   margin: 22px auto 4px;
+}
+/* A camera finding the code: a raspberry line sweeps it, then the friend is added. */
+.scan {
+  position: absolute;
+  left: -6%;
+  right: -6%;
+  top: 0;
+  height: 3px;
+  border-radius: 3px;
+  background: var(--rule);
+  opacity: 0;
+}
+.in .scan {
+  animation: scan 5.2s var(--ease) 600ms infinite;
+}
+@keyframes scan {
+  0% {
+    top: 0;
+    opacity: 0;
+  }
+  6% {
+    opacity: 1;
+  }
+  38% {
+    top: 100%;
+    opacity: 1;
+  }
+  44%,
+  100% {
+    top: 100%;
+    opacity: 0;
+  }
+}
+.found {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: min(360px, 100%);
+  margin: 22px 0 0;
+  padding: 10px 16px 10px 10px;
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--muted);
+  font-size: 15px;
+  opacity: 0;
+  transform: translateY(6px);
+}
+.found strong {
+  color: var(--text);
+}
+.in .found {
+  animation: found 5.2s var(--ease) 600ms infinite;
+}
+@keyframes found {
+  0%,
+  40% {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  46%,
+  88% {
+    opacity: 1;
+    transform: none;
+  }
+  95%,
+  100% {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
 }
 /* The tear: a raspberry dashed line between two punched notches (holes in the page's ink). */
 .pass-tear {
@@ -511,7 +856,27 @@ h2 {
   color: var(--rule);
 }
 
-/* The tab: a receipt — perforations, dotted leaders, the total at the foot. */
+/* The tab: a receipt — perforations, dotted leaders, the total at the foot. It prints: each
+   line arrives in turn from the top, and its dotted leader runs out to the amount. */
+.motion .print {
+  opacity: 0;
+  clip-path: inset(0 0 100% 0);
+}
+.in .print {
+  opacity: 1;
+  clip-path: inset(0 0 -20% 0);
+  transition:
+    opacity 360ms var(--ease) calc(var(--i) * 90ms + 150ms),
+    clip-path 420ms var(--ease) calc(var(--i) * 90ms + 150ms);
+}
+.motion .print .dots {
+  transform: scaleX(0);
+  transform-origin: left;
+}
+.in .print .dots {
+  transform: none;
+  transition: transform 520ms var(--ease) calc(var(--i) * 90ms + 300ms);
+}
 .tab {
   padding: 26px 30px 30px;
 }
@@ -591,6 +956,17 @@ h2 {
   color: var(--faint);
   font-size: 14px;
   text-wrap: balance;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .in .scan {
+    animation: none;
+  }
+  .in .found {
+    animation: none;
+    opacity: 1;
+    transform: none;
+  }
 }
 
 /* ---------- Small screens ---------- */

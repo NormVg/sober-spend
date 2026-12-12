@@ -1,60 +1,37 @@
 <template>
-  <figure class="spike">
-    <div
-      ref="stage"
-      class="stage"
-      role="img"
-      aria-label="Seven receipts on a bill spike. Point at one to read it." />
-    <figcaption class="slip" aria-live="polite">
-      <template v-if="slip">
-        <div class="slip-top">
-          <span class="kind" :style="{ color: slip.color }">{{ slip.kind }}</span>
-          <span class="where">{{ slip.where }}</span>
-        </div>
-        <div class="slip-main">
-          <span class="what">{{ slip.what }}</span>
-          <span class="num amount"><span class="sym">₹</span>{{ slip.amount }}</span>
-        </div>
-        <div class="outcome" :style="{ color: slip.tone }">
-          <span class="pip" :style="{ background: slip.tone }" />{{ slip.outcome }}
-        </div>
-      </template>
-      <template v-else>
-        <div class="slip-top"><span class="kind">This month</span></div>
-        <div class="slip-main">
-          <span class="what">Seven slips, one number per friend.</span>
-        </div>
-        <div class="outcome muted">Point at a receipt to read it.</div>
-      </template>
-    </figcaption>
-  </figure>
+  <HairlineFigure
+    class="spike"
+    name="spike"
+    label="Seven receipts on a bill spike. Point at one to read it.">
+    <template #default="{ code }">
+      <div class="slip" aria-live="polite">
+        <template v-if="SLIPS[code]">
+          <div class="slip-top">
+            <span class="kind" :style="{ color: SLIPS[code].color }">{{ SLIPS[code].kind }}</span>
+            <span class="where">{{ SLIPS[code].where }}</span>
+          </div>
+          <div class="slip-main">
+            <span class="what">{{ SLIPS[code].what }}</span>
+            <span class="num amount"><span class="sym">₹</span>{{ SLIPS[code].amount }}</span>
+          </div>
+          <div class="outcome" :style="{ color: SLIPS[code].tone }">
+            <span class="pip" :style="{ background: SLIPS[code].tone }" />{{ SLIPS[code].outcome }}
+          </div>
+        </template>
+        <template v-else>
+          <div class="slip-top"><span class="kind">This month</span></div>
+          <div class="slip-main">
+            <span class="what">Seven slips, one number per friend.</span>
+          </div>
+          <div class="outcome muted">Point at a receipt to read it.</div>
+        </template>
+      </div>
+    </template>
+  </HairlineFigure>
 </template>
 
 <script setup lang="ts">
-/**
- * The hero's Hairline figure (public/hairline/spike.js on the unchanged kernel). This is its
- * host: it mounts the figure, plays its tour until a hand arrives, and turns the slip number
- * the figure reads out into the receipt it stands for.
- */
-type Handle = { set: (v: number) => void; destroy: () => void };
-type Read = { textContent: string | null };
-type Figure = {
-  range: [number, number, number];
-  tour: ([number, number] | null)[] | null;
-  mount: (host: { stage: HTMLElement; svg: SVGSVGElement; read: Read }, value: number) => Handle;
-};
-type Kernel = {
-  inject: (root: Document) => void;
-  mk: (tag: string, attrs: Record<string, string>, parent: Element) => SVGSVGElement;
-  tour: (
-    stage: HTMLElement,
-    stops: ([number, number] | null)[],
-    onStop?: (i: number) => void,
-  ) => { stop: () => void };
-  LAP: ([number, number] | null)[];
-};
-type HostWindow = Window & { HL?: Kernel; hairline?: (f: Figure) => void; __spike?: Figure };
-
+/** The hero: the bill spike, and the receipt each slip stands for. */
 const SLIPS: Record<
   string,
   {
@@ -131,80 +108,12 @@ const SLIPS: Record<
     tone: 'var(--owe)',
   },
 };
-
-const stage = ref<HTMLElement | null>(null);
-const code = ref('rest');
-const slip = computed(() => SLIPS[code.value] ?? null);
-
-function load(src: string) {
-  return new Promise<void>((resolve, reject) => {
-    const s = document.createElement('script');
-    s.src = src;
-    s.onload = () => resolve();
-    s.onerror = () => reject(new Error(`Couldn’t load ${src}`));
-    document.head.appendChild(s);
-  });
-}
-
-let cleanup: (() => void) | null = null;
-
-onMounted(async () => {
-  const w = window as HostWindow;
-  try {
-    if (!w.__spike) {
-      w.hairline = (f) => (w.__spike = f);
-      if (!w.HL) await load('/hairline/kernel.js');
-      await load('/hairline/spike.js');
-    }
-  } catch (error) {
-    console.error('[spike]', error);
-    return;
-  }
-  const HL = w.HL,
-    figure = w.__spike,
-    el = stage.value;
-  if (!HL || !figure || !el) return;
-
-  HL.inject(document);
-  el.setAttribute('data-hairline', 'spike');
-  const svg = HL.mk('svg', { viewBox: '0 0 400 320', 'aria-hidden': 'true' }, el);
-  let text: string | null = null;
-  const read: Read = {
-    get textContent() {
-      return text;
-    },
-    set textContent(v) {
-      text = v == null ? '' : String(v);
-      code.value = text;
-    },
-  };
-  const handle = figure.mount({ stage: el, svg, read }, figure.range[1]);
-  const lap = HL.tour(el, figure.tour ?? HL.LAP);
-  cleanup = () => {
-    lap.stop();
-    handle.destroy();
-  };
-});
-
-onBeforeUnmount(() => cleanup?.());
 </script>
 
 <style scoped>
 .spike {
-  margin: 0;
-  width: 100%;
   max-width: 580px;
   justify-self: center;
-}
-/* The Hairline palette, in the app's tokens: blush is the one highlight. */
-.stage {
-  --hairline-plate: #0b0909;
-  --hairline-hi: #ffd3de;
-  --hairline-edge: #b8a3ab;
-  --hairline-mid: #6a5660;
-  --hairline-lo: #43353b;
-  --hairline-stroke: 1.25;
-  cursor: crosshair;
 }
 .slip {
   min-height: 118px;

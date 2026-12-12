@@ -26,6 +26,8 @@ export default defineNuxtConfig({
         },
         { property: 'og:type', content: 'website' },
       ],
+      // Sections start in their pre-animation state only when script runs (no flash without JS).
+      script: [{ innerHTML: "document.documentElement.classList.add('motion')", tagPosition: 'head' }],
       link: [
         { rel: 'preconnect', href: 'https://fonts.googleapis.com' },
         { rel: 'preconnect', href: 'https://fonts.gstatic.com', crossorigin: '' },
