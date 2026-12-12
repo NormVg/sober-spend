@@ -4,7 +4,13 @@
  * setting for all of them (ReduceMotion.System is its default).
  */
 import { useEffect, useRef, useState } from 'react';
-import { Pressable, type PressableProps, type StyleProp, type ViewStyle } from 'react-native';
+import {
+  Platform,
+  Pressable,
+  type PressableProps,
+  type StyleProp,
+  type ViewStyle,
+} from 'react-native';
 import Animated, {
   Easing,
   FadeInDown,
@@ -37,7 +43,16 @@ export const Curves = {
 } as const;
 
 /** How rows rise into place. `index` staggers the first few so a list builds top-down. */
+/**
+ * Entering animations run on phones only. On the web, Reanimated hides an entering view
+ * (visibility: hidden) until its animation starts, which can leave it hidden for good.
+ */
+export function nativeOnly<T>(animation: T): T | undefined {
+  return Platform.OS === 'web' ? undefined : animation;
+}
+
 export function rowEntering(index = 0) {
+  if (Platform.OS === 'web') return undefined;
   return FadeInDown.duration(260)
     .delay(Math.min(index, 8) * 35)
     .easing(glide)
@@ -46,6 +61,7 @@ export function rowEntering(index = 0) {
 
 /** A calm entrance for one-off elements (empty-state art, the add button): fade and rise. */
 export function riseIn(delay = 0) {
+  if (Platform.OS === 'web') return undefined; // see nativeOnly
   return FadeInDown.duration(320)
     .delay(delay)
     .easing(glide)

@@ -2,6 +2,8 @@
  * The Sober Spend server (server/, Nuxt). Every request carries the Better Auth session cookie;
  * the server decides what this person may see and do, and its error messages are shown as-is.
  */
+import { Platform } from 'react-native';
+
 import { authClient } from '@/lib/auth-client';
 import { API_URL } from '@/lib/config';
 
@@ -20,7 +22,9 @@ async function request<T>(
   path: string,
   body?: unknown,
 ) {
-  const cookie = await authClient.getCookie();
+  // Phone: send the session cookie kept in SecureStore by hand. Web: the browser sends the
+  // first-party cookie itself.
+  const cookie = Platform.OS === 'web' ? null : await authClient.getCookie();
   let res: Response;
   try {
     res = await fetch(`${API_URL}${path}`, {
@@ -31,8 +35,7 @@ async function request<T>(
         ...(cookie && { Cookie: cookie }),
       },
       body: body === undefined ? undefined : JSON.stringify(body),
-      // The cookie is set by hand above; letting fetch add its own would interfere.
-      credentials: 'omit',
+      credentials: Platform.OS === 'web' ? 'include' : 'omit',
     });
   } catch {
     throw new ApiError('Can’t reach Sober Spend. Check your connection and try again.', 'network');

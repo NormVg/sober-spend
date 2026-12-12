@@ -57,7 +57,9 @@
     "format": "prettier --write .",
     "typecheck": "tsc --noEmit",
     "check": "pnpm typecheck && pnpm lint && pnpm test && expo-doctor",
-    "test": "jest"
+    "test": "jest",
+    "web:build": "expo export -p web --output-dir server/public/app",
+    "deploy": "pnpm web:build && vercel deploy --prod --yes"
   },
   "private": true,
   "jest": {

@@ -1,3 +1,5 @@
+import { Platform } from 'react-native';
+
 import { api } from '@/api/client';
 import { authClient } from '@/lib/auth-client';
 import { queryClient } from '@/lib/query-client';
@@ -7,7 +9,11 @@ import { queryClient } from '@/lib/query-client';
  * sign-in resolves without one (the sign-in screen stays put).
  */
 export async function signInWithGoogle() {
-  const { error } = await authClient.signIn.social({ provider: 'google', callbackURL: '/' });
+  const { error } = await authClient.signIn.social({
+    provider: 'google',
+    // Native: back into the app (soberspend://). Web: the full-page redirect lands on /app.
+    callbackURL: Platform.OS === 'web' ? '/app/' : '/',
+  });
   if (error) throw new Error(error.message || 'Couldn’t sign in with Google. Try again.');
   queryClient.clear();
 }

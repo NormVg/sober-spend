@@ -21,12 +21,10 @@
       },
       "predictiveBackGestureEnabled": false,
       "package": "org.taohq.sober.spend",
-      "permissions": [
-        "android.permission.CAMERA"
-      ]
+      "permissions": ["android.permission.CAMERA"]
     },
     "web": {
-      "output": "server",
+      "output": "single",
       "favicon": "./assets/images/favicon.png"
     },
     "plugins": [
@@ -44,7 +42,7 @@
       [
         "expo-camera",
         {
-          "cameraPermission": "Sober Spend uses the camera to scan friends’ and groups’ QR codes.",
+          "cameraPermission": "Sober Spend uses the camera to scan friends\u2019 and groups\u2019 QR codes.",
           "microphonePermission": false,
           "recordAudioAndroid": false
         }
@@ -54,7 +52,8 @@
     ],
     "experiments": {
       "typedRoutes": true,
-      "reactCompiler": true
+      "reactCompiler": true,
+      "baseUrl": "/app"
     },
     "backgroundColor": "#0A0A0A",
     "extra": {

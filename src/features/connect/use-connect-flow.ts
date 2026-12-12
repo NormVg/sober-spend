@@ -17,7 +17,7 @@ export function useConnectFlow() {
     connect.mutate(code, {
       onSuccess: (result) => {
         if (process.env.EXPO_OS === 'ios')
-          Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+          Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
         router.back();
         router.push(
           result.kind === 'friend' ? `/person/${result.user.id}` : `/group/${result.group.id}`,

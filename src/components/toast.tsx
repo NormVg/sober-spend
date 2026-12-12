@@ -7,6 +7,7 @@ import { Colors, Fonts, Radius, Spacing } from '@/constants/theme';
 
 import { Icon } from './icon';
 import { Text } from './text';
+import { nativeOnly } from './motion';
 
 type Toast = { id: number; message: string };
 
@@ -46,7 +47,7 @@ export function ToastHost() {
       {toast && (
         <Animated.View
           key={toast.id}
-          entering={FadeInUp.duration(240).easing(Easing.bezier(0.22, 1, 0.36, 1))}
+          entering={nativeOnly(FadeInUp.duration(240).easing(Easing.bezier(0.22, 1, 0.36, 1)))}
           exiting={FadeOutUp.duration(160).easing(Easing.in(Easing.quad))}
           style={styles.toast}
           accessibilityLiveRegion="polite"

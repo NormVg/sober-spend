@@ -10,6 +10,7 @@ import { riseIn } from '@/components/motion';
 import { Numeral } from '@/components/numeral';
 import { LeaderLine, Perforation, Receipt } from '@/components/receipt';
 import { Text } from '@/components/text';
+import { Wordmark } from '@/components/top-bar';
 import { Colors, Fonts, Spacing } from '@/constants/theme';
 import { CATEGORY_META } from '@/features/ledger/categories';
 import { signInWithGoogle } from '@/features/session/actions';
@@ -37,9 +38,7 @@ export default function SignInScreen() {
         <Showcase />
 
         <View style={styles.bottom}>
-          <Text style={styles.wordmark} accessibilityRole="header" accessibilityLabel="Sober Spend">
-            sober<Text style={[styles.wordmark, { color: Colors.rule }]}>.</Text>spend
-          </Text>
+          <Wordmark size={48} tracking={-2} color={Colors.blush} />
           <Text variant="meta" style={styles.tagline}>
             Split it with friends. Keep your own tab honest.
           </Text>
@@ -192,13 +191,6 @@ const styles = StyleSheet.create({
   },
   outcomeDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: Colors.owed },
   bottom: { padding: Spacing.four, gap: Spacing.three },
-  wordmark: {
-    fontFamily: Fonts.heavy,
-    fontSize: 48,
-    lineHeight: 56,
-    letterSpacing: -2,
-    color: Colors.blush,
-  },
   tagline: { fontSize: 17, lineHeight: 24, marginBottom: Spacing.three },
   note: { textAlign: 'center', fontSize: 12 },
 });

@@ -4,11 +4,12 @@ import Animated, { FadeIn } from 'react-native-reanimated';
 import { Spacing } from '@/constants/theme';
 
 import { Text } from './text';
+import { nativeOnly } from './motion';
 
 /** Small tracked label introducing a block of rows, with an optional right-hand aside. */
 export function SectionLabel({ children, aside }: { children: string; aside?: string }) {
   return (
-    <Animated.View entering={FadeIn.duration(300)} style={styles.wrap}>
+    <Animated.View entering={nativeOnly(FadeIn.duration(300))} style={styles.wrap}>
       <Text variant="label">{children}</Text>
       {aside ? (
         <Text variant="label" color="faint">

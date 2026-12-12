@@ -7,17 +7,21 @@ import {
   useFonts,
 } from '@expo-google-fonts/bricolage-grotesque';
 import { QueryClientProvider } from '@tanstack/react-query';
-import { DarkTheme, Stack, ThemeProvider } from 'expo-router';
+import { DarkTheme, router, Stack, ThemeProvider, usePathname } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
+import { Platform, StyleSheet, View } from 'react-native';
 
 import { ToastHost } from '@/components/toast';
 import { Colors } from '@/constants/theme';
+import { captureConnectLink, pendingConnect, usePendingConnect } from '@/features/connect/pending';
 import { useSession } from '@/features/session/session';
+import '@/lib/web-setup';
 import { queryClient } from '@/lib/query-client';
 
 SplashScreen.preventAutoHideAsync();
+captureConnectLink();
 
 export { ErrorBoundary } from 'expo-router';
 
@@ -54,32 +58,65 @@ export default function RootLayout() {
     if (ready) SplashScreen.hideAsync();
   }, [ready]);
 
+  // A join link that arrived before sign-in: open it now that there's a session.
+  const pending = usePendingConnect();
+  const pathname = usePathname();
+  useEffect(() => {
+    if (!session || !pending) return;
+    pendingConnect.set(null);
+    if (!pathname.includes('/connect/'))
+      router.push({ pathname: '/connect/[code]', params: { code: pending } });
+  }, [session, pending, pathname]);
+
   if (!ready) return null;
 
   return (
     <QueryClientProvider client={queryClient}>
       <ThemeProvider value={navTheme}>
-        <StatusBar style="light" />
-        <Stack
-          screenOptions={{ headerShown: false, contentStyle: { backgroundColor: Colors.ink } }}>
-          <Stack.Protected guard={!!session}>
-            <Stack.Screen name="(tabs)" />
-            <Stack.Screen name="person/[id]" />
-            <Stack.Screen name="group/[id]" />
-            <Stack.Screen name="expense/[id]" />
-            <Stack.Screen name="expense/new" options={sheet} />
-            <Stack.Screen name="group/new" options={sheet} />
-            <Stack.Screen name="settle" options={sheet} />
-            <Stack.Screen name="scan" options={sheet} />
-            <Stack.Screen name="qr" options={sheet} />
-            <Stack.Screen name="connect/[code]" options={sheet} />
-          </Stack.Protected>
-          <Stack.Protected guard={!session}>
-            <Stack.Screen name="sign-in" />
-          </Stack.Protected>
-        </Stack>
-        <ToastHost />
+        <View style={styles.frame}>
+          <StatusBar style="light" />
+          <Stack
+            screenOptions={{ headerShown: false, contentStyle: { backgroundColor: Colors.ink } }}>
+            <Stack.Protected guard={!!session}>
+              <Stack.Screen name="(tabs)" />
+              <Stack.Screen name="person/[id]" />
+              <Stack.Screen name="group/[id]" />
+              <Stack.Screen name="expense/[id]" />
+              <Stack.Screen name="expense/new" options={sheet} />
+              <Stack.Screen name="group/new" options={sheet} />
+              <Stack.Screen name="settle" options={sheet} />
+              <Stack.Screen name="scan" options={sheet} />
+              <Stack.Screen name="qr" options={sheet} />
+              <Stack.Screen name="connect/[code]" options={sheet} />
+            </Stack.Protected>
+            <Stack.Protected guard={!session}>
+              <Stack.Screen name="sign-in" />
+            </Stack.Protected>
+          </Stack>
+          <ToastHost />
+        </View>
       </ThemeProvider>
     </QueryClientProvider>
   );
 }
+
+/**
+ * Phones fill the screen. On the web the same app sits in a phone-width column, centred,
+ * so it reads like the app rather than a stretched page.
+ */
+const styles = StyleSheet.create({
+  frame:
+    Platform.OS === 'web'
+      ? {
+          flex: 1,
+          width: '100%',
+          maxWidth: 460,
+          alignSelf: 'center',
+          backgroundColor: Colors.ink,
+          borderLeftWidth: StyleSheet.hairlineWidth,
+          borderRightWidth: StyleSheet.hairlineWidth,
+          borderColor: Colors.hairline,
+          overflow: 'hidden',
+        }
+      : { flex: 1 },
+});

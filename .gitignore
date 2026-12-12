@@ -49,3 +49,6 @@ coverage/
 # Vercel
 .vercel
 .env*
+
+# Exported Expo web app (built by `pnpm web:build`, served by the server at /app)
+server/public/app/

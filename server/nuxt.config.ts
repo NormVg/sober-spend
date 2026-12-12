@@ -1,12 +1,58 @@
 import { fileURLToPath } from 'node:url';
 
+const domain = fileURLToPath(new URL('../src/domain', import.meta.url));
+
 // https://nuxt.com/docs/api/configuration/nuxt-config
 export default defineNuxtConfig({
   compatibilityDate: '2025-07-15',
   devtools: { enabled: false },
+  css: ['~/assets/css/main.css'],
+  app: {
+    head: {
+      htmlAttrs: { lang: 'en' },
+      title: 'Sober Spend — split it with friends',
+      meta: [
+        { name: 'viewport', content: 'width=device-width, initial-scale=1' },
+        {
+          name: 'description',
+          content:
+            'Split bills with friends by scanning a code. One balance per person across every group, and your own monthly tab.',
+        },
+        { name: 'theme-color', content: '#0B0909' },
+        { property: 'og:title', content: 'Sober Spend — split it with friends' },
+        {
+          property: 'og:description',
+          content: 'Scan a friend’s code, split the bill, see one balance per person.',
+        },
+        { property: 'og:type', content: 'website' },
+      ],
+      link: [
+        { rel: 'preconnect', href: 'https://fonts.googleapis.com' },
+        { rel: 'preconnect', href: 'https://fonts.gstatic.com', crossorigin: '' },
+        {
+          rel: 'stylesheet',
+          href: 'https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..800&display=swap',
+        },
+      ],
+    },
+  },
+  // The marketing pages are static; the API under /api stays dynamic.
+  routeRules: {
+    '/': { prerender: true },
+    '/privacy': { prerender: true },
+    '/delete-account': { prerender: true },
+  },
+  runtimeConfig: {
+    public: {
+      /** Where "Get the app" points for Android (an APK or the Play Store listing). */
+      androidUrl: '',
+    },
+  },
   // The app's pure domain logic (types, splits, balances) — one source of truth for both sides.
-  alias: { '#domain': fileURLToPath(new URL('../src/domain', import.meta.url)) },
+  alias: { '#domain': domain },
   nitro: {
-    alias: { '#domain': fileURLToPath(new URL('../src/domain', import.meta.url)) },
+    alias: { '#domain': domain },
+    // /app is the exported Expo web app, not a Nuxt page.
+    prerender: { ignore: ['/app'] },
   },
 });
