@@ -1,6 +1,7 @@
 # The Vercel project builds server/ (Root Directory) and reads ../src/domain; nothing else needed.
-node_modules
-**/node_modules
+# the two installs only: the exported web app keeps its fonts under assets/node_modules
+/node_modules
+/server/node_modules
 /ios
 /android
 /assets
