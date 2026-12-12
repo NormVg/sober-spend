@@ -1,0 +1,45 @@
+{
+  "skills": {
+    "design-taste-frontend": {
+      "commit": "a228b20b4ba776216a530fdf6c94595d8e3d6aa1",
+      "computedHash": "44f5bbbf437a1d5d08f2540a3db55c2e930395cbdc029276819e942dc158217b",
+      "installMode": "copy",
+      "skillPath": "design-taste-frontend/SKILL.md",
+      "source": "TheAlphaOnes/skills",
+      "sourceType": "github"
+    },
+    "frontend-design": {
+      "commit": "a228b20b4ba776216a530fdf6c94595d8e3d6aa1",
+      "computedHash": "e1481fcd7484d1bc55f2ca7170b788d7357821f5595d27e7132ec7df6841b0cf",
+      "installMode": "copy",
+      "skillPath": "frontend-design/SKILL.md",
+      "source": "TheAlphaOnes/skills",
+      "sourceType": "github"
+    },
+    "hairline-adopt": {
+      "commit": "034f4bf9902c6adcf3cf39d82f85e6010cb4e094",
+      "computedHash": "d4edc63a5894714202043b8b591ad6ef568b1f9ec4f3e8ef003d0765cf55914f",
+      "installMode": "copy",
+      "skillPath": "skills/hairline-adopt/SKILL.md",
+      "source": "lucasmarkes/hairline",
+      "sourceType": "github"
+    },
+    "hairline-create": {
+      "commit": "034f4bf9902c6adcf3cf39d82f85e6010cb4e094",
+      "computedHash": "e594dafa7ac7f2c02939ba7863b46ee4789375931bc53267dec8b2b029cea3a4",
+      "installMode": "copy",
+      "skillPath": "skills/hairline-create/SKILL.md",
+      "source": "lucasmarkes/hairline",
+      "sourceType": "github"
+    },
+    "userinterface-wiki": {
+      "commit": "a228b20b4ba776216a530fdf6c94595d8e3d6aa1",
+      "computedHash": "b0101af16d186e0775415bf1d95800f3622630c090ba11d383dc9fdb4be06695",
+      "installMode": "copy",
+      "skillPath": "userinterface-wiki/SKILL.md",
+      "source": "TheAlphaOnes/skills",
+      "sourceType": "github"
+    }
+  },
+  "version": 2
+}

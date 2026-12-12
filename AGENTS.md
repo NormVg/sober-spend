@@ -1,0 +1,142 @@
+This is an Expo/React Native mobile application. Prioritize mobile-first patterns, performance, and cross-platform compatibility.
+
+## Expo has changed — do not trust your training data
+
+Expo ships breaking changes every SDK release. APIs you remember are likely renamed, moved, or removed. Before writing any code that touches an Expo, EAS, or React Native API:
+
+1. Read the major version of the `expo` package in `package.json`.
+2. Fetch the matching versioned docs: `https://docs.expo.dev/versions/v<major>.0.0/`
+3. For anything else, fetch https://docs.expo.dev/llms.txt — an index of all Expo docs with corrections to common LLM misconceptions. Follow its links to the specific page you need; never answer from memory.
+
+## Commands
+
+Use `bunx` instead of `npx` if the project uses bun (`bun.lock` present).
+
+```bash
+npx expo install <package>  # ALWAYS use instead of npm/yarn/pnpm/bun add — resolves SDK-compatible versions
+npx expo start              # start the dev server
+npx expo lint               # lint
+npx tsc --noEmit            # typecheck
+npx expo-doctor             # diagnose dependency and config issues
+npx expo install --fix      # fix incompatible package versions
+```
+
+Run lint and typecheck before declaring any task done.
+
+## Navigation & Routing
+
+- Use **Expo Router** for all navigation. Routes live in `src/app/` — every file there is a screen, `_layout.tsx` files define navigators. Keep non-route code (components, hooks, utils) outside `src/app/`.
+- Import `Link`, `router`, and `useLocalSearchParams` from `expo-router`.
+- Docs: https://docs.expo.dev/router/introduction.md
+
+## Building with EAS
+
+Use EAS to build, sign, and submit the app in the cloud (`eas build`, `eas submit`) and to ship over-the-air updates (`eas update`) — no local Xcode or Android Studio required. Run EAS CLI as `bunx eas-cli <command>` in Bun projects, or `npx eas-cli@latest <command>` otherwise; substitute that for bare `eas` in docs examples.
+Docs: https://docs.expo.dev/eas/index.md
+
+## Rules
+
+- If `ios/` and `android/` directories do not exist, they are generated (Continuous Native Generation). Never create or edit them by hand — configure native behavior in `app.json` and config plugins.
+- Expo Go only includes its bundled native modules. After adding a library with native code, the app needs a development build: `npx expo run:ios|android` locally, or `eas build --profile development`.
+- Prefer recommended Expo modules over third-party libraries, and check your available skills before adding dependencies. Docs: https://docs.expo.dev/versions/latest/index.md
+
+## Product
+
+Sober Spend is a bill-splitting app for friends, with personal expense tracking second.
+Everyone has an account. Each account and group has a QR code (`soberspend://connect/<CODE>`);
+scanning it adds a friend (`U-…`) or joins a group (`G-…`). The People tab is person-wise: one
+balance per person combining every shared group and direct expense.
+
+## Project structure
+
+```
+src/app/              routes only (Expo Router). (tabs)/ = Tab, People, Groups, You (custom tab bar).
+                      Sheets (presentation: fullScreenModal): expense/new, group/new, settle, scan, qr, connect/[code]
+src/domain/           pure business logic, no React/Expo imports: types.ts, balances.ts (+ __tests__)
+src/api/              backend boundary. types.ts = the `Api` contract, client.ts = the active implementation,
+                      hooks.ts = React Query hooks, mock/ = in-app mock server + seed data
+src/features/<x>/     feature code that isn't a route: session, settings, ledger (selectors, rows), connect
+src/components/       reusable presentational UI (Text, Numeral, LedgerRow, Tile, Hero, TabBar, Pass, Icon, Button, Chip, Segmented, EmptyState…)
+src/constants/theme.ts  design tokens — the only place colors, fonts, spacing, radii are defined
+src/lib/              small pure helpers: money, dates, ids, qr-payload, kv-store, query-client
+```
+
+Package manager is **pnpm** (`pnpm-lock.yaml`). Add Expo/RN packages with `npx expo install <pkg>`.
+
+## Backend
+
+There is no real server yet. `src/api/client.ts` exports `mockApi` (`src/api/mock/server.ts`), which
+persists to SQLite on the device and enforces the same rules a real server must (visibility, membership,
+validation). Sign-in with Apple/Google is simulated. To go live:
+
+1. Implement `Api` from `src/api/types.ts` against the real server (e.g. `src/api/http.ts`) and export it
+   from `client.ts`. No screen should need to change.
+2. Replace the simulated Apple/Google buttons with `expo-apple-authentication` and Google sign-in, and
+   send the provider token to the server in `signIn`.
+3. Server rules to keep: users only see groups they belong to, expenses in those groups or that involve
+   them, and settlements involving them; splits always sum to the amount; only the creator deletes.
+
+## Design language
+
+A ledger in the dark: calm, precise, professional. Dark only; identical on iOS and Android.
+
+- **Hierarchy by contrast, not by more color** (`Colors`): `blush` is level 1 — the one loud thing on
+  a screen (the hero amount, the primary button). `text` is level 2 — titles, row amounts. `muted`,
+  then `faint`, for supporting words. Raspberry `rule` is the brand accent: the rule under a hero,
+  the wordmark dot. Money colors are semantic only: `owed` (mint) = coming to you, `owe` (coral) =
+  you owe, `settled` = zero. Never highlight a zero.
+- **Color tags**: every kind of expense has a color and icon (`CATEGORY_META` in
+  `src/features/ledger/categories.ts`), shown inline as a `CategoryMark` (small icon in its color
+  before the caption) and as tinted chips in the form. No tinted icon tiles — they read as template.
+  People get a steady color from their name (`personColor`); groups show an `AvatarStack`.
+- **Rows** (`LedgerRow`): words left (avatar only for people), amount right with what it means for
+  you underneath ("you lent ₹600", "owes you"), a hairline below. Every list is built from these.
+- **Paper**: money gets paper. `Pass` is the blush ticket (personal and group QR codes); `Receipt` is
+  the slip for an expense — torn zig-zag edge, `Perforation`, `LeaderLine` dotted leaders from name
+  to amount, the total at the bottom, and one plain sentence under it on what it means for you.
+  Empty states show a fan of mini receipts.
+- **Destructive actions are red** (`danger`, distinct from the coral of "you owe"): sign out,
+  delete, reset — and they confirm first.
+- **Numerals** (`Numeral`): Bricolage Grotesque Bold, tight tracking; symbol and decimals set small.
+  Hero 84 (counts up), row 26. Never thin weights for amounts.
+- **Type**: Bricolage Grotesque only (`Fonts`). Titles 800, labels 600 tracked caps.
+- **Icons**: Reicon only (`reicon-react-native`, reicon.dev), through `Icon` with semantic names.
+  Outline by default, Filled for active states (tab bar).
+- **Custom chrome, no native UI components**: our own tab bar (icon + word, a sliding indicator on
+  the top rule), a floating add button above it, our own top bars, full-screen sheets
+  (`SheetHeader`) whose main action is pinned in a `StickyFooter` that rides above the keyboard,
+  `Segmented` controls, `showToast` for confirmations (name the result: "Expense deleted").
+- **Motion** (`src/components/motion.tsx`): no bounce, ever — no springs with overshoot, no
+  zoom-ins. Ease-out-quint glides (`Curves.move`, 280ms), presses dip to 0.97–0.98 in 110ms, rows
+  fade up with ≤35ms stagger, user-triggered motion under 300ms. Reanimated: write shared values
+  with `.set()` (React Compiler).
+- **States**: loading is a breathing skeleton (`Loading`), not a spinner. Empty pages use
+  `EmptyState` with tile art, one line on what belongs here, and a primary + secondary action.
+  Every list has pull to reload (`Refresh`).
+- Restraint: no gradients, no shadows, no glass.
+
+## Production rules
+
+- **Quality gate:** `pnpm check` (typecheck + lint + tests + expo-doctor) must pass before a task is done.
+  Run `pnpm format` on changed files.
+- **TypeScript strict.** No `any`, no `@ts-ignore` without a comment explaining why. Use `@/` imports.
+- **Money:** integer minor units (`amountMinor`) everywhere. Split with `splitEqually` so shares always sum to
+  the total. Format only at render (`formatMoney`, `Numeral`). One app-wide currency (INR/USD) chosen in You.
+- **Domain logic stays pure** in `src/domain` and is unit-tested. Any change to balances needs a test.
+- **Server state** goes through React Query hooks in `src/api/hooks.ts`; mutations invalidate the ledger.
+  Device-only state (session, preferences) uses `createPersistedValue` in `src/lib/kv-store.ts`;
+  version the keys (`:v1`) and migrate when the shape changes.
+- **Screens handle all states:** loading (`Loading`), error with retry (`ErrorState`), empty with a next
+  action (`EmptyState`). Mutations show the server's error message in an alert.
+- **Navigation:** auth gating via `Stack.Protected` in `src/app/_layout.tsx`. Use typed routes.
+- **UI:** custom components only (see Design language); `Pressable` with pressed feedback, haptics on
+  primary actions, `borderCurve: 'continuous'`. Check every UI change in the simulator before calling it done.
+- **Accessibility:** interactive elements have `accessibilityRole` and a label when there's no visible text;
+  touch targets ≥ 44pt; numerals carry an accessible label with the currency.
+- **Performance:** unbounded lists use `FlatList`. React Compiler is on — no manual `useMemo`/`useCallback`
+  unless profiling shows a need (QR matrix generation is the exception).
+- **Errors:** root layout exports `ErrorBoundary`. Never swallow errors silently.
+- **Secrets:** never commit keys. Public config in `EXPO_PUBLIC_*`; secrets in EAS environment variables.
+- **Native changes** (new native modules, `app.json` plugins) need a rebuild: `pnpm ios`. Expo Go won't work.
+- **Releases:** `eas build --profile production` (auto-increments build number); OTA fixes with
+  `eas update --channel production`. Bump `version` in app.json for store releases.
