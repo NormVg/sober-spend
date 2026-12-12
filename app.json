@@ -20,7 +20,8 @@
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
       },
       "predictiveBackGestureEnabled": false,
-      "package": "com.soberspend.app"
+      "package": "com.soberspend.app",
+      "permissions": ["android.permission.CAMERA"]
     },
     "web": {
       "output": "server",
@@ -51,6 +52,17 @@
       "typedRoutes": true,
       "reactCompiler": true
     },
-    "backgroundColor": "#0A0A0A"
+    "backgroundColor": "#0A0A0A",
+    "extra": {
+      "router": {
+        "asyncRoutes": {
+          "web": true
+        }
+      },
+      "eas": {
+        "projectId": "e5e4e6c9-22da-485d-a114-ab1a05de1f99"
+      }
+    },
+    "owner": "vishnu_gupta_vg"
   }
 }
