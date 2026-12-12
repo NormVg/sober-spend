@@ -9,7 +9,7 @@
     "userInterfaceStyle": "dark",
     "ios": {
       "icon": "./assets/expo.icon",
-      "bundleIdentifier": "com.soberspend.app",
+      "bundleIdentifier": "org.taohq.sober.spend",
       "supportsTablet": true
     },
     "android": {
@@ -20,7 +20,7 @@
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
       },
       "predictiveBackGestureEnabled": false,
-      "package": "com.soberspend.app",
+      "package": "org.taohq.sober.spend",
       "permissions": ["android.permission.CAMERA"]
     },
     "web": {
