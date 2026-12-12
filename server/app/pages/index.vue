@@ -148,16 +148,17 @@
       <div class="paper get-paper">
         <p class="label">Get Sober Spend</p>
         <h2>Free. Sign in with Google.</h2>
-        <p class="muted">
-          On iPhone, or anywhere else: use it right in your browser — same app, same account.
-          Friends see your name and your code, nothing else.
+        <p class="lead">
+          Works in the browser on any phone, iPhone included. Same app, same account.
         </p>
         <div class="ctas">
           <a href="/app" class="btn btn-primary">Open in your browser</a>
           <a v-if="androidUrl" :href="androidUrl" class="btn btn-quiet">Download for Android</a>
-          <span v-else class="btn btn-quiet static">Android app — coming soon</span>
         </div>
-        <p class="tip">Tip: on iPhone, tap Share → Add to Home Screen to keep it like an app.</p>
+        <p class="fine-print">
+          <span v-if="!androidUrl">Android app coming soon.</span>
+          <span>On iPhone, tap Share, then Add to Home Screen.</span>
+        </p>
       </div>
     </section>
   </main>
@@ -458,24 +459,23 @@ h2 {
 .get-paper h2 {
   margin-top: 8px;
 }
-.get-paper > p.muted {
-  margin: 0 0 28px;
-  font-size: 18px;
+.get-paper .lead {
+  max-width: 34ch;
+  margin: 0 auto 30px;
+  color: var(--muted);
+  font-size: 19px;
+  text-wrap: balance;
 }
 .get-paper .ctas {
   justify-content: center;
 }
-.tip {
-  margin: 22px 0 0;
+.fine-print {
+  display: grid;
+  gap: 2px;
+  margin: 22px auto 0;
   color: var(--faint);
-  font-size: 15px;
-}
-.static {
-  cursor: default;
-  color: var(--muted);
-}
-.static:active {
-  transform: none;
+  font-size: 14px;
+  text-wrap: balance;
 }
 
 /* ---------- Small screens ---------- */
