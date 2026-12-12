@@ -1,0 +1,35 @@
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+
+import { useSession } from '@/features/session/session';
+
+import { api } from './client';
+import type { Api } from './types';
+
+export const ledgerKey = ['ledger'] as const;
+
+/** All server data for the signed-in user. Screens derive what they need from it. */
+export function useLedger() {
+  const session = useSession();
+  return useQuery({
+    queryKey: [...ledgerKey, session?.userId],
+    queryFn: () => api.getLedger(),
+    enabled: !!session,
+  });
+}
+
+/** Wraps an API call in a mutation that refreshes the ledger when it succeeds. */
+function useLedgerMutation<K extends keyof Api>(method: K) {
+  const client = useQueryClient();
+  type Fn = Api[K] extends (...args: infer A) => Promise<infer R> ? { args: A; result: R } : never;
+  return useMutation<Fn['result'], Error, Fn['args'][0]>({
+    mutationFn: (input) => (api[method] as (i: unknown) => Promise<Fn['result']>)(input),
+    onSuccess: () => client.invalidateQueries({ queryKey: ledgerKey }),
+  });
+}
+
+export const useAddExpense = () => useLedgerMutation('addExpense');
+export const useDeleteExpense = () => useLedgerMutation('deleteExpense');
+export const useSettleUp = () => useLedgerMutation('settleUp');
+export const useCreateGroup = () => useLedgerMutation('createGroup');
+export const useConnect = () => useLedgerMutation('connect');
+export const useUpdateProfile = () => useLedgerMutation('updateProfile');
