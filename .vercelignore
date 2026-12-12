@@ -1,9 +1,9 @@
 # The Vercel project builds server/ (Root Directory) and reads ../src/domain; nothing else needed.
 node_modules
 **/node_modules
-ios
-android
-assets
+/ios
+/android
+/assets
 .expo
 .github
 .claude
