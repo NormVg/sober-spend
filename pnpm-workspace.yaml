@@ -18,3 +18,8 @@ minimumReleaseAgeExclude:
   - 'expo-sqlite@58.0.19'
   - 'expo@58.1.3'
   - 'regjsparser@1.0.2'
+
+# pnpm 11 fails the install when a dependency's install script hasn't been approved or
+# skipped. @parcel/watcher ships prebuilt binaries, so its script isn't needed.
+allowBuilds:
+  '@parcel/watcher': false
