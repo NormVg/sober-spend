@@ -1,25 +1,18 @@
-/** Liveness check for the Sober Spend server and its database. GET /api/health */
+import { sql } from '../db/client';
+import { googleEnabled } from '../lib/auth';
+
+/** GET /api/health — is the server up, can it reach the database, is Google sign-in configured. */
 export default defineEventHandler(async (event) => {
   const started = Date.now();
   try {
-    const rows = (await useDb()`select version() as version`) as { version: string }[];
+    await sql`select 1`;
     return {
       ok: true,
-      service: 'sober-spend-server',
-      database: {
-        ok: true,
-        latencyMs: Date.now() - started,
-        version: rows[0]?.version.split(' on ')[0],
-      },
-      time: new Date().toISOString(),
+      database: { ok: true, latencyMs: Date.now() - started },
+      googleSignIn: googleEnabled,
     };
-  } catch (error) {
+  } catch {
     setResponseStatus(event, 503);
-    return {
-      ok: false,
-      service: 'sober-spend-server',
-      database: { ok: false, error: error instanceof Error ? error.message : 'Unknown error' },
-      time: new Date().toISOString(),
-    };
+    return { ok: false, database: { ok: false }, googleSignIn: googleEnabled };
   }
 });

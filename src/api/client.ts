@@ -1,5 +1,5 @@
-import { mockApi } from './mock/server';
+import { httpApi } from './http';
 import type { Api } from './types';
 
-/** The single backend entry point. Swap `mockApi` for a real HTTP client when it exists. */
-export const api: Api = mockApi;
+/** The single backend entry point: the Sober Spend server. */
+export const api: Api = httpApi;

@@ -9,7 +9,7 @@ export const ledgerKey = ['ledger'] as const;
 
 /** All server data for the signed-in user. Screens derive what they need from it. */
 export function useLedger() {
-  const session = useSession();
+  const { session } = useSession();
   return useQuery({
     queryKey: [...ledgerKey, session?.userId],
     queryFn: () => api.getLedger(),

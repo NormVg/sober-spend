@@ -2,7 +2,6 @@ import { CameraView, useCameraPermissions } from 'expo-camera';
 import { useRef, useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 
-import { DEMO_CODES } from '@/api/mock/seed';
 import { Button } from '@/components/button';
 import { Field } from '@/components/field';
 import { SheetHeader } from '@/components/sheet-header';
@@ -81,12 +80,6 @@ export default function ScanScreen() {
           disabled={!code.trim()}
           loading={isPending}
         />
-
-        {__DEV__ && (
-          <Text variant="meta" style={styles.center}>
-            Demo codes: {DEMO_CODES.friend} (a friend) · {DEMO_CODES.group} (a group)
-          </Text>
-        )}
       </ScrollView>
     </View>
   );

@@ -53,8 +53,9 @@ balance per person combining every shared group and direct expense.
 src/app/              routes only (Expo Router). (tabs)/ = Tab, People, Groups, You (custom tab bar).
                       Sheets (presentation: fullScreenModal): expense/new, group/new, settle, scan, qr, connect/[code]
 src/domain/           pure business logic, no React/Expo imports: types.ts, balances.ts (+ __tests__)
-src/api/              backend boundary. types.ts = the `Api` contract, client.ts = the active implementation,
-                      hooks.ts = React Query hooks, mock/ = in-app mock server + seed data
+src/api/              backend boundary. types.ts = the `Api` contract, http.ts = the server client,
+                      hooks.ts = React Query hooks
+server/               the backend (Nuxt 4 + Better Auth + Drizzle/Postgres), its own pnpm project
 src/features/<x>/     feature code that isn't a route: session, settings, ledger (selectors, rows), connect
 src/components/       reusable presentational UI (Text, Numeral, LedgerRow, Tile, Hero, TabBar, Pass, Icon, Button, Chip, Segmented, EmptyState…)
 src/constants/theme.ts  design tokens — the only place colors, fonts, spacing, radii are defined
@@ -65,16 +66,27 @@ Package manager is **pnpm** (`pnpm-lock.yaml`). Add Expo/RN packages with `npx e
 
 ## Backend
 
-There is no real server yet. `src/api/client.ts` exports `mockApi` (`src/api/mock/server.ts`), which
-persists to SQLite on the device and enforces the same rules a real server must (visibility, membership,
-validation). Sign-in with Apple/Google is simulated. To go live:
+`server/` is the backend: a Nuxt 4 app (Nitro API routes) on Postgres (Neon) with Drizzle, and
+Better Auth for sign-in. It is its own pnpm project; the app's tooling ignores it.
 
-1. Implement `Api` from `src/api/types.ts` against the real server (e.g. `src/api/http.ts`) and export it
-   from `client.ts`. No screen should need to change.
-2. Replace the simulated Apple/Google buttons with `expo-apple-authentication` and Google sign-in, and
-   send the provider token to the server in `signIn`.
-3. Server rules to keep: users only see groups they belong to, expenses in those groups or that involve
-   them, and settlements involving them; splits always sum to the amount; only the creator deletes.
+- **Auth:** Google only, through Better Auth (`server/server/lib/auth.ts`, plugin `@better-auth/expo`).
+  The app uses `authClient` (`src/lib/auth-client.ts`): Google opens in the system browser, the
+  session cookie is kept in SecureStore, and `useSession` (`src/features/session/session.ts`) gates
+  navigation. Every API request sends that cookie (`src/api/http.ts`).
+- **API:** `src/api/types.ts` is the contract; `server/server/api/*` implements it (`GET /api/ledger`,
+  `PATCH /api/me`, `POST /api/connect`, `POST /api/groups`, `POST /api/expenses`,
+  `DELETE /api/expenses/:id`, `POST /api/settlements`). Errors come back as
+  `{ data: { code, message } }`; `message` is written for the user and shown as-is.
+- **Shared logic:** the server imports `src/domain` (alias `#domain`), so splits are computed by the
+  same tested code on both sides. Keep `src/domain` free of app imports.
+- **Rules the server enforces:** users only see groups they belong to, expenses in those groups or
+  that involve them, and settlements in their groups or with them; you can only split or settle with
+  people you're connected to (friends or shared groups); splits always sum to the amount; only the
+  creator deletes.
+- **Schema changes:** edit `server/server/db/schema.ts`, then `pnpm db:generate` and
+  `pnpm db:migrate` (in `server/`). Never edit an applied migration.
+- **Config:** server env in `server/.env` (see `server/.env.example`); the app's server URL is
+  `EXPO_PUBLIC_API_URL` (`.env.local` for development, `eas.json` profile `env` for builds).
 
 ## Design language
 

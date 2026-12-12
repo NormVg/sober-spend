@@ -1,0 +1,70 @@
+/**
+ * The Sober Spend server (server/, Nuxt). Every request carries the Better Auth session cookie;
+ * the server decides what this person may see and do, and its error messages are shown as-is.
+ */
+import { authClient } from '@/lib/auth-client';
+import { API_URL } from '@/lib/config';
+
+import { ApiError, type Api, type ApiErrorCode } from './types';
+
+const CODES: Record<number, ApiErrorCode> = {
+  400: 'invalid',
+  401: 'unauthorized',
+  403: 'forbidden',
+  404: 'not_found',
+  409: 'conflict',
+};
+
+async function request<T>(
+  method: 'GET' | 'POST' | 'PATCH' | 'DELETE',
+  path: string,
+  body?: unknown,
+) {
+  const cookie = await authClient.getCookie();
+  let res: Response;
+  try {
+    res = await fetch(`${API_URL}${path}`, {
+      method,
+      headers: {
+        Accept: 'application/json',
+        ...(body !== undefined && { 'Content-Type': 'application/json' }),
+        ...(cookie && { Cookie: cookie }),
+      },
+      body: body === undefined ? undefined : JSON.stringify(body),
+      // The cookie is set by hand above; letting fetch add its own would interfere.
+      credentials: 'omit',
+    });
+  } catch {
+    throw new ApiError('Can’t reach Sober Spend. Check your connection and try again.', 'network');
+  }
+
+  if (res.status === 204) return undefined as T;
+  const data: unknown = await res.json().catch(() => null);
+  if (res.ok) return data as T;
+
+  const payload = (data ?? {}) as {
+    message?: string;
+    data?: { code?: ApiErrorCode; message?: string };
+  };
+  const code = payload.data?.code ?? CODES[res.status] ?? 'server';
+  // The server no longer recognises this session (expired, revoked): refresh it, which signs
+  // the app out and returns to the sign-in screen.
+  if (code === 'unauthorized') void authClient.getSession();
+  throw new ApiError(
+    payload.data?.message ??
+      (res.status >= 500 ? 'Something went wrong on our side. Try again.' : payload.message) ??
+      'Something went wrong. Try again.',
+    code,
+  );
+}
+
+export const httpApi: Api = {
+  getLedger: () => request('GET', '/api/ledger'),
+  updateProfile: (input) => request('PATCH', '/api/me', input),
+  deleteAccount: () => request('DELETE', '/api/me'),
+  connect: (code) => request('POST', '/api/connect', { code }),
+  createGroup: (input) => request('POST', '/api/groups', input),
+  addExpense: (input) => request('POST', '/api/expenses', input),
+  deleteExpense: (id) => request('DELETE', `/api/expenses/${encodeURIComponent(id)}`),
+  settleUp: (input) => request('POST', '/api/settlements', input),
+};

@@ -1,0 +1,123 @@
+import { sql } from 'drizzle-orm';
+import { check, index, integer, pgTable, primaryKey, text, timestamp } from 'drizzle-orm/pg-core';
+
+import { user } from './auth-schema';
+
+export * from './auth-schema';
+
+/** Undirected friendship, stored once with userA < userB. */
+export const friendship = pgTable(
+  'friendship',
+  {
+    userA: text()
+      .notNull()
+      .references(() => user.id, { onDelete: 'cascade' }),
+    userB: text()
+      .notNull()
+      .references(() => user.id, { onDelete: 'cascade' }),
+    createdAt: timestamp({ withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.userA, t.userB] }),
+    index('friendship_user_b_idx').on(t.userB),
+    check('friendship_ordered', sql`${t.userA} < ${t.userB}`),
+  ],
+);
+
+export const group = pgTable('group', {
+  id: text().primaryKey(),
+  name: text().notNull(),
+  /** Public invite code (G-…), encoded in the group's QR. */
+  inviteCode: text().notNull().unique(),
+  createdBy: text()
+    .notNull()
+    .references(() => user.id),
+  createdAt: timestamp({ withTimezone: true }).defaultNow().notNull(),
+});
+
+export const groupMember = pgTable(
+  'group_member',
+  {
+    groupId: text()
+      .notNull()
+      .references(() => group.id, { onDelete: 'cascade' }),
+    userId: text()
+      .notNull()
+      .references(() => user.id, { onDelete: 'cascade' }),
+    joinedAt: timestamp({ withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.groupId, t.userId] }),
+    index('group_member_user_idx').on(t.userId),
+  ],
+);
+
+/** Money is integer minor units (paise / cents), never floats. */
+export const expense = pgTable(
+  'expense',
+  {
+    id: text().primaryKey(),
+    description: text().notNull(),
+    amountMinor: integer().notNull(),
+    category: text().notNull(),
+    paidBy: text()
+      .notNull()
+      .references(() => user.id),
+    /** null for expenses outside any group (personal, or directly with friends). */
+    groupId: text().references(() => group.id, { onDelete: 'cascade' }),
+    createdBy: text()
+      .notNull()
+      .references(() => user.id),
+    createdAt: timestamp({ withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => [
+    index('expense_group_idx').on(t.groupId),
+    index('expense_paid_by_idx').on(t.paidBy),
+    check('expense_amount_positive', sql`${t.amountMinor} > 0`),
+  ],
+);
+
+/** Shares always sum to the expense amount (enforced by the API with splitWithFixed). */
+export const expenseSplit = pgTable(
+  'expense_split',
+  {
+    expenseId: text()
+      .notNull()
+      .references(() => expense.id, { onDelete: 'cascade' }),
+    userId: text()
+      .notNull()
+      .references(() => user.id),
+    shareMinor: integer().notNull(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.expenseId, t.userId] }),
+    index('expense_split_user_idx').on(t.userId),
+    check('expense_split_share_nonnegative', sql`${t.shareMinor} >= 0`),
+  ],
+);
+
+/** A repayment: fromId paid toId. */
+export const settlement = pgTable(
+  'settlement',
+  {
+    id: text().primaryKey(),
+    fromId: text()
+      .notNull()
+      .references(() => user.id),
+    toId: text()
+      .notNull()
+      .references(() => user.id),
+    amountMinor: integer().notNull(),
+    groupId: text().references(() => group.id, { onDelete: 'cascade' }),
+    createdBy: text()
+      .notNull()
+      .references(() => user.id),
+    createdAt: timestamp({ withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => [
+    index('settlement_from_idx').on(t.fromId),
+    index('settlement_to_idx').on(t.toId),
+    check('settlement_amount_positive', sql`${t.amountMinor} > 0`),
+    check('settlement_different_people', sql`${t.fromId} <> ${t.toId}`),
+  ],
+);

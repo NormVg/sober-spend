@@ -20,22 +20,38 @@ Everyone has an account, and every account and group has a QR code. Scanning it 
 - TanStack React Query for server state
 - React Native Reanimated and react-native-svg for motion and custom icons/gauges
 - reicon-react-native for icons
-- expo-sqlite for on-device persistence
+- expo-sqlite for device settings; expo-secure-store for the session
+- Better Auth (Google sign-in) with `@better-auth/expo`
+- Server: Nuxt 4 (Nitro), Drizzle ORM, Postgres (Neon) — in `server/`
 - Bricolage Grotesque (via `@expo-google-fonts`)
 
 The design is dark only: custom tab bar, ledger rows with gauge rules, and QR passes. No native UI components.
 
-## Setup
+## Running it
 
 Requires Node 22 and pnpm.
 
+**1. The server** (`server/`, see [server/README.md](server/README.md)):
+
 ```bash
+cd server
+cp .env.example .env   # fill in DATABASE_URL, BETTER_AUTH_SECRET, Google client ID/secret
+pnpm install
+pnpm db:migrate        # create the tables
+pnpm dev               # http://localhost:3100
+```
+
+**2. The app**, pointed at that server:
+
+```bash
+echo "EXPO_PUBLIC_API_URL=http://localhost:3100" > .env.local
 pnpm install
 pnpm ios       # builds a development client; Expo Go will not work
 pnpm start     # start the dev server
 ```
 
-Android: `pnpm android`.
+Android: `pnpm android`. On an Android emulator use `http://10.0.2.2:3100`; on a phone, your
+computer's LAN address (or the deployed server).
 
 ## Checks
 
@@ -50,7 +66,8 @@ pnpm format    # prettier
 src/app/              routes only (Expo Router): (tabs)/ = Tab, People, Groups, You;
                       sheets: expense/new, group/new, settle, scan, qr, connect/[code]
 src/domain/           pure business logic and tests (types, balances)
-src/api/              backend boundary: types.ts (the Api contract), client.ts, hooks.ts, mock/
+src/api/              backend boundary: types.ts (the Api contract), http.ts (server client), hooks.ts
+server/               the backend: Nuxt 4 + Better Auth + Drizzle/Postgres (its own pnpm project)
 src/features/<x>/     non-route feature code: session, settings, ledger, connect
 src/components/       reusable presentational UI
 src/constants/theme.ts  design tokens
@@ -61,6 +78,7 @@ Money is stored as integer minor units and formatted only at render.
 
 ## Backend
 
-There is no real server yet. `src/api/client.ts` exports a mock API that persists to SQLite on the device and enforces the rules a real server must (visibility, membership, validation). Apple and Google sign-in are simulated.
-
-To go live, implement the `Api` interface from `src/api/types.ts` against your server (for example `src/api/http.ts`) and export it from `client.ts`. No screen should need to change.
+The app talks only to the Sober Spend server in `server/`. Sign-in is Google through Better Auth;
+the session cookie is stored in SecureStore and sent with every API call. The server enforces who
+can see and change what, and computes splits with the same `src/domain` code the app uses.
+See AGENTS.md → Backend for the API and the rules.

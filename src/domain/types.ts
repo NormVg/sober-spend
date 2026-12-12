@@ -66,6 +66,6 @@ export function isPersonal(expense: Expense): boolean {
   return (
     expense.groupId === null &&
     expense.splits.length === 1 &&
-    expense.splits[0].userId === expense.paidBy
+    expense.splits[0]?.userId === expense.paidBy
   );
 }

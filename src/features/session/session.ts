@@ -1,11 +1,10 @@
 import type { UserId } from '@/domain/types';
-import { createPersistedValue, usePersistedValue } from '@/lib/kv-store';
+import { authClient } from '@/lib/auth-client';
 
-export type AuthProvider = 'apple' | 'google';
+export type Session = { userId: UserId };
 
-export type Session = { userId: UserId; provider: AuthProvider; token: string };
-
-/** The signed-in session on this device. `null` when signed out. */
-export const sessionStore = createPersistedValue<Session | null>('session:v1', null);
-
-export const useSession = () => usePersistedValue(sessionStore);
+/** The signed-in session, from Better Auth (cached in SecureStore, so it's ready at launch). */
+export function useSession(): { session: Session | null; isPending: boolean } {
+  const { data, isPending } = authClient.useSession();
+  return { session: data ? { userId: data.user.id } : null, isPending };
+}

@@ -40,7 +40,7 @@ const sheet = {
 } as const;
 
 export default function RootLayout() {
-  const session = useSession();
+  const { session, isPending: sessionPending } = useSession();
   const [fontsLoaded, fontError] = useFonts({
     BricolageGrotesque_400Regular,
     BricolageGrotesque_500Medium,
@@ -48,7 +48,7 @@ export default function RootLayout() {
     BricolageGrotesque_700Bold,
     BricolageGrotesque_800ExtraBold,
   });
-  const ready = fontsLoaded || !!fontError;
+  const ready = (fontsLoaded || !!fontError) && !sessionPending;
 
   useEffect(() => {
     if (ready) SplashScreen.hideAsync();

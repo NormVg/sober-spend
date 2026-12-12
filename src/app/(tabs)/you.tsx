@@ -3,7 +3,6 @@ import { router } from 'expo-router';
 import { Alert, ScrollView, StyleSheet, View } from 'react-native';
 
 import { useLedger } from '@/api';
-import { resetMockServer } from '@/api/mock/server';
 import { Button, IconButton } from '@/components/button';
 import { Segmented } from '@/components/segmented';
 import { showToast } from '@/components/toast';
@@ -14,7 +13,7 @@ import { Text } from '@/components/text';
 import { FAB_CLEARANCE } from '@/components/tab-bar';
 import { TopBar } from '@/components/top-bar';
 import { Spacing } from '@/constants/theme';
-import { signOut } from '@/features/session/actions';
+import { deleteAccount, signOut } from '@/features/session/actions';
 import {
   CURRENCIES,
   currencySetting,
@@ -96,30 +95,31 @@ export default function YouScreen() {
               ])
             }
           />
-          {__DEV__ && (
-            <Button
-              label="Reset demo data"
-              icon="reset"
-              variant="dangerGhost"
-              onPress={() =>
-                Alert.alert(
-                  'Reset demo data?',
-                  'Deletes every mock account and expense on this device.',
-                  [
-                    { text: 'Cancel', style: 'cancel' },
-                    {
-                      text: 'Reset',
-                      style: 'destructive',
-                      onPress: async () => {
-                        resetMockServer();
-                        await signOut();
-                      },
-                    },
-                  ],
-                )
-              }
-            />
-          )}
+          <Button
+            label="Delete account"
+            icon="trash"
+            variant="dangerGhost"
+            onPress={() =>
+              Alert.alert(
+                'Delete your account?',
+                'Your name, email, code and personal expenses are erased, and you leave every group. Expenses you shared stay on your friends’ tabs as “Deleted user”. This can’t be undone.',
+                [
+                  { text: 'Cancel', style: 'cancel' },
+                  {
+                    text: 'Delete account',
+                    style: 'destructive',
+                    onPress: () =>
+                      deleteAccount().catch((e: unknown) =>
+                        Alert.alert(
+                          'Couldn’t delete your account',
+                          e instanceof Error ? e.message : 'Try again.',
+                        ),
+                      ),
+                  },
+                ],
+              )
+            }
+          />
         </View>
       </ScrollView>
     </Screen>

@@ -1,4 +1,3 @@
-import type { AuthProvider, Session } from '@/features/session/session';
 import type {
   Category,
   Expense,
@@ -10,10 +9,14 @@ import type {
   UserId,
 } from '@/domain/types';
 
+export type ApiErrorCode =
+  'not_found' | 'invalid' | 'unauthorized' | 'forbidden' | 'conflict' | 'network' | 'server';
+
+/** A failed request. `message` is written for the person using the app: show it as-is. */
 export class ApiError extends Error {
   constructor(
     message: string,
-    readonly code: 'not_found' | 'invalid' | 'unauthorized' | 'conflict',
+    readonly code: ApiErrorCode,
   ) {
     super(message);
     this.name = 'ApiError';
@@ -34,15 +37,15 @@ export type NewExpense = {
 export type ConnectResult = { kind: 'friend'; user: User } | { kind: 'group'; group: Group };
 
 /**
- * The contract between the app and its backend. Screens only talk to this interface,
- * so the mock implementation can be replaced by a real server without UI changes.
+ * The contract between the app and the Sober Spend server (server/api/*). Screens only talk
+ * to this interface. Sign-in and sign-out go through Better Auth (`src/lib/auth-client.ts`).
  */
 export interface Api {
-  signIn(input: { provider: AuthProvider; name: string }): Promise<Session>;
-  signOut(): Promise<void>;
   /** Everything the signed-in user can see. Small enough to sync in one request. */
   getLedger(): Promise<Ledger>;
   updateProfile(input: { name: string }): Promise<User>;
+  /** Erase the account: personal data goes; shared history stays as “Deleted user”. */
+  deleteAccount(): Promise<void>;
   /** Connect by a scanned or typed code: add a friend (U-…) or join a group (G-…). */
   connect(code: string): Promise<ConnectResult>;
   createGroup(input: { name: string; memberIds: UserId[] }): Promise<Group>;

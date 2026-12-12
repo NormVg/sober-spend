@@ -45,3 +45,7 @@ example
 .claude/settings.local.json
 *.log
 coverage/
+
+# Vercel
+.vercel
+.env*

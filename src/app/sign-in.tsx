@@ -1,14 +1,12 @@
 import { useState } from 'react';
-import { Alert, KeyboardAvoidingView, StyleSheet, View } from 'react-native';
+import { Alert, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Button } from '@/components/button';
-import { Field } from '@/components/field';
 import { GaugeRule } from '@/components/gauge-rule';
 import { Text } from '@/components/text';
 import { Colors, Fonts, Spacing } from '@/constants/theme';
-import { signIn } from '@/features/session/actions';
-import type { AuthProvider } from '@/features/session/session';
+import { signInWithGoogle } from '@/features/session/actions';
 
 /** A few lines of someone's tab, fading out — the app's signature, shown before anything else. */
 const SAMPLE = ['1,144', '250', '30', '120', '503'];
@@ -16,24 +14,23 @@ const SAMPLE = ['1,144', '250', '30', '120', '503'];
 const SAMPLE_FILL = [0.34, 1, 0.5, 0.25, 1];
 
 export default function SignInScreen() {
-  const [provider, setProvider] = useState<AuthProvider | null>(null);
-  const [name, setName] = useState('');
   const [busy, setBusy] = useState(false);
 
-  const finish = async () => {
-    if (!provider) return;
+  const continueWithGoogle = async () => {
     setBusy(true);
     try {
-      await signIn(provider, name);
+      await signInWithGoogle();
     } catch (e) {
       Alert.alert('Couldn’t sign in', e instanceof Error ? e.message : 'Try again.');
+    } finally {
+      // On success this screen unmounts as the app opens; on cancel the button comes back.
       setBusy(false);
     }
   };
 
   return (
     <SafeAreaView style={styles.screen}>
-      <KeyboardAvoidingView behavior="padding" style={styles.fill}>
+      <View style={styles.fill}>
         <View
           style={styles.stack}
           accessible={false}
@@ -50,48 +47,20 @@ export default function SignInScreen() {
           <Text style={styles.wordmark} accessibilityRole="header" accessibilityLabel="Sober Spend">
             sober<Text style={[styles.wordmark, { color: Colors.rule }]}>.</Text>spend
           </Text>
-          {provider === null ? (
-            <>
-              <Text variant="meta" style={styles.tagline}>
-                Split it with friends. Keep your own tab honest.
-              </Text>
-              <Button label="Continue with Apple" onPress={() => setProvider('apple')} />
-              <Button
-                label="Continue with Google"
-                variant="secondary"
-                onPress={() => setProvider('google')}
-              />
-              {__DEV__ && (
-                <Text variant="meta" style={styles.note}>
-                  Preview build — sign-in is simulated on this device.
-                </Text>
-              )}
-            </>
-          ) : (
-            <>
-              <Field
-                label="What do friends call you?"
-                value={name}
-                onChangeText={setName}
-                placeholder="Your name"
-                autoFocus
-                autoCapitalize="words"
-                textContentType="givenName"
-                returnKeyType="go"
-                onSubmitEditing={finish}
-                maxLength={40}
-              />
-              <Button
-                label="Start my tab"
-                onPress={finish}
-                disabled={!name.trim()}
-                loading={busy}
-              />
-              <Button label="Back" variant="ghost" onPress={() => setProvider(null)} />
-            </>
-          )}
+          <Text variant="meta" style={styles.tagline}>
+            Split it with friends. Keep your own tab honest.
+          </Text>
+          <Button
+            label="Continue with Google"
+            icon="google"
+            onPress={continueWithGoogle}
+            loading={busy}
+          />
+          <Text variant="meta" style={styles.note}>
+            Friends see your name and your code, nothing else.
+          </Text>
         </View>
-      </KeyboardAvoidingView>
+      </View>
     </SafeAreaView>
   );
 }
