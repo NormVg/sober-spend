@@ -98,12 +98,19 @@
       <div class="pass-wrap">
         <div class="pass">
           <div class="pass-top">
-            <span class="label ink">Scan to split with</span>
-            <span class="pass-name">Asha</span>
+            <span class="pass-eyebrow">Scan to split with</span>
+            <span class="pass-name">Asha Verma</span>
+            <div class="pass-qr"><QrArt /></div>
           </div>
-          <div class="pass-qr"><QrArt /></div>
-          <div class="pass-notch" aria-hidden="true" />
-          <div class="pass-code num">U-7KQ2MX</div>
+          <div class="pass-tear" aria-hidden="true" />
+          <button
+            type="button"
+            class="pass-stub"
+            :aria-label="`Code ${code}, copy it`"
+            @click="copy">
+            <span class="pass-code num">{{ code }}</span>
+            <span class="pass-hint">{{ copied ? 'copied' : 'tap to copy' }}</span>
+          </button>
         </div>
       </div>
     </section>
@@ -118,28 +125,34 @@
           tagged by kind, so you can see where it went.
         </p>
       </div>
-      <div class="card">
-        <div class="card-hero">
-          <div class="label">Your share · December</div>
-          <div class="num hero-num" style="color: var(--blush)">
-            <span class="sym">₹</span>18,240
-          </div>
-          <div class="muted small">Day 13 of 31</div>
-          <div class="rule" />
+      <div class="paper tab">
+        <div class="tab-head">
+          <span class="label">Your share · December</span>
+          <span class="muted small">Day 13 of 31</span>
         </div>
-        <ul class="rows">
-          <li v-for="e in month" :key="e.what">
-            <span class="row-name">
+        <div class="perf" />
+        <ul class="tab-lines">
+          <li v-for="e in month" :key="e.what" class="leader">
+            <span class="tab-what">
               <strong>{{ e.what }}</strong>
               <span class="small" :style="{ color: e.color }"
                 >{{ e.kind }}<span class="muted"> · {{ e.meta }}</span></span
               >
             </span>
-            <span class="row-amt">
-              <span class="num">{{ e.amount }}</span>
-            </span>
+            <span class="dots" />
+            <span class="num tab-amt">{{ e.amount }}</span>
           </li>
+          <li class="tab-more muted small">+ 19 more this month</li>
         </ul>
+        <div class="perf" />
+        <div class="tab-total">
+          <div>
+            <div class="label">Total</div>
+            <div class="muted small">23 receipts</div>
+          </div>
+          <div class="num tab-sum"><span class="sym">₹</span>18,240</div>
+        </div>
+        <p class="tab-note">That’s about ₹1,400 a day so far.</p>
       </div>
     </section>
 
@@ -166,6 +179,19 @@
 
 <script setup lang="ts">
 const { androidUrl } = useRuntimeConfig().public;
+
+// The pass's stub copies its code, as in the app.
+const code = 'U-7KQ2MX';
+const copied = ref(false);
+async function copy() {
+  try {
+    await navigator.clipboard.writeText(code);
+    copied.value = true;
+    setTimeout(() => (copied.value = false), 1600);
+  } catch (error) {
+    console.error('[pass] Couldn’t copy the code', error);
+  }
+}
 
 const balances = [
   {
@@ -400,51 +426,140 @@ h2 {
   font-size: 24px;
 }
 
-/* The pass: the blush ticket with a notch, as in the app. */
+/* The pass: the app's blush ticket — QR on the paper, a torn line with punched notches, the stub. */
 .pass-wrap {
   display: grid;
   place-items: center;
 }
 .pass {
-  position: relative;
-  width: min(340px, 100%);
-  padding: 26px 26px 22px;
-  border-radius: 28px;
+  --notch: 24px;
+  width: min(360px, 100%);
+  border-radius: 30px;
   background: var(--blush);
   color: var(--ink);
-  transform: rotate(-3deg);
-  transition: transform 280ms var(--ease);
-}
-.pass:hover {
-  transform: rotate(0deg);
 }
 .pass-top {
   display: grid;
-  gap: 2px;
-  margin-bottom: 18px;
+  gap: 4px;
+  padding: 28px 28px 22px;
 }
-.label.ink {
-  color: #7a5560;
+.pass-eyebrow {
+  font-weight: 600;
+  font-size: 12px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--rule);
 }
 .pass-name {
   font-weight: 800;
-  font-size: 34px;
-  letter-spacing: -0.04em;
+  font-size: 40px;
+  line-height: 1.05;
+  letter-spacing: -0.045em;
 }
 .pass-qr {
-  padding: 14px;
-  border-radius: 16px;
-  background: #fff4f7;
+  width: 72%;
+  margin: 22px auto 4px;
 }
-.pass-notch {
-  height: 2px;
-  margin: 22px -26px 18px;
-  background: repeating-linear-gradient(90deg, #c99aa7 0 6px, transparent 6px 11px);
+/* The tear: a raspberry dashed line between two punched notches (holes in the page's ink). */
+.pass-tear {
+  position: relative;
+  height: var(--notch);
+  margin: 0;
+  background: repeating-linear-gradient(90deg, var(--rule) 0 9px, transparent 9px 16px) center /
+    calc(100% - var(--notch) * 1.6) 2px no-repeat;
+}
+.pass-tear::before,
+.pass-tear::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  width: var(--notch);
+  height: var(--notch);
+  border-radius: 50%;
+  background: var(--ink);
+}
+.pass-tear::before {
+  left: calc(var(--notch) / -2);
+}
+.pass-tear::after {
+  right: calc(var(--notch) / -2);
+}
+.pass-stub {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  width: 100%;
+  padding: 22px 0 26px;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  border-radius: 0 0 30px 30px;
+  transition: opacity 110ms var(--ease);
+}
+.pass-stub:active {
+  opacity: 0.6;
 }
 .pass-code {
-  text-align: center;
-  font-size: 26px;
+  font-size: 40px;
   letter-spacing: 0.06em;
+}
+.pass-hint {
+  font-weight: 600;
+  font-size: 14px;
+  color: var(--rule);
+}
+
+/* The tab: a receipt — perforations, dotted leaders, the total at the foot. */
+.tab {
+  padding: 26px 30px 30px;
+}
+.tab-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+.tab-lines {
+  display: grid;
+  gap: 18px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.tab-what {
+  display: grid;
+  min-width: 0;
+}
+.tab-lines .dots {
+  align-self: flex-end;
+  margin-bottom: 9px;
+}
+.tab-amt {
+  align-self: flex-end;
+  font-size: 22px;
+}
+.tab-more {
+  margin-top: -4px;
+}
+.tab-total {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+}
+.tab-sum {
+  font-size: clamp(48px, 5vw, 64px);
+  line-height: 0.95;
+  color: var(--blush);
+  letter-spacing: -0.05em;
+}
+.tab-note {
+  margin: 16px 0 0;
+  padding-top: 14px;
+  border-top: 1px solid var(--hairline);
+  color: var(--muted);
+  font-weight: 600;
 }
 
 /* ---------- Get ---------- */

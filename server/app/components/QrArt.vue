@@ -5,30 +5,51 @@
 </template>
 
 <script setup lang="ts">
-// A decorative QR-like pattern (deterministic, not a real code): three finder squares and
-// seeded modules, so the pass looks like the app's without leading anywhere.
-const N = 25;
-let seed = 7;
+// A decorative QR (version 3 layout, seeded data, not a real code): finder squares, timing
+// lines and an alignment square, so the pass reads like the app's without leading anywhere.
+const N = 29;
+let seed = 11;
 const rand = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-const finder = (x: number, y: number) => {
-  const out: [number, number][] = [];
-  for (let i = 0; i < 7; i++)
-    for (let j = 0; j < 7; j++) {
-      const ring = i === 0 || i === 6 || j === 0 || j === 6;
-      const core = i >= 2 && i <= 4 && j >= 2 && j <= 4;
-      if (ring || core) out.push([x + i, y + j]);
+
+const on = new Set<string>();
+const reserved = new Set<string>();
+const key = (x: number, y: number) => `${x},${y}`;
+const square = (x0: number, y0: number, size: number, core: number) => {
+  for (let i = 0; i < size; i++)
+    for (let j = 0; j < size; j++) {
+      const ring = i === 0 || j === 0 || i === size - 1 || j === size - 1;
+      const c0 = (size - core) / 2;
+      const inCore = i >= c0 && i < c0 + core && j >= c0 && j < c0 + core;
+      if (ring || inCore) on.add(key(x0 + i, y0 + j));
     }
-  return out;
 };
-const inFinder = (x: number, y: number) =>
-  (x < 8 && y < 8) || (x >= N - 8 && y < 8) || (x < 8 && y >= N - 8);
-const cells: [number, number][] = [...finder(0, 0), ...finder(N - 7, 0), ...finder(0, N - 7)];
+// finders, with their white separators reserved
+for (const [x, y] of [
+  [0, 0],
+  [N - 7, 0],
+  [0, N - 7],
+] as const) {
+  square(x, y, 7, 3);
+  for (let i = -1; i <= 7; i++) for (let j = -1; j <= 7; j++) reserved.add(key(x + i, y + j));
+}
+// alignment square
+square(N - 9, N - 9, 5, 1);
+for (let i = 0; i < 5; i++) for (let j = 0; j < 5; j++) reserved.add(key(N - 9 + i, N - 9 + j));
+// timing lines
+for (let i = 8; i < N - 8; i++) {
+  if (i % 2 === 0) on.add(key(i, 6)).add(key(6, i));
+  reserved.add(key(i, 6)).add(key(6, i));
+}
+// data
 for (let x = 0; x < N; x++)
-  for (let y = 0; y < N; y++) if (!inFinder(x, y) && rand() > 0.52) cells.push([x, y]);
+  for (let y = 0; y < N; y++) if (!reserved.has(key(x, y)) && rand() > 0.5) on.add(key(x, y));
+
+const cells = [...on].map((k) => k.split(',').map(Number) as [number, number]);
 </script>
 
 <style scoped>
 .qr {
+  display: block;
   width: 100%;
   height: auto;
   fill: var(--ink);
