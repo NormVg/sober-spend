@@ -9,7 +9,7 @@
       "distribution": "internal",
       "channel": "development",
       "env": {
-        "EXPO_PUBLIC_API_URL": "https://sober-spend-server.vercel.app"
+        "EXPO_PUBLIC_API_URL": "https://soberspend.taohq.org"
       }
     },
     "preview": {
@@ -19,14 +19,14 @@
         "buildType": "apk"
       },
       "env": {
-        "EXPO_PUBLIC_API_URL": "https://sober-spend-server.vercel.app"
+        "EXPO_PUBLIC_API_URL": "https://soberspend.taohq.org"
       }
     },
     "production": {
       "autoIncrement": true,
       "channel": "production",
       "env": {
-        "EXPO_PUBLIC_API_URL": "https://sober-spend-server.vercel.app"
+        "EXPO_PUBLIC_API_URL": "https://soberspend.taohq.org"
       }
     }
   },
