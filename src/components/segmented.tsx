@@ -14,11 +14,14 @@ export function Segmented<T extends string>({
   value,
   onChange,
   label,
+  compact = false,
 }: {
   options: { value: T; label: string; accessibilityLabel?: string }[];
   value: T;
   onChange: (value: T) => void;
   label: string;
+  /** A small inline toggle, e.g. beside a section label. */
+  compact?: boolean;
 }) {
   const [width, setWidth] = useState(0);
   const index = Math.max(
@@ -34,7 +37,7 @@ export function Segmented<T extends string>({
 
   return (
     <View
-      style={styles.track}
+      style={[styles.track, compact && styles.compactTrack]}
       accessibilityRole="radiogroup"
       accessibilityLabel={label}
       onLayout={(e) => setWidth(e.nativeEvent.layout.width - PAD * 2)}>
@@ -51,8 +54,13 @@ export function Segmented<T extends string>({
             accessibilityRole="radio"
             accessibilityState={{ selected: active }}
             accessibilityLabel={o.accessibilityLabel ?? o.label}
-            style={styles.option}>
-            <Text style={[styles.text, { color: active ? Colors.onBlush : Colors.muted }]}>
+            style={[styles.option, compact && styles.compactOption]}>
+            <Text
+              style={[
+                styles.text,
+                compact && styles.compactText,
+                { color: active ? Colors.onBlush : Colors.muted },
+              ]}>
               {o.label}
             </Text>
           </Pressable>
@@ -81,4 +89,7 @@ const styles = StyleSheet.create({
   },
   option: { flex: 1, minHeight: 48, alignItems: 'center', justifyContent: 'center' },
   text: { fontFamily: Fonts.bold, fontSize: 16 },
+  compactTrack: { padding: 3 },
+  compactOption: { flex: 0, minHeight: 32, paddingHorizontal: 14 },
+  compactText: { fontSize: 13 },
 });

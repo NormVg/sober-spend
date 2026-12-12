@@ -5,7 +5,7 @@ import Animated, { FadeOut } from 'react-native-reanimated';
 
 import { useAddExpense, useLedger } from '@/api';
 import { AmountInput } from '@/components/amount-input';
-import { Avatar, AvatarStack } from '@/components/avatar';
+import { AvatarStack } from '@/components/avatar';
 import { Button } from '@/components/button';
 import { Chip } from '@/components/chip';
 import { Field } from '@/components/field';
@@ -18,7 +18,7 @@ import { StickyFooter } from '@/components/sticky-footer';
 import { showToast } from '@/components/toast';
 import { Text } from '@/components/text';
 import { Colors, Fonts, Radius, Spacing } from '@/constants/theme';
-import { splitEqually, splitWithFixed, type SplitResult } from '@/domain/balances';
+import { splitWithFixed, type SplitResult } from '@/domain/balances';
 import { CATEGORIES, type Category, type Ledger, type UserId } from '@/domain/types';
 import { CATEGORY_META } from '@/features/ledger/categories';
 import { useCurrency } from '@/features/settings/currency';
@@ -105,8 +105,7 @@ function ExpenseForm({ ledger }: { ledger: Ledger }) {
     if (!next.includes(paidBy) && scope.kind !== 'group') setPaidBy(me);
   };
 
-  const shared = scope.kind !== 'personal' && participants.length >= 2;
-  const exactMode = shared && mode === 'exact';
+  const exactMode = scope.kind !== 'personal' && participants.length >= 2 && mode === 'exact';
   const fixed: Partial<Record<UserId, number>> = {};
   if (exactMode)
     for (const id of participants) {
@@ -114,17 +113,6 @@ function ExpenseForm({ ledger }: { ledger: Ledger }) {
       if (v !== undefined) fixed[id] = v;
     }
   const split = amountMinor ? splitWithFixed(amountMinor, participants, fixed) : null;
-
-  const equalPreview =
-    !shared || !amountMinor
-      ? null
-      : (() => {
-          const shares = splitEqually(amountMinor, participants);
-          const each = money(shares[0].shareMinor);
-          return shares[0].shareMinor === shares[shares.length - 1].shareMinor
-            ? `${each} each, ${participants.length} ways`
-            : `about ${each} each, ${participants.length} ways`;
-        })();
 
   const canSave =
     !!amountMinor && description.trim().length > 0 && participants.length > 0 && !!split?.ok;
@@ -207,50 +195,19 @@ function ExpenseForm({ ledger }: { ledger: Ledger }) {
 
           {scope.kind !== 'personal' && (
             <>
-              <View style={styles.block}>
-                <Text variant="label">Between</Text>
-                <View style={styles.chips}>
-                  {candidates.map((id) => (
-                    <Chip
-                      key={id}
-                      label={nameOf(id)}
-                      selected={participants.includes(id)}
-                      onPress={() => toggle(id)}
-                    />
-                  ))}
-                </View>
-              </View>
-
-              {shared && (
-                <View style={styles.block}>
-                  <Segmented
-                    label="How to split"
-                    value={mode}
-                    onChange={setMode}
-                    options={[
-                      { value: 'equal', label: 'Equally' },
-                      { value: 'exact', label: 'Exact amounts' },
-                    ]}
-                  />
-                  {mode === 'equal' ? (
-                    equalPreview && (
-                      <Text variant="meta" color="text">
-                        {equalPreview}
-                      </Text>
-                    )
-                  ) : (
-                    <ExactShares
-                      participants={participants}
-                      nameOf={nameOf}
-                      values={exact}
-                      onChange={(id, v) => setExact((prev) => ({ ...prev, [id]: v }))}
-                      split={split}
-                      fixed={fixed}
-                      hasAmount={!!amountMinor}
-                    />
-                  )}
-                </View>
-              )}
+              <SplitPeople
+                candidates={candidates}
+                participants={participants}
+                onToggle={toggle}
+                nameOf={nameOf}
+                mode={mode}
+                onModeChange={setMode}
+                values={exact}
+                onChange={(id, v) => setExact((prev) => ({ ...prev, [id]: v }))}
+                split={split}
+                fixed={fixed}
+                hasAmount={!!amountMinor}
+              />
 
               <View style={styles.block}>
                 <Text variant="label">Paid by</Text>
@@ -301,20 +258,29 @@ function parseShare(text: string): number | undefined {
 }
 
 /**
- * Exact amounts: type what some people owe; everyone left blank shares the rest equally,
- * shown as a live placeholder. The line underneath keeps the arithmetic honest.
+ * Who's in, and for how much — one list. Tap a person to include them. Equally: every share
+ * is worked out. Exact: type the amounts you know; everyone else is filled in automatically
+ * from what's left, and the line underneath keeps the arithmetic honest.
  */
-function ExactShares({
+function SplitPeople({
+  candidates,
   participants,
+  onToggle,
   nameOf,
+  mode,
+  onModeChange,
   values,
   onChange,
   split,
   fixed,
   hasAmount,
 }: {
+  candidates: UserId[];
   participants: UserId[];
+  onToggle: (id: UserId) => void;
   nameOf: (id: UserId) => string;
+  mode: 'equal' | 'exact';
+  onModeChange: (mode: 'equal' | 'exact') => void;
   values: Record<UserId, string>;
   onChange: (id: UserId, value: string) => void;
   split: SplitResult | null;
@@ -323,67 +289,126 @@ function ExactShares({
 }) {
   const currency = useCurrency();
   const money = (minor: number) => formatMoney(minor, currency.code);
+  const canExact = participants.length >= 2;
+  const exactMode = canExact && mode === 'exact';
   const autoIds = participants.filter((id) => fixed[id] === undefined);
   const share = (id: UserId) =>
     split?.ok ? split.splits.find((s) => s.userId === id)?.shareMinor : undefined;
 
-  const status = !hasAmount
-    ? { text: 'Enter the total first, then the amounts you know.', color: 'muted' as const }
-    : !split
-      ? null
-      : split.ok
-        ? autoIds.length === 0
-          ? { text: 'Adds up exactly.', color: 'owed' as const }
-          : {
-              text: `${money(split.remainderMinor)} left, shared by ${autoIds.map(nameOf).join(', ')}`,
-              color: 'muted' as const,
-            }
-        : split.reason === 'over'
-          ? {
-              text: `${money(split.differenceMinor)} more than the total`,
-              color: 'danger' as const,
-            }
-          : { text: `${money(split.differenceMinor)} still to assign`, color: 'danger' as const };
+  const status =
+    participants.length === 0
+      ? { text: 'Pick at least one person.', color: 'danger' as const }
+      : !hasAmount
+        ? { text: 'Enter the total and the shares fill in.', color: 'muted' as const }
+        : !split
+          ? null
+          : !split.ok
+            ? split.reason === 'over'
+              ? {
+                  text: `${money(split.differenceMinor)} more than the total`,
+                  color: 'danger' as const,
+                }
+              : {
+                  text: `${money(split.differenceMinor)} still to assign`,
+                  color: 'danger' as const,
+                }
+            : !exactMode
+              ? {
+                  text: `Split equally, ${participants.length} ${participants.length === 1 ? 'person' : 'ways'}`,
+                  color: 'muted' as const,
+                }
+              : autoIds.length === 0
+                ? { text: 'Adds up exactly.', color: 'owed' as const }
+                : {
+                    text: `${money(split.remainderMinor)} left, shared by ${autoIds.map(nameOf).join(', ')}`,
+                    color: 'muted' as const,
+                  };
 
   return (
-    <Animated.View entering={riseIn(0)} style={styles.exact}>
-      {participants.map((id, i) => {
-        const auto = fixed[id] === undefined;
-        const value = share(id);
-        return (
-          <View key={id} style={[styles.exactRow, i > 0 && styles.pickDivider]}>
-            <Avatar name={nameOf(id)} size={30} />
-            <Text variant="bodyStrong" style={styles.exactName} numberOfLines={1}>
-              {nameOf(id)}
-            </Text>
-            <View style={[styles.exactField, !auto && styles.exactFieldSet]}>
-              {auto && value !== undefined ? <Text style={styles.autoTag}>auto</Text> : null}
-              <Text style={styles.exactSymbol}>{currency.symbol}</Text>
-              <TextInput
-                // Auto shares are real, filled values; typing over one fixes it, clearing it
-                // hands it back to the auto calculation.
-                value={auto ? (value !== undefined ? formatDigits(value, currency.code) : '') : (values[id] ?? '')}
-                onChangeText={(t) => onChange(id, t.replace(/[^0-9.]/g, ''))}
-                selectTextOnFocus
-                placeholder="—"
-                placeholderTextColor={Colors.faint}
-                keyboardType="decimal-pad"
-                keyboardAppearance="dark"
-                selectionColor={Colors.rule}
-                maxLength={9}
-                accessibilityLabel={`${nameOf(id)}’s share${auto ? ', worked out automatically' : ''}`}
-                style={[styles.exactInput, auto && styles.exactInputAuto]}
-              />
+    <View style={styles.block}>
+      <View style={styles.splitHeader}>
+        <Text variant="label">Between</Text>
+        {canExact && (
+          <Segmented
+            compact
+            label="How to split"
+            value={mode}
+            onChange={onModeChange}
+            options={[
+              { value: 'equal', label: 'Equally' },
+              { value: 'exact', label: 'Exact' },
+            ]}
+          />
+        )}
+      </View>
+      <View style={styles.exact}>
+        {candidates.map((id, i) => {
+          const included = participants.includes(id);
+          const auto = fixed[id] === undefined;
+          const value = included ? share(id) : undefined;
+          return (
+            <View key={id} style={[styles.exactRow, i > 0 && styles.pickDivider]}>
+              <PressableScale
+                onPress={() => onToggle(id)}
+                accessibilityRole="checkbox"
+                accessibilityState={{ checked: included }}
+                accessibilityLabel={nameOf(id)}
+                style={styles.person}>
+                <View style={[styles.tick, included && styles.tickOn]}>
+                  {included && <Icon name="check" size={14} color={Colors.onBlush} />}
+                </View>
+                <View style={styles.exactName}>
+                  <Text variant="bodyStrong" color={included ? 'text' : 'faint'} numberOfLines={1}>
+                    {nameOf(id)}
+                  </Text>
+                  {exactMode && included && auto && value !== undefined ? (
+                    <Text variant="meta" color="faint" style={styles.autoNote}>
+                      auto · from what’s left
+                    </Text>
+                  ) : null}
+                </View>
+              </PressableScale>
+
+              {!included ? (
+                <Text style={styles.outText}>not in this</Text>
+              ) : exactMode ? (
+                <View style={[styles.exactField, !auto && styles.exactFieldSet]}>
+                  <Text style={styles.exactSymbol}>{currency.symbol}</Text>
+                  <TextInput
+                    // Auto shares are real, filled values; typing over one fixes it, clearing
+                    // it hands it back to the auto calculation.
+                    value={
+                      auto
+                        ? value !== undefined
+                          ? formatDigits(value, currency.code)
+                          : ''
+                        : (values[id] ?? '')
+                    }
+                    onChangeText={(t) => onChange(id, t.replace(/[^0-9.]/g, ''))}
+                    selectTextOnFocus
+                    placeholder="—"
+                    placeholderTextColor={Colors.faint}
+                    keyboardType="decimal-pad"
+                    keyboardAppearance="dark"
+                    selectionColor={Colors.rule}
+                    maxLength={9}
+                    accessibilityLabel={`${nameOf(id)}’s share${auto ? ', worked out automatically' : ''}`}
+                    style={[styles.exactInput, auto && styles.exactInputAuto]}
+                  />
+                </View>
+              ) : (
+                <Text style={styles.equalShare}>{value !== undefined ? money(value) : '—'}</Text>
+              )}
             </View>
-          </View>
-        );
-      })}
-      {status && (
-        <Text variant="meta" color={status.color} style={styles.exactStatus}>
-          {status.text}
-        </Text>
-      )}
-    </Animated.View>
+          );
+        })}
+        {status && (
+          <Text variant="meta" color={status.color} style={styles.exactStatus}>
+            {status.text}
+          </Text>
+        )}
+      </View>
+    </View>
   );
 }
 
@@ -557,7 +582,39 @@ const styles = StyleSheet.create({
     paddingRight: Spacing.two,
     minHeight: 60,
   },
-  exactName: { flex: 1 },
+  exactName: { flex: 1, gap: 1 },
+  autoNote: { fontSize: 12 },
+  splitHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  person: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.three,
+    minHeight: 56,
+  },
+  tick: {
+    width: 24,
+    height: 24,
+    borderRadius: 12,
+    borderWidth: 1.5,
+    borderColor: Colors.faint,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  tickOn: { backgroundColor: Colors.blush, borderColor: Colors.blush },
+  outText: {
+    fontFamily: Fonts.medium,
+    fontSize: 13,
+    color: Colors.faint,
+    paddingRight: Spacing.two,
+  },
+  equalShare: {
+    fontFamily: Fonts.bold,
+    fontSize: 18,
+    color: Colors.text,
+    fontVariant: ['tabular-nums'],
+    paddingRight: Spacing.two,
+  },
   exactField: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -566,23 +623,15 @@ const styles = StyleSheet.create({
     borderRadius: Radius.sm,
     borderCurve: 'continuous',
     paddingHorizontal: 12,
-    minWidth: 120,
+    width: 138,
     height: 44,
   },
   exactSymbol: { fontFamily: Fonts.semibold, fontSize: 15, color: Colors.faint },
   exactFieldSet: { borderWidth: 1.5, borderColor: Colors.faint },
-  autoTag: {
-    fontFamily: Fonts.semibold,
-    fontSize: 10,
-    letterSpacing: 1,
-    textTransform: 'uppercase',
-    color: Colors.muted,
-    marginRight: 2,
-  },
   exactInput: {
     flex: 1,
     fontFamily: Fonts.bold,
-    fontSize: 20,
+    fontSize: 18,
     color: Colors.text,
     textAlign: 'right',
     fontVariant: ['tabular-nums'],
