@@ -1,0 +1,71 @@
+/**
+ * Core domain model. Shared by the API layer and the UI.
+ * All money values are integer minor units (paise / cents) — never floats.
+ */
+
+export type UserId = string;
+export type GroupId = string;
+
+export type User = {
+  id: UserId;
+  name: string;
+  /** Public friend code, encoded in the user's QR. */
+  code: string;
+};
+
+export type Group = {
+  id: GroupId;
+  name: string;
+  memberIds: UserId[];
+  /** Public invite code, encoded in the group's QR. */
+  inviteCode: string;
+  createdBy: UserId;
+  createdAt: string;
+};
+
+export const CATEGORIES = ['food', 'travel', 'stay', 'fun', 'bills', 'shopping', 'other'] as const;
+export type Category = (typeof CATEGORIES)[number];
+
+export type Split = { userId: UserId; shareMinor: number };
+
+export type Expense = {
+  id: string;
+  description: string;
+  amountMinor: number;
+  category: Category;
+  paidBy: UserId;
+  /** Shares always sum to `amountMinor`. A personal expense has one split: the payer. */
+  splits: Split[];
+  /** `null` for expenses outside any group (personal or directly with friends). */
+  groupId: GroupId | null;
+  createdBy: UserId;
+  createdAt: string;
+};
+
+/** A repayment: `fromId` paid `toId`. */
+export type Settlement = {
+  id: string;
+  fromId: UserId;
+  toId: UserId;
+  amountMinor: number;
+  groupId: GroupId | null;
+  createdAt: string;
+};
+
+/** Everything the signed-in user is allowed to see. */
+export type Ledger = {
+  me: User;
+  users: Record<UserId, User>;
+  friendIds: UserId[];
+  groups: Group[];
+  expenses: Expense[];
+  settlements: Settlement[];
+};
+
+export function isPersonal(expense: Expense): boolean {
+  return (
+    expense.groupId === null &&
+    expense.splits.length === 1 &&
+    expense.splits[0].userId === expense.paidBy
+  );
+}
