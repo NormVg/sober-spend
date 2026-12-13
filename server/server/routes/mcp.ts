@@ -66,4 +66,28 @@ const protectedHandler = requireMcpAuth(
   { resource: MCP_RESOURCE, challengeScopes: ['ledger:read', 'ledger:write'] },
 );
 
-export default defineEventHandler((event) => protectedHandler(toWebRequest(event)));
+/** What a refused call looked like, for the log: never the token, only its shape and the reason. */
+async function logRefusal(request: Request, res: Response) {
+  const body: unknown = await request
+    .clone()
+    .json()
+    .catch(() => null);
+  const first = (Array.isArray(body) ? body[0] : body) as { method?: unknown } | null;
+  console.warn(
+    '[mcp] %d %s %s · auth=%s dpop=%s · ua=%s · %s',
+    res.status,
+    request.url,
+    typeof first?.method === 'string' ? first.method : request.method,
+    request.headers.get('authorization')?.split(' ')[0] ?? 'none',
+    request.headers.has('dpop') ? 'yes' : 'no',
+    request.headers.get('user-agent')?.slice(0, 80) ?? '-',
+    res.headers.get('www-authenticate') ?? '',
+  );
+}
+
+export default defineEventHandler(async (event) => {
+  const request = toWebRequest(event);
+  const res = await protectedHandler(request.clone());
+  if (res.status === 401 || res.status === 403) await logRefusal(request, res);
+  return res;
+});

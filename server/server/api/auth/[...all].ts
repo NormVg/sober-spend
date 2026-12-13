@@ -11,8 +11,35 @@ const OAUTH_ENDPOINTS = /^\/api\/auth\/oauth2\/(token|register|introspect|revoke
  * parse every error body as JSON, so they'd show "Unexpected EOF" instead of a reason:
  * give them the standard `server_error` and keep the cause in the log.
  */
+/** One line per step of an AI app's sign-in, so a stalled connection shows where it stopped. */
+const OAUTH_FLOW = /^\/api\/auth\/oauth2\//;
+
+async function logOAuthStep(path: string, request: Request, res: Response) {
+  const url = new URL(request.url);
+  const client = url.searchParams.get('client_id') ?? '';
+  // Where the redirect goes, without the code or state.
+  const location = res.headers.get('location');
+  const to = location ? location.replace(/[?#].*$/, '') : '';
+  const error = location ? (new URL(location, url).searchParams.get('error') ?? '') : '';
+  const body =
+    res.status >= 400 ? (await res.clone().text()).slice(0, 300).replace(/\s+/g, ' ') : '';
+  console.info(
+    '[oauth] %s %s → %d %s%s%s · ua=%s',
+    request.method,
+    path,
+    res.status,
+    client ? `client=${client} ` : '',
+    to ? `to=${to} ` : '',
+    error ? `error=${error} ` : body,
+    request.headers.get('user-agent')?.slice(0, 80) ?? '-',
+  );
+}
+
 export default defineEventHandler(async (event) => {
-  const res = await auth.handler(toWebRequest(event));
+  const request = toWebRequest(event);
+  const path = event.path.split('?')[0] ?? '';
+  const res = await auth.handler(request.clone());
+  if (OAUTH_FLOW.test(path)) await logOAuthStep(path, request, res);
   if (res.status < 500 || !OAUTH_ENDPOINTS.test(event.path.split('?')[0] ?? '')) return res;
   const body = await res.text();
   if (body.trim().startsWith('{')) return new Response(body, res);
