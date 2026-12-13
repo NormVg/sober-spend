@@ -1,4 +1,5 @@
 import { router, useLocalSearchParams } from 'expo-router';
+import type { ReactNode } from 'react';
 import { Alert, ScrollView, StyleSheet, View } from 'react-native';
 import Animated from 'react-native-reanimated';
 
@@ -111,12 +112,9 @@ export default function ExpenseScreen() {
 }
 
 function ExpenseReceipt({ expense, ledger }: { expense: Expense; ledger: Ledger }) {
-  const currency = useCurrency();
-  const money = (minor: number) => formatMoney(minor, currency.code);
   const me = ledger.me.id;
   const kind = CATEGORY_META[expense.category];
   const group = ledger.groups.find((g) => g.id === expense.groupId);
-  const payer = firstName(ledger.users[expense.paidBy], me);
   const when = new Date(expense.createdAt).toLocaleDateString(undefined, {
     weekday: 'short',
     day: 'numeric',
@@ -124,10 +122,15 @@ function ExpenseReceipt({ expense, ledger }: { expense: Expense; ledger: Ledger 
   });
   const nameOf = (id: string) => (id === me ? 'You' : (ledger.users[id]?.name ?? 'Someone'));
   const personal = expense.splits.length === 1 && expense.splits[0].userId === expense.paidBy;
-  // The payer first, then everyone else.
-  const splits = [...expense.splits].sort(
-    (a, b) => Number(b.userId === expense.paidBy) - Number(a.userId === expense.paidBy),
+  // You first, then the others; people with a share before those with none.
+  const shares = [...expense.splits].sort(
+    (a, b) =>
+      Number(b.userId === me) - Number(a.userId === me) ||
+      Number(b.shareMinor > 0) - Number(a.shareMinor > 0),
   );
+  const sharing = expense.splits.filter((x) => x.shareMinor > 0).length;
+  const soleSharerId = expense.splits.find((x) => x.shareMinor > 0)?.userId ?? me;
+  const soleSharer = soleSharerId === me ? 'you' : firstName(ledger.users[soleSharerId], me);
 
   return (
     <Receipt>
@@ -150,39 +153,30 @@ function ExpenseReceipt({ expense, ledger }: { expense: Expense; ledger: Ledger 
 
       {!personal && (
         <View style={styles.lines}>
-          {splits.map((s) => {
-            const isPayer = s.userId === expense.paidBy;
-            const status = isPayer
-              ? `paid ${money(expense.amountMinor)}`
-              : `owes ${expense.paidBy === me ? 'you' : payer}`;
-            const statusColor = isPayer
-              ? 'muted'
-              : expense.paidBy === me
-                ? 'owed'
-                : s.userId === me
-                  ? 'owe'
-                  : 'muted';
-            return (
-              <View key={s.userId} style={styles.line}>
-                <LeaderLine
-                  left={
-                    <View style={styles.who}>
-                      <Avatar
-                        name={nameOf(s.userId)}
-                        image={ledger.users[s.userId]?.image}
-                        size={26}
-                      />
-                      <Text variant="bodyStrong">{nameOf(s.userId)}</Text>
-                    </View>
-                  }
-                  right={<Numeral minor={s.shareMinor} size="small" />}
-                />
-                <Text variant="meta" color={statusColor} style={styles.status}>
-                  {status}
-                </Text>
-              </View>
-            );
-          })}
+          <Text variant="label">Paid by</Text>
+          <PersonLine
+            name={nameOf(expense.paidBy)}
+            image={ledger.users[expense.paidBy]?.image}
+            right={<Numeral minor={expense.amountMinor} size="small" />}
+          />
+
+          <Text variant="label" style={styles.section}>
+            Shares
+          </Text>
+          {shares.map((s) => (
+            <PersonLine
+              key={s.userId}
+              name={nameOf(s.userId)}
+              image={ledger.users[s.userId]?.image}
+              right={
+                s.shareMinor === 0 ? (
+                  <Text variant="meta">nothing</Text>
+                ) : (
+                  <Numeral minor={s.shareMinor} size="small" />
+                )
+              }
+            />
+          ))}
         </View>
       )}
 
@@ -194,12 +188,37 @@ function ExpenseReceipt({ expense, ledger }: { expense: Expense; ledger: Ledger 
           <Text variant="meta">
             {personal
               ? 'just you'
-              : `paid by ${payer === 'You' ? 'you' : payer} · split ${expense.splits.length} ways`}
+              : sharing === 1
+                ? `all on ${soleSharer}`
+                : `split between ${sharing}`}
           </Text>
         </View>
         <Numeral minor={expense.amountMinor} size="large" color="blush" symbol animate />
       </View>
     </Receipt>
+  );
+}
+
+/** A person on the receipt: avatar and name, dotted leader, their amount. */
+function PersonLine({
+  name,
+  image,
+  right,
+}: {
+  name: string;
+  image?: string | null;
+  right: ReactNode;
+}) {
+  return (
+    <LeaderLine
+      left={
+        <View style={styles.who}>
+          <Avatar name={name} image={image} size={26} />
+          <Text variant="bodyStrong">{name}</Text>
+        </View>
+      }
+      right={right}
+    />
   );
 }
 
@@ -301,9 +320,8 @@ const styles = StyleSheet.create({
     marginBottom: Spacing.one,
   },
   lines: { gap: Spacing.three },
-  line: { gap: 2 },
   who: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two },
-  status: { marginLeft: 26 + Spacing.two, fontSize: 12.5 },
+  section: { marginTop: Spacing.two },
   total: {
     flexDirection: 'row',
     alignItems: 'flex-end',
