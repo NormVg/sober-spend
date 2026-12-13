@@ -16,6 +16,8 @@
       <div class="wrap footer-top">
         <nav aria-label="Footer">
           <NuxtLink to="/privacy">Privacy policy</NuxtLink>
+          <NuxtLink to="/terms">Terms</NuxtLink>
+          <NuxtLink to="/dmca">Copyright</NuxtLink>
           <NuxtLink to="/delete-account">Delete your account</NuxtLink>
           <a href="https://taohq.org" rel="noopener">TaoHQ</a>
         </nav>

@@ -51,16 +51,19 @@
                 <span class="label">Dinner · ₹1,000</span>
                 <span class="label shares-ways">{{ ways(code) }} ways</span>
               </div>
-              <TransitionGroup tag="div" name="chip" class="chips">
+              <!-- Six seats, always: the card keeps its height from two ways to six. -->
+              <div class="chips">
                 <span
-                  v-for="(share, i) in sharesOf(ways(code))"
-                  :key="i"
+                  v-for="(who, i) in SEATS"
+                  :key="who"
                   class="chip"
-                  :class="{ mine: i === 0 }">
-                  <span class="chip-who">{{ i === 0 ? 'you' : friends[i - 1] }}</span>
-                  <span class="num">₹{{ share }}</span>
+                  :class="{ mine: i === 0, out: i >= ways(code) }">
+                  <span class="chip-who">{{ who }}</span>
+                  <span class="num">{{
+                    i < ways(code) ? `₹${sharesOf(ways(code))[i]}` : 'not in'
+                  }}</span>
                 </span>
-              </TransitionGroup>
+              </div>
               <p class="shares-sum"><span class="pip" /> Adds up to ₹1,000.00, to the paisa.</p>
             </div>
           </template>
@@ -69,67 +72,56 @@
       </ClientOnly>
     </section>
 
-    <!-- One balance per person: switch the group, watch the numbers move. -->
+    <!-- One balance per person: point at a friend and their groups fold into one number. -->
     <section ref="peopleEl" class="wrap split" :class="{ in: peopleIn }">
       <div class="copy">
         <p class="label reveal">People</p>
         <h2 class="reveal" style="--d: 60ms">One number per person.</h2>
         <p class="reveal" style="--d: 120ms">
           Riya is up ₹1,130 on the Goa trip and down ₹280 on the flat. You don’t have to do that
-          maths: she owes you ₹850, full stop. Switch the view and watch it net.
+          maths: she owes you ₹850, full stop. Point at a friend and watch their groups fold into
+          one.
         </p>
       </div>
-      <div class="card people reveal" style="--d: 100ms">
-        <div class="seg" role="tablist" aria-label="Show balances for">
-          <span class="seg-thumb" :style="{ transform: `translateX(${groupIndex * 100}%)` }" />
-          <button
-            v-for="(g, i) in GROUPS"
-            :key="g"
-            type="button"
-            role="tab"
-            :aria-selected="i === groupIndex"
-            :class="{ on: i === groupIndex }"
-            @click="groupIndex = i">
-            {{ g }}
-          </button>
-        </div>
-        <div class="card-hero">
-          <div class="label">
-            {{ groupIndex === 0 ? 'Net · all friends' : `Net · ${GROUPS[groupIndex]}` }}
-          </div>
-          <div class="hero-num" :style="{ color: net >= 0 ? 'var(--owed)' : 'var(--owe)' }">
-            <span class="sym">{{ net < 0 ? '−₹' : '₹' }}</span><GlideNum
-              :value="Math.abs(net)"
-              :go="peopleIn" />
-          </div>
-          <div class="muted small">
-            ₹<GlideNum :value="comingIn" :go="peopleIn" /> coming in · ₹<GlideNum
-              :value="goingOut"
-              :go="peopleIn" />
-            going out
-          </div>
-          <div class="rule draw" />
-        </div>
-        <TransitionGroup tag="ul" name="row" class="rows">
-          <li v-for="r in rows" :key="r.name">
-            <span class="avatar lg" :style="{ background: r.bg, color: r.fg }">{{
-              r.name[0]
-            }}</span>
-            <span class="row-name">
-              <strong>{{ r.name }}</strong>
-              <span class="muted small">{{ r.where }}</span>
-            </span>
-            <span class="row-amt">
-              <span
-                :style="{ color: r.amount === 0 ? 'var(--muted)' : 'var(--text)' }"
-                class="row-num"
-                >₹<GlideNum :value="Math.abs(r.amount)" :go="peopleIn" :duration="700"
-              /></span>
-              <span class="small" :style="{ color: tone(r.amount) }">{{ note(r.amount) }}</span>
-            </span>
-          </li>
-        </TransitionGroup>
-      </div>
+      <ClientOnly>
+        <HairlineFigure
+          class="fig reveal"
+          style="--d: 120ms"
+          name="net"
+          label="A column for each friend on a ledger line: what they owe you stands above it, what you owe hangs below. Pointing at a friend folds their column into one block.">
+          <template #default="{ code }">
+            <div class="cap">
+              <div class="cap-head">
+                <span class="label">{{ friend(code).name }}</span>
+                <span class="label faint"
+                  >{{ friend(code).parts.length }}
+                  {{ friend(code).parts.length === 1 ? 'group' : 'groups' }}</span
+                >
+              </div>
+              <ul class="cap-lines">
+                <li v-for="[where, amount] in friend(code).parts" :key="where" class="leader">
+                  <span class="muted">{{ where }}</span>
+                  <span class="dots" />
+                  <span class="num" :style="{ color: tone(amount) }"
+                    >{{ amount < 0 ? '−' : '+' }}₹{{ inr(Math.abs(amount)) }}</span
+                  >
+                </li>
+              </ul>
+              <div class="cap-total">
+                <span class="small" :style="{ color: tone(netOf(code)) }">{{
+                  note(netOf(code))
+                }}</span>
+                <span
+                  class="num cap-num"
+                  :style="{ color: netOf(code) ? tone(netOf(code)) : 'var(--muted)' }"
+                  ><span class="sym">₹</span>{{ inr(Math.abs(netOf(code))) }}</span
+                >
+              </div>
+            </div>
+          </template>
+        </HairlineFigure>
+        <template #fallback><div class="split-hold" /></template>
+      </ClientOnly>
     </section>
 
     <!-- The pass: a camera finds it, and you're connected. -->
@@ -169,49 +161,86 @@
       </div>
     </section>
 
-    <!-- Personal tab: the month prints. -->
+    <!-- Personal tab: the month, day by day. -->
     <section ref="tabEl" class="wrap split" :class="{ in: tabIn }">
       <div class="copy">
         <p class="label reveal">Your tab</p>
         <h2 class="reveal" style="--d: 60ms">Your own month, too.</h2>
         <p class="reveal" style="--d: 120ms">
-          Every share you owe and everything you spend alone adds up to one number for the month —
-          tagged by kind, so you can see where it went.
+          Every share you owe and everything you spend alone adds up to one number for the month,
+          day by day, so you can see where it went.
         </p>
+        <div class="month-total reveal" style="--d: 180ms">
+          <span class="label">December so far</span>
+          <span class="num month-num"
+            ><span class="sym">₹</span><GlideNum :value="18240" :go="tabIn" :duration="1100"
+          /></span>
+          <span class="muted small">23 receipts · about ₹1,400 a day</span>
+        </div>
       </div>
-      <div class="paper tab">
-        <div class="tab-head print" style="--i: 0">
-          <span class="label">Your share · December</span>
-          <span class="muted small">Day 13 of 31</span>
-        </div>
-        <div class="perf print" style="--i: 1" />
-        <ul class="tab-lines">
-          <li v-for="(e, i) in month" :key="e.what" class="leader print" :style="{ '--i': i + 2 }">
-            <span class="tab-what">
-              <strong>{{ e.what }}</strong>
-              <span class="small" :style="{ color: e.color }"
-                >{{ e.kind }}<span class="muted"> · {{ e.meta }}</span></span
-              >
-            </span>
-            <span class="dots" />
-            <span class="num tab-amt">{{ e.amount }}</span>
-          </li>
-          <li class="tab-more muted small print" :style="{ '--i': month.length + 2 }">
-            + 19 more this month
-          </li>
-        </ul>
-        <div class="perf print" :style="{ '--i': month.length + 3 }" />
-        <div class="tab-total print" :style="{ '--i': month.length + 4 }">
-          <div>
-            <div class="label">Total</div>
-            <div class="muted small">23 receipts</div>
+      <ClientOnly>
+        <HairlineFigure
+          class="fig reveal"
+          style="--d: 120ms"
+          name="month"
+          label="December laid flat, a tile a day. Each day so far carries its receipts, stacked as tall as they cost. Pointing at a day lifts its stack.">
+          <template #default="{ code }">
+            <div class="cap">
+              <div class="cap-head">
+                <span class="label">{{ dayTitle(dayOf(code)) }}</span>
+                <span class="label faint">{{ dayCount(dayOf(code)) }}</span>
+              </div>
+              <ul class="cap-lines">
+                <li v-for="([what, amount], i) in dayLines(dayOf(code))" :key="i" class="leader">
+                  <span :class="what ? 'muted' : 'faint'">{{ what || ' ' }}</span>
+                  <span v-if="amount" class="dots" />
+                  <span v-if="amount" class="num">₹{{ inr(amount) }}</span>
+                </li>
+              </ul>
+              <div class="cap-total">
+                <span class="small muted">{{
+                  dayOf(code) > TODAY ? 'still to come' : 'that day'
+                }}</span>
+                <span class="num cap-num"
+                  ><span class="sym">₹</span>{{ inr(dayTotal(dayOf(code))) }}</span
+                >
+              </div>
+            </div>
+          </template>
+        </HairlineFigure>
+        <template #fallback><div class="split-hold" /></template>
+      </ClientOnly>
+    </section>
+
+    <!-- In your AI app: the connector. -->
+    <section ref="aiEl" class="wrap split reverse" :class="{ in: aiIn }">
+      <div class="copy">
+        <p class="label reveal">In your AI app</p>
+        <h2 class="reveal" style="--d: 60ms">Ask Claude who owes you.</h2>
+        <p class="reveal" style="--d: 120ms">
+          Add Sober Spend as a connector in Claude, ChatGPT or any app that speaks MCP. Sign in with
+          Google, choose what it may do, then just ask, or paste a bill and have it split.
+        </p>
+        <div class="connector reveal" style="--d: 180ms">
+          <span class="label">Connector address</span>
+          <div class="addr">
+            <code>{{ MCP_URL }}</code>
+            <button type="button" class="btn btn-quiet addr-copy" @click="copyAddr">
+              {{ addrCopied ? 'Copied' : 'Copy' }}
+            </button>
           </div>
-          <div class="tab-sum">
-            <span class="sym">₹</span><GlideNum :value="18240" :go="tabTotal" :duration="1100" />
-          </div>
         </div>
-        <p class="tab-note print" :style="{ '--i': month.length + 5 }">
-          That’s about ₹1,400 a day so far.
+      </div>
+      <div class="paper chat reveal" style="--d: 100ms">
+        <p class="turn">
+          <span class="label">You</span>
+          Split ₹2,400 dinner with Aman and Riya.
+        </p>
+        <div class="perf" />
+        <p class="turn answer">
+          <span class="label">Claude · Sober Spend</span>
+          Added “Dinner”, ₹2,400: you, Aman and Riya pay ₹800 each. Riya now owes you
+          <span class="num owed">₹1,650</span>.
         </p>
       </div>
     </section>
@@ -251,7 +280,7 @@ const steps = [
   { title: 'Add what you paid', body: 'Equal or exact. Whatever’s left over fills itself in.' },
   { title: 'Settle up', body: 'Pay them back however you like, then mark it in two taps.' },
 ];
-const friends = ['Aman', 'Riya', 'Kabir', 'Meera', 'Dev'];
+const SEATS = ['you', 'Aman', 'Riya', 'Kabir', 'Meera', 'Dev'];
 /** The figure reads out "4 ways"; at rest it's split three ways. */
 const ways = (code: string) => Number.parseInt(code, 10) || 3;
 /** ₹1,000 in paise split n ways, the leftover paise going one each to the first shares. */
@@ -262,37 +291,31 @@ function sharesOf(n: number) {
   return Array.from({ length: n }, (_, i) => ((base + (i < extra ? 1 : 0)) / 100).toFixed(2));
 }
 
-/* People */
+/* People: the same balances the figure draws (public/hairline/net.js). */
 const peopleEl = ref<HTMLElement | null>(null);
 const peopleIn = useInView(peopleEl);
-const GROUPS = ['Everything', 'Goa trip', 'Flat'] as const;
-const groupIndex = ref(0);
-type Person = { name: string; bg: string; fg: string; by: Record<string, [number, string]> };
-const PEOPLE: Person[] = [
-  { name: 'Aman', bg: '#232c40', fg: '#7fb2ff', by: { 'Goa trip': [2400, 'dinner, cab'] } },
-  {
+type Friend = { name: string; parts: [string, number][] };
+const FRIENDS: Record<string, Friend> = {
+  aman: { name: 'Aman', parts: [['Goa trip', 2400]] },
+  riya: {
     name: 'Riya',
-    bg: '#3b2a22',
-    fg: '#ffb36b',
-    by: { 'Goa trip': [1130, 'dinner, cab, petrol'], Flat: [-280, 'groceries'] },
+    parts: [
+      ['Goa trip', 1130],
+      ['Flat', -280],
+    ],
   },
-  { name: 'Kabir', bg: '#2a2340', fg: '#b9a0ff', by: { Flat: [-320, 'electricity'] } },
-  { name: 'Meera', bg: '#1f3330', fg: '#6fd8e6', by: { Movies: [0, 'tickets'] } },
-];
-const rows = computed(() => {
-  const group = GROUPS[groupIndex.value] ?? 'Everything';
-  return PEOPLE.flatMap((p) => {
-    if (group === 'Everything') {
-      const amount = Object.values(p.by).reduce((sum, [v]) => sum + v, 0);
-      return [{ ...p, amount, where: Object.keys(p.by).join(' · ') }];
-    }
-    const entry = p.by[group];
-    return entry ? [{ ...p, amount: entry[0], where: entry[1] }] : [];
-  });
-});
-const net = computed(() => rows.value.reduce((s, r) => s + r.amount, 0));
-const comingIn = computed(() => rows.value.reduce((s, r) => s + Math.max(0, r.amount), 0));
-const goingOut = computed(() => rows.value.reduce((s, r) => s - Math.min(0, r.amount), 0));
+  kabir: { name: 'Kabir', parts: [['Flat', -320]] },
+  meera: {
+    name: 'Meera',
+    parts: [
+      ['Movies', 600],
+      ['Dinner', -600],
+    ],
+  },
+};
+/** At rest the figure lights Riya: the column that nets. */
+const friend = (code: string): Friend => FRIENDS[code] ?? FRIENDS.riya!;
+const netOf = (code: string) => friend(code).parts.reduce((s, [, v]) => s + v, 0);
 const note = (v: number) => (v > 0 ? 'owes you' : v < 0 ? 'you owe' : 'settled');
 const tone = (v: number) => (v > 0 ? 'var(--owed)' : v < 0 ? 'var(--owe)' : 'var(--muted)');
 
@@ -321,32 +344,90 @@ function tilt(e: PointerEvent) {
 }
 const untilt = () => (passTilt.value = {});
 
-/* Your tab */
+/* Your tab: the same days the figure stacks (public/hairline/month.js). */
 const tabEl = ref<HTMLElement | null>(null);
 const tabIn = useInView(tabEl);
-// the total counts once the lines above it have printed
-const tabTotal = ref(false);
-watch(tabIn, (v) => {
-  if (v) setTimeout(() => (tabTotal.value = true), 850);
-});
-const month = [
-  {
-    what: 'Dinner at the shack',
-    kind: 'Food',
-    color: 'var(--food)',
-    meta: 'Goa trip',
-    amount: '1,200',
-  },
-  {
-    what: 'Cab to the airport',
-    kind: 'Travel',
-    color: 'var(--travel)',
-    meta: 'with Aman, Riya',
-    amount: '280',
-  },
-  { what: 'Electricity', kind: 'Bills', color: '#f2d46b', meta: 'Flat', amount: '1,140' },
-  { what: 'Coffee', kind: 'Food', color: 'var(--food)', meta: 'just you', amount: '30' },
+const TODAY = 13;
+const DAYS: [string, number][][] = [
+  [
+    ['Electricity', 1140],
+    ['Coffee', 90],
+  ],
+  [['Groceries', 860]],
+  [],
+  [
+    ['Movie night', 640],
+    ['Popcorn', 210],
+  ],
+  [
+    ['Dinner at the shack', 1200],
+    ['Cab to the airport', 280],
+    ['Beach shack', 540],
+  ],
+  [
+    ['Scooter rental', 1600],
+    ['Fuel', 300],
+    ['Lunch', 720],
+  ],
+  [['Hotel share', 3400]],
+  [
+    ['Groceries', 1180],
+    ['Coffee', 30],
+  ],
+  [
+    ['Internet', 999],
+    ['Lunch', 260],
+  ],
+  [['Pharmacy', 340]],
+  [
+    ['Birthday gift', 1500],
+    ['Drinks', 900],
+  ],
+  [
+    ['Brunch', 480],
+    ['Books', 620],
+  ],
+  [
+    ['Groceries', 921],
+    ['Coffee', 30],
+  ],
 ];
+const WEEK = ['Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun', 'Mon']; // the 1st is a Tuesday
+/** The figure reads out the day ("07"); at rest it lights today. */
+const dayOf = (code: string) => Number.parseInt(code, 10) || TODAY;
+const dayTitle = (d: number) => `${WEEK[(d - 1) % 7]} ${d} Dec${d === TODAY ? ' · today' : ''}`;
+const receipts = (d: number) => DAYS[d - 1] ?? [];
+const dayTotal = (d: number) => receipts(d).reduce((s, [, v]) => s + v, 0);
+const dayCount = (d: number) => {
+  const n = receipts(d).length;
+  return d > TODAY ? '' : `${n} ${n === 1 ? 'receipt' : 'receipts'}`;
+};
+/** Always three lines, so the caption keeps its height from day to day. */
+const dayLines = (d: number): [string, number][] => {
+  const r = receipts(d);
+  const first: [string, number] = [
+    d > TODAY ? 'Nothing yet.' : r.length ? '' : 'Nothing spent.',
+    0,
+  ];
+  const lines = r.length ? [...r] : [first];
+  while (lines.length < 3) lines.push(['', 0]);
+  return lines;
+};
+
+/* In your AI app */
+const aiEl = ref<HTMLElement | null>(null);
+const aiIn = useInView(aiEl);
+const MCP_URL = 'https://soberspend.taohq.org/mcp';
+const addrCopied = ref(false);
+async function copyAddr() {
+  try {
+    await navigator.clipboard.writeText(MCP_URL);
+    addrCopied.value = true;
+    setTimeout(() => (addrCopied.value = false), 1600);
+  } catch (error) {
+    console.error('[connector] Couldn’t copy the address', error);
+  }
+}
 
 useHead({ title: 'Sober Spend — split it with friends' });
 </script>
@@ -477,19 +558,36 @@ h1 {
   color: var(--blush);
 }
 .chips {
-  position: relative;
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 8px;
   margin-top: 14px;
 }
 .chip {
   display: grid;
   gap: 2px;
-  min-width: 84px;
+  min-width: 0;
   padding: 8px 12px;
   border-radius: 12px;
   background: var(--surface-high);
+  box-shadow: inset 0 0 0 1.5px transparent;
+  transition:
+    background-color 200ms var(--ease),
+    box-shadow 200ms var(--ease);
+}
+/* A seat outside the split: an empty outline, so it reads as "not at this table". */
+.chip.out {
+  background: transparent;
+  outline: 1px dashed var(--faint);
+  outline-offset: -1px;
+}
+.chip.out .chip-who {
+  color: var(--faint);
+}
+.chip.out .num {
+  color: var(--faint);
+  font-weight: 600;
+  font-size: 14px;
 }
 .chip.mine {
   box-shadow: inset 0 0 0 1.5px var(--blush);
@@ -501,6 +599,7 @@ h1 {
 }
 .chip .num {
   font-size: 17px;
+  line-height: 22px;
 }
 .shares-sum {
   display: flex;
@@ -517,28 +616,11 @@ h1 {
   border-radius: 50%;
   background: var(--owed);
 }
-.chip-enter-active,
-.chip-leave-active {
-  transition:
-    opacity 280ms var(--ease),
-    transform 280ms var(--ease);
-}
-.chip-enter-from,
-.chip-leave-to {
-  opacity: 0;
-  transform: translateY(6px);
-}
-.chip-leave-active {
-  position: absolute;
-}
-.chip-move {
-  transition: transform 280ms var(--ease);
-}
 
 /* ---------- Feature splits ---------- */
 .split {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   gap: clamp(32px, 6vw, 96px);
   align-items: center;
   padding-top: clamp(64px, 9vw, 128px);
@@ -560,143 +642,6 @@ h2 {
   color: var(--muted);
   font-size: 19px;
   text-wrap: pretty;
-}
-.card {
-  border-radius: 26px;
-  background: var(--surface);
-  padding: 30px 0 10px;
-}
-.card-hero {
-  padding: 0 30px 6px;
-}
-.hero-num {
-  font-size: clamp(56px, 6vw, 76px);
-  line-height: 1.05;
-  letter-spacing: -0.05em;
-}
-.rule {
-  height: 3px;
-  margin-top: 16px;
-  border-radius: 3px;
-  background: var(--rule);
-}
-.rows {
-  margin: 8px 0 0;
-  padding: 0;
-  list-style: none;
-}
-.rows li {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  padding: 16px 30px;
-  border-top: 1px solid var(--hairline);
-}
-.rows li:first-child {
-  border-top: 0;
-}
-.avatar.lg {
-  width: 40px;
-  height: 40px;
-  font-size: 15px;
-}
-.row-name {
-  flex: 1;
-  display: grid;
-  min-width: 0;
-}
-.row-amt {
-  display: grid;
-  justify-items: end;
-}
-.row-amt .num {
-  font-size: 24px;
-}
-
-/* People: a segmented switch whose thumb slides; rows come and go; the rule draws in. */
-.people {
-  padding-top: 18px;
-}
-.seg {
-  position: relative;
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  margin: 0 18px 22px;
-  padding: 4px;
-  border-radius: 999px;
-  background: var(--ink);
-}
-.seg-thumb {
-  position: absolute;
-  top: 4px;
-  bottom: 4px;
-  left: 4px;
-  width: calc((100% - 8px) / 3);
-  border-radius: 999px;
-  background: var(--surface-high);
-  transition: transform 280ms var(--ease);
-}
-.seg button {
-  position: relative;
-  height: 40px;
-  border: 0;
-  border-radius: 999px;
-  background: none;
-  color: var(--muted);
-  font: inherit;
-  font-weight: 700;
-  font-size: 14px;
-  cursor: pointer;
-  transition:
-    color 200ms var(--ease),
-    transform 110ms var(--ease);
-}
-.seg button.on {
-  color: var(--text);
-}
-.seg button:active {
-  transform: scale(0.97);
-}
-.motion .rule.draw {
-  transform: scaleX(0);
-  transform-origin: left;
-}
-.in .rule.draw {
-  transform: none;
-  transition: transform 900ms var(--ease) 250ms;
-}
-.rows {
-  position: relative;
-}
-.rows li {
-  transition: background-color 200ms var(--ease);
-}
-.rows li:hover {
-  background: var(--surface-high);
-}
-.row-num {
-  font-weight: 700;
-  font-size: 24px;
-  letter-spacing: -0.03em;
-}
-.row-enter-active,
-.row-leave-active {
-  transition:
-    opacity 280ms var(--ease),
-    transform 280ms var(--ease);
-}
-.row-enter-from,
-.row-leave-to {
-  opacity: 0;
-  transform: translateX(-10px);
-}
-.row-leave-active {
-  position: absolute;
-  left: 0;
-  right: 0;
-}
-.row-move {
-  transition: transform 280ms var(--ease);
 }
 
 /* The pass: the app's blush ticket — QR on the paper, a torn line with punched notches, the stub. */
@@ -856,75 +801,132 @@ h2 {
   color: var(--rule);
 }
 
-/* The tab: a receipt — perforations, dotted leaders, the total at the foot. It prints: each
-   line arrives in turn from the top, and its dotted leader runs out to the amount. */
-.motion .print {
-  opacity: 0;
-  clip-path: inset(0 0 100% 0);
+/* A Hairline figure with its caption: a small slip under the drawing, a fixed height so
+   the section never jumps as the pointer moves. */
+.fig {
+  max-width: 560px;
+  width: 100%;
+  justify-self: center;
 }
-.in .print {
-  opacity: 1;
-  clip-path: inset(0 0 -20% 0);
-  transition:
-    opacity 360ms var(--ease) calc(var(--i) * 90ms + 150ms),
-    clip-path 420ms var(--ease) calc(var(--i) * 90ms + 150ms);
+.cap {
+  margin: 4px auto 0;
+  max-width: 440px;
+  padding: 18px 22px 20px;
+  border-radius: 20px;
+  background: var(--surface);
 }
-.motion .print .dots {
-  transform: scaleX(0);
-  transform-origin: left;
-}
-.in .print .dots {
-  transform: none;
-  transition: transform 520ms var(--ease) calc(var(--i) * 90ms + 300ms);
-}
-.tab {
-  padding: 26px 30px 30px;
-}
-.tab-head {
+.cap-head {
   display: flex;
-  align-items: baseline;
   justify-content: space-between;
   gap: 12px;
 }
-.tab-lines {
+.cap-head .label:first-child {
+  color: var(--blush);
+}
+.faint {
+  color: var(--faint);
+}
+.cap-lines {
   display: grid;
-  gap: 18px;
-  margin: 0;
+  align-content: start;
+  gap: 6px;
+  min-height: 84px;
+  margin: 14px 0 0;
   padding: 0;
   list-style: none;
 }
-.tab-what {
-  display: grid;
-  min-width: 0;
-}
-.tab-lines .dots {
-  align-self: flex-end;
-  margin-bottom: 9px;
-}
-.tab-amt {
-  align-self: flex-end;
-  font-size: 22px;
-}
-.tab-more {
-  margin-top: -4px;
-}
-.tab-total {
+.cap-lines li {
   display: flex;
-  align-items: flex-end;
+  align-items: baseline;
+  gap: 10px;
+  line-height: 24px;
+}
+.cap-lines .dots {
+  flex: 1;
+  align-self: flex-end;
+  margin-bottom: 7px;
+}
+.cap-lines .num {
+  font-size: 17px;
+}
+.cap-total {
+  display: flex;
+  align-items: baseline;
   justify-content: space-between;
+  margin-top: 10px;
+  padding-top: 12px;
+  border-top: 1px dashed var(--faint);
 }
-.tab-sum {
-  font-size: clamp(48px, 5vw, 64px);
-  line-height: 0.95;
-  color: var(--blush);
+.cap-num {
+  font-size: 34px;
+  line-height: 1;
+  letter-spacing: -0.045em;
+}
+.month-total {
+  display: grid;
+  gap: 4px;
+  margin-top: 32px;
+}
+.month-num {
+  font-size: clamp(52px, 6vw, 76px);
+  line-height: 1;
   letter-spacing: -0.05em;
+  color: var(--blush);
 }
-.tab-note {
-  margin: 16px 0 0;
-  padding-top: 14px;
-  border-top: 1px solid var(--hairline);
-  color: var(--muted);
+
+/* In your AI app: the address to paste, and one exchange on a slip. */
+.connector {
+  display: grid;
+  gap: 8px;
+  margin-top: 28px;
+}
+.addr {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 10px;
+  max-width: 460px;
+  padding: 6px 6px 6px 18px;
+  border-radius: 999px;
+  background: var(--surface);
+}
+.addr code {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font: inherit;
+  font-weight: 700;
+  color: var(--blush);
+}
+.addr-copy {
+  height: 42px;
+  padding: 0 18px;
+  border: 0;
+  cursor: pointer;
+  font-size: 15px;
+  background: var(--surface-high);
+}
+.chat {
+  max-width: 460px;
+  width: 100%;
+  justify-self: center;
+}
+.turn {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  font-size: 19px;
   font-weight: 600;
+  text-wrap: pretty;
+}
+.turn.answer {
+  color: var(--muted);
+  font-weight: 500;
+}
+.owed {
+  color: var(--owed);
 }
 
 /* ---------- Get ---------- */
@@ -973,7 +975,7 @@ h2 {
 @media (max-width: 880px) {
   .hero,
   .split {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
   .split.reverse .copy {
     order: 0;

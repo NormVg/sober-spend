@@ -4,5 +4,5 @@ android
 .expo
 
 # The Hairline kernel is vendored unchanged; the exported web app is generated
-server/public/hairline/kernel.js
+server/public/hairline/
 server/public/app/

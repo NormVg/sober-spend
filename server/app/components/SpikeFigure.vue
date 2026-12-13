@@ -21,7 +21,7 @@
         <template v-else>
           <div class="slip-top"><span class="kind">This month</span></div>
           <div class="slip-main">
-            <span class="what">Seven slips, one number per friend.</span>
+            <span class="what">Seven slips, one per friend.</span>
           </div>
           <div class="outcome muted">Point at a receipt to read it.</div>
         </template>
@@ -140,6 +140,11 @@ const SLIPS: Record<
   margin-top: 4px;
 }
 .what {
+  /* One line, always: the caption keeps its height as the slips change. */
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
   font-weight: 800;
   font-size: 21px;
   letter-spacing: -0.03em;
