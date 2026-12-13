@@ -1,7 +1,8 @@
 <template>
   <div class="focus">
     <NuxtLink to="/" class="wordmark" aria-label="Sober Spend home">
-      sobe<span class="r">r</span><span class="dot">.</span>spend
+      <AppLogo :size="34" />
+      <span>sobe<span class="r">r</span><span class="dot">.</span>spend</span>
     </NuxtLink>
     <main class="focus-main"><slot /></main>
   </div>
@@ -22,6 +23,9 @@
   max-width: 460px;
 }
 .wordmark {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
   font-weight: 800;
   font-size: 26px;
   letter-spacing: -0.04em;

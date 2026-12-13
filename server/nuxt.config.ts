@@ -25,12 +25,27 @@ export default defineNuxtConfig({
           content: 'Scan a friend’s code, split the bill, see one balance per person.',
         },
         { property: 'og:type', content: 'website' },
+        { property: 'og:site_name', content: 'Sober Spend' },
+        { property: 'og:image', content: 'https://soberspend.taohq.org/og.png' },
+        { property: 'og:image:width', content: '1200' },
+        { property: 'og:image:height', content: '630' },
+        {
+          property: 'og:image:alt',
+          content: 'The Sober Spend logo, a rupee dropping into a cutting chai',
+        },
+        { name: 'twitter:card', content: 'summary_large_image' },
+        { name: 'twitter:image', content: 'https://soberspend.taohq.org/og.png' },
+        { name: 'apple-mobile-web-app-title', content: 'Sober Spend' },
       ],
       // Sections start in their pre-animation state only when script runs (no flash without JS).
       script: [
         { innerHTML: "document.documentElement.classList.add('motion')", tagPosition: 'head' },
       ],
       link: [
+        { rel: 'icon', href: '/favicon.ico', sizes: '48x48' },
+        { rel: 'icon', href: '/favicon.svg', type: 'image/svg+xml' },
+        { rel: 'apple-touch-icon', href: '/apple-touch-icon.png' },
+        { rel: 'manifest', href: '/site.webmanifest' },
         { rel: 'preconnect', href: 'https://fonts.googleapis.com' },
         { rel: 'preconnect', href: 'https://fonts.gstatic.com', crossorigin: '' },
         {

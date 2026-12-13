@@ -2,7 +2,7 @@
   <div class="ui shell">
     <!-- Desktop: a sidebar. The sections sit on a ledger rule whose lit part slides to the open one. -->
     <aside class="side">
-      <NuxtLink to="/app" class="brand"><AppWordmark /></NuxtLink>
+      <NuxtLink to="/app" class="brand"><AppLogo :size="36" /><AppWordmark /></NuxtLink>
       <nav class="nav" aria-label="Sections">
         <span class="track" aria-hidden="true"
           ><span class="lit" :style="{ transform: `translateY(${active * 52}px)` }"
@@ -103,6 +103,9 @@ useHead({
   border-right: 1px solid var(--hairline);
 }
 .brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
   padding: 0 14px;
   font-size: 28px;
   text-decoration: none;

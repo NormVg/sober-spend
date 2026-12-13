@@ -94,7 +94,21 @@ const meaning = (v: number) => (v > 0 ? 'owes you' : v < 0 ? 'you owe' : 'settle
 /** Builds the tools for one request, bound to the person behind the token. */
 export function ledgerServer(me: string): McpServer {
   const server = new McpServer(
-    { name: 'sober-spend', title: 'Sober Spend', version: '1.0.0' },
+    {
+      name: 'sober-spend',
+      title: 'Sober Spend',
+      version: '1.0.0',
+      websiteUrl: 'https://soberspend.taohq.org',
+      // What AI apps show beside the connector: the app icon, as a crisp SVG and a PNG.
+      icons: [
+        { src: 'https://soberspend.taohq.org/logo.svg', mimeType: 'image/svg+xml' },
+        {
+          src: 'https://soberspend.taohq.org/icon-512.png',
+          mimeType: 'image/png',
+          sizes: ['512x512'],
+        },
+      ],
+    },
     // The tool list never changes, so clients have nothing to listen for: saying so keeps them
     // from holding a stream open on a serverless function until it times out.
     { capabilities: { tools: { listChanged: false } } },

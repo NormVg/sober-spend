@@ -1,6 +1,7 @@
 import Constants from 'expo-constants';
 import { ScrollView, StyleSheet, View } from 'react-native';
 
+import { Logo } from '@/components/logo';
 import { Screen } from '@/components/screen';
 import { Text } from '@/components/text';
 import { TopBar, Wordmark } from '@/components/top-bar';
@@ -13,6 +14,7 @@ export default function AboutScreen() {
       <TopBar back />
       <ScrollView contentContainerStyle={styles.content}>
         <View style={styles.mark}>
+          <Logo size={88} />
           <Wordmark size={36} tracking={-1.2} />
         </View>
         <Text style={styles.lead}>Split bills with friends without the awkward maths.</Text>
@@ -47,7 +49,7 @@ function Fact({ label, value }: { label: string; value: string }) {
 
 const styles = StyleSheet.create({
   content: { paddingHorizontal: Spacing.four, paddingBottom: Spacing.six, gap: Spacing.three },
-  mark: { marginTop: Spacing.three, marginBottom: Spacing.two },
+  mark: { marginTop: Spacing.three, marginBottom: Spacing.two, gap: Spacing.three },
   lead: { fontFamily: Fonts.bold, fontSize: 22, lineHeight: 29, color: Colors.text },
   body: { fontSize: 16, lineHeight: 24, color: Colors.muted },
   facts: {

@@ -4,6 +4,7 @@ import { Text as RNText, StyleSheet, View } from 'react-native';
 
 import { Colors, Spacing } from '@/constants/theme';
 
+import { Logo } from './logo';
 import { IconButton } from './button';
 import { Text } from './text';
 
@@ -64,7 +65,10 @@ export function TopBar({
           <IconButton icon="back" label="Back" onPress={() => router.back()} />
         </View>
       ) : wordmark ? (
-        <Wordmark />
+        <View style={styles.brand}>
+          <Logo size={30} />
+          <Wordmark />
+        </View>
       ) : (
         <Text variant="title" accessibilityRole="header">
           {title}
@@ -86,5 +90,6 @@ const styles = StyleSheet.create({
     minHeight: 60,
   },
   back: { marginLeft: -Spacing.three + 4 },
+  brand: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two },
   right: { flexDirection: 'row', marginRight: -10 },
 });

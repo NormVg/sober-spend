@@ -10,6 +10,7 @@ import { riseIn } from '@/components/motion';
 import { Numeral } from '@/components/numeral';
 import { LeaderLine, Perforation, Receipt } from '@/components/receipt';
 import { Text } from '@/components/text';
+import { Logo } from '@/components/logo';
 import { Wordmark } from '@/components/top-bar';
 import { Colors, Fonts, Spacing } from '@/constants/theme';
 import { CATEGORY_META } from '@/features/ledger/categories';
@@ -39,6 +40,7 @@ export default function SignInScreen() {
         <Showcase />
 
         <View style={styles.bottom}>
+          <Logo size={72} />
           <Wordmark size={48} tracking={-2} color={Colors.blush} />
           <Text variant="meta" style={styles.tagline}>
             Split it with friends. Keep your own tab honest.

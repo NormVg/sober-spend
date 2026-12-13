@@ -1,7 +1,7 @@
 <template>
   <div class="ui signin">
     <section class="pitch">
-      <NuxtLink to="/" class="brand"><AppWordmark /></NuxtLink>
+      <NuxtLink to="/" class="brand"><AppLogo :size="44" /><AppWordmark /></NuxtLink>
       <div class="words">
         <h1>Split it with friends. Keep your own tab honest.</h1>
         <p class="lead">
@@ -97,6 +97,10 @@ async function go() {
   padding: 52px clamp(24px, 6vw, 72px);
 }
 .brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  justify-self: start;
   font-size: 30px;
   text-decoration: none;
 }

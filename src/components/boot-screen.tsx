@@ -10,6 +10,7 @@ import Animated, {
 
 import { Colors, Spacing } from '@/constants/theme';
 
+import { Logo } from './logo';
 import { Wordmark } from './top-bar';
 
 /**
@@ -33,6 +34,7 @@ export function BootScreen() {
       style={styles.screen}
       accessibilityLabel="Loading Sober Spend"
       accessibilityRole="progressbar">
+      <Logo size={96} />
       <Wordmark size={34} tracking={-1.4} color={Colors.blush} />
       <Animated.View style={[styles.rule, breathe]} />
     </View>

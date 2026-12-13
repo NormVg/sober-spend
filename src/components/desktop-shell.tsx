@@ -9,6 +9,7 @@ import { Button } from './button';
 import { Icon, type IconName } from './icon';
 import { Curves } from './motion';
 import { Text } from './text';
+import { Logo } from './logo';
 import { Wordmark } from './top-bar';
 
 const SIDEBAR = 264;
@@ -74,6 +75,7 @@ function Sidebar() {
   return (
     <View style={styles.sidebar}>
       <View style={styles.brand}>
+        <Logo size={36} />
         <Wordmark size={28} tracking={-1.1} color={Colors.blush} />
       </View>
 
@@ -206,7 +208,12 @@ const styles = StyleSheet.create({
     paddingBottom: Spacing.four,
     gap: Spacing.five,
   },
-  brand: { paddingHorizontal: Spacing.three },
+  brand: {
+    paddingHorizontal: Spacing.three,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.two,
+  },
   nav: { gap: Spacing.one, position: 'relative' },
   track: {
     position: 'absolute',
