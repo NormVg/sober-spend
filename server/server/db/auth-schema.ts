@@ -6,6 +6,7 @@ import {
   boolean,
   integer,
   jsonb,
+  bigint,
   index,
   uniqueIndex,
 } from 'drizzle-orm/pg-core';
@@ -82,6 +83,14 @@ export const verification = pgTable(
   },
   (table) => [index('verification_identifier_idx').on(table.identifier)],
 );
+
+/** Better Auth's rate-limit counters: in Postgres, so every function instance shares them. */
+export const rateLimit = pgTable('rate_limit', {
+  id: text('id').primaryKey(),
+  key: text('key').notNull().unique(),
+  count: integer('count').notNull(),
+  lastRequest: bigint('last_request', { mode: 'number' }).notNull(),
+});
 
 export const jwks = pgTable('jwks', {
   id: text('id').primaryKey(),

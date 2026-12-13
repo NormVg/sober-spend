@@ -96,7 +96,19 @@ Better Auth for sign-in. It is its own pnpm project; the app's tooling ignores i
   same code as the API (`lib/actions.ts`, `lib/ledger.ts`), so every rule above still holds.
   Discovery is served at the root by `server/server/routes/.well-known/[...path].ts`.
 - **Schema changes:** edit `server/server/db/schema.ts`, then `pnpm db:generate` and
-  `pnpm db:migrate` (in `server/`). Never edit an applied migration.
+  `pnpm db:migrate` (local database), then `pnpm db:migrate:prod` before deploying (reads only
+  `server/.env.production.local`). Never edit an applied migration.
+- **Environments never share a database.** Local development runs on a local Postgres
+  (`postgres://localhost:5432/soberspend_dev`; start it with
+  `pg_ctl -D /opt/homebrew/var/postgresql@17 start`). Production is Neon (ap-southeast-1).
+  Each environment has its own `BETTER_AUTH_SECRET`, and the AI connector's signing keys are
+  encrypted with it, so a shared database breaks sign-in for whichever side didn't make the key.
+  Rotate a secret with `BETTER_AUTH_SECRETS="2:new,1:old"`, never by replacing it outright.
+- **Hosting:** Vercel, project `sober-spend-server` (root `server/`), functions in `sin1` beside
+  the database (`nitro.vercel.regions` in `nuxt.config.ts`; a `vercel.json` region is ignored by
+  Nitro's output). Deploy from the repo root: `vercel deploy --prod`. The MCP route is stateless
+  (Streamable HTTP, no sessions), so it scales like any other function; rate limits live in
+  Postgres so every instance shares them.
 - **Config:** server env in `server/.env` (see `server/.env.example`); the app's server URL is
   `EXPO_PUBLIC_API_URL` (`.env.local` for development, `eas.json` profile `env` for builds).
 

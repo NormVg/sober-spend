@@ -15,6 +15,13 @@
       "when": 1797144376755,
       "tag": "0001_high_alex_wilder",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1797154813866,
+      "tag": "0002_broken_peter_parker",
+      "breakpoints": true
     }
   ]
 }

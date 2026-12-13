@@ -13,6 +13,17 @@ import { shareCode } from './codes';
 const googleClientId = process.env.GOOGLE_CLIENT_ID;
 const googleClientSecret = process.env.GOOGLE_CLIENT_SECRET;
 
+/**
+ * Secrets, newest first, for rotation without breaking anything encrypted by an older one
+ * (signing keys, tokens). BETTER_AUTH_SECRETS="2:new,1:old" when rotating; otherwise
+ * BETTER_AUTH_SECRET alone is used. Each environment has its own secret and its own database:
+ * a database shared by two secrets can't open the other's signing key.
+ */
+const rotatingSecrets = process.env.BETTER_AUTH_SECRETS?.split(',')
+  .map((entry) => entry.trim().match(/^(\d+):(.+)$/))
+  .filter((m): m is RegExpMatchArray => m !== null)
+  .map((m) => ({ version: Number(m[1]), value: m[2]! }));
+
 /** The AI connector's address: tokens AI apps get are bound to it (and only work there). */
 export const MCP_RESOURCE = `${(process.env.BETTER_AUTH_URL ?? 'http://localhost:3100').replace(/\/$/, '')}/mcp`;
 /** What an AI app may ask for. Read covers balances and history; write adds, settles, deletes. */
@@ -25,6 +36,7 @@ export const LEDGER_SCOPES = ['ledger:read', 'ledger:write'] as const;
  */
 export const auth = betterAuth({
   appName: 'Sober Spend',
+  ...(rotatingSecrets?.length ? { secrets: rotatingSecrets } : {}),
   database: drizzleAdapter(db, { provider: 'pg', schema }),
   socialProviders:
     googleClientId && googleClientSecret
@@ -41,7 +53,11 @@ export const auth = betterAuth({
   disabledPaths: ['/token'],
   plugins: [
     expo(),
-    jwt({ disableSettingJwtHeader: true }),
+    jwt({
+      disableSettingJwtHeader: true,
+      // A fresh signing key every 90 days; the old one still verifies for the 30 days after.
+      jwks: { rotationInterval: 60 * 60 * 24 * 90, gracePeriod: 60 * 60 * 24 * 30 },
+    }),
     // Sober Spend as an OAuth provider for AI apps (MCP clients): they send you to our sign-in
     // and consent pages, then call /mcp with a token bound to it.
     mcp({
@@ -81,7 +97,8 @@ export const auth = betterAuth({
       },
     },
   },
-  rateLimit: { enabled: true, window: 60, max: 100 },
+  // In Postgres, not memory: serverless instances come and go and would each count alone.
+  rateLimit: { enabled: true, window: 60, max: 100, storage: 'database' },
 });
 
 export const googleEnabled = !!(googleClientId && googleClientSecret);
