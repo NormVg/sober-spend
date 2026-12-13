@@ -4,6 +4,7 @@ import { Colors, Fonts, Radius, Spacing } from '@/constants/theme';
 
 import { Icon } from './icon';
 import { PressableScale } from './motion';
+import { Text } from './text';
 
 /**
  * Filters the list under it as you type. A clear button appears once there's text.
@@ -15,6 +16,8 @@ export function SearchField({
   placeholder,
   inset = true,
   raised = false,
+  autoFocus = false,
+  onCancel,
 }: {
   value: string;
   onChangeText: (v: string) => void;
@@ -23,9 +26,18 @@ export function SearchField({
   inset?: boolean;
   /** On a surface (inside a card): one step lighter so it still reads as a field. */
   raised?: boolean;
+  autoFocus?: boolean;
+  /** Shows "Cancel" beside the field: it clears the search and closes it. */
+  onCancel?: () => void;
 }) {
-  return (
-    <View style={[styles.wrap, inset && styles.inset, raised && styles.raised]}>
+  const field = (
+    <View
+      style={[
+        styles.wrap,
+        !onCancel && inset && styles.inset,
+        raised && styles.raised,
+        onCancel && styles.grow,
+      ]}>
       <Icon name="search" size={18} color={Colors.muted} />
       <TextInput
         value={value}
@@ -34,6 +46,7 @@ export function SearchField({
         placeholderTextColor={Colors.faint}
         selectionColor={Colors.rule}
         keyboardAppearance="dark"
+        autoFocus={autoFocus}
         autoCorrect={false}
         autoCapitalize="none"
         returnKeyType="search"
@@ -54,6 +67,24 @@ export function SearchField({
       ) : null}
     </View>
   );
+  if (!onCancel) return field;
+  return (
+    <View style={[styles.bar, inset && styles.inset]}>
+      {field}
+      <PressableScale
+        scaleTo={0.96}
+        onPress={() => {
+          onChangeText('');
+          onCancel();
+        }}
+        hitSlop={8}
+        accessibilityRole="button"
+        accessibilityLabel="Cancel search"
+        style={styles.cancel}>
+        <Text style={styles.cancelText}>Cancel</Text>
+      </PressableScale>
+    </View>
+  );
 }
 
 const styles = StyleSheet.create({
@@ -68,6 +99,10 @@ const styles = StyleSheet.create({
     minHeight: 46,
   },
   inset: { marginHorizontal: Spacing.four, marginBottom: Spacing.two },
+  bar: { flexDirection: 'row', alignItems: 'center', gap: Spacing.three },
+  grow: { flex: 1 },
+  cancel: { minHeight: 44, justifyContent: 'center' },
+  cancelText: { fontFamily: Fonts.semibold, fontSize: 16, color: Colors.blush },
   raised: { backgroundColor: Colors.surfaceHigh, margin: Spacing.two, marginBottom: 0 },
   input: {
     flex: 1,

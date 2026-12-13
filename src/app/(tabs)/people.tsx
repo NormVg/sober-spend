@@ -27,10 +27,18 @@ export default function PeopleScreen() {
   const currency = useCurrency();
   const { data: ledger, error, isPending, refetch } = useLedger();
   const [query, setQuery] = useState('');
+  const [searchOpen, setSearchOpen] = useState(false);
   const bar = (
     <TopBar
       title="People"
-      right={<IconButton icon="scan" label="Add a friend" onPress={() => router.push('/scan')} />}
+      right={
+        <>
+          {(ledger?.friendIds.length ?? 0) > 1 ? (
+            <IconButton icon="search" label="Search people" onPress={() => setSearchOpen(true)} />
+          ) : null}
+          <IconButton icon="scan" label="Add a friend" onPress={() => router.push('/scan')} />
+        </>
+      }
     />
   );
 
@@ -90,8 +98,14 @@ export default function PeopleScreen() {
                 }
               />
               <SectionLabel aside={`${people.length}`}>Everyone</SectionLabel>
-              {everyone.length > 1 ? (
-                <SearchField value={query} onChangeText={setQuery} placeholder="Search people" />
+              {searchOpen ? (
+                <SearchField
+                  value={query}
+                  onChangeText={setQuery}
+                  placeholder="Search people"
+                  autoFocus
+                  onCancel={() => setSearchOpen(false)}
+                />
               ) : null}
             </>
           ) : undefined

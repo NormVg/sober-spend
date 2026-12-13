@@ -26,11 +26,15 @@ export default function GroupsScreen() {
   const currency = useCurrency();
   const { data: ledger, error, isPending, refetch } = useLedger();
   const [query, setQuery] = useState('');
+  const [searchOpen, setSearchOpen] = useState(false);
   const bar = (
     <TopBar
       title="Groups"
       right={
         <>
+          {(ledger?.groups.length ?? 0) > 1 ? (
+            <IconButton icon="search" label="Search groups" onPress={() => setSearchOpen(true)} />
+          ) : null}
           <IconButton icon="scan" label="Join a group" onPress={() => router.push('/scan')} />
           <IconButton icon="plus" label="New group" onPress={() => router.push('/group/new')} />
         </>
@@ -67,11 +71,13 @@ export default function GroupsScreen() {
       <FlatList
         data={groups}
         ListHeaderComponent={
-          ledger.groups.length > 1 ? (
+          searchOpen ? (
             <SearchField
               value={query}
               onChangeText={setQuery}
               placeholder="Search groups or people in them"
+              autoFocus
+              onCancel={() => setSearchOpen(false)}
             />
           ) : undefined
         }
