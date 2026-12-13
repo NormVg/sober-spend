@@ -1,0 +1,15 @@
+{
+  // The domain is pure TypeScript shared by the app and the server (server/, as #domain).
+  // Its own config, so the server's bundler never reaches for the app's Expo base config.
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "strict": true,
+    "noUncheckedIndexedAccess": true,
+    "isolatedModules": true,
+    "skipLibCheck": true,
+    "noEmit": true
+  },
+  "include": ["./**/*.ts"]
+}
