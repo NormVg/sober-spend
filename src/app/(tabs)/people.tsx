@@ -116,7 +116,7 @@ export default function PeopleScreen() {
           return (
             <LedgerRow
               index={index}
-              leading={<Avatar name={item.user.name} />}
+              leading={<Avatar name={item.user.name} image={item.user.image} />}
               minor={Math.abs(item.balanceMinor)}
               numeralColor={item.balanceMinor === 0 ? 'settled' : 'text'}
               title={item.user.name}

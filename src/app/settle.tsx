@@ -170,7 +170,7 @@ function Party({ user, me, role }: { user: User; me: string; role: 'paid' | 'got
   const isMe = user.id === me;
   return (
     <View style={styles.party}>
-      <Avatar name={user.name} size={56} />
+      <Avatar name={user.name} image={user.image} size={56} />
       <Text style={styles.partyName} numberOfLines={1}>
         {isMe ? 'You' : firstName(user, me)}
       </Text>

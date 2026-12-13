@@ -76,7 +76,16 @@ export const auth = betterAuth({
       allowDynamicClientRegistration: true,
       allowUnauthenticatedClientRegistration: true,
       clientRegistrationDefaultApplicationType: 'infer',
-      clientRegistrationDefaultScopes: ['openid', 'profile', 'offline_access', ...LEDGER_SCOPES],
+      // Clients that don't name their scopes (ChatGPT's metadata document doesn't) get every scope
+      // we advertise: ChatGPT asks for openid, profile and email by default, and refuses to connect
+      // if any is turned down.
+      clientRegistrationDefaultScopes: [
+        'openid',
+        'profile',
+        'email',
+        'offline_access',
+        ...LEDGER_SCOPES,
+      ],
       // A stolen refresh token can't be replayed inside a grace window.
       refreshTokenReuseInterval: 0,
       // Only a person signing in can grant access: no client-credentials tokens with nobody behind them.

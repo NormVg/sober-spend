@@ -119,6 +119,7 @@ export default function RootLayout() {
               <Stack.Screen name="settle" options={sheetOptions} />
               <Stack.Screen name="scan" options={sheetOptions} />
               <Stack.Screen name="qr" options={sheetOptions} />
+              <Stack.Screen name="profile" options={sheetOptions} />
               <Stack.Screen name="connect/[code]" options={sheetOptions} />
             </Stack.Protected>
             <Stack.Protected guard={!session}>

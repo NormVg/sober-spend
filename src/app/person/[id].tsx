@@ -151,7 +151,7 @@ export default function PersonScreen() {
         ListHeaderComponent={
           <>
             <View style={styles.identity}>
-              <Avatar name={user.name} size={52} />
+              <Avatar name={user.name} image={user.image} size={52} />
               <Text variant="title" numberOfLines={1} style={styles.name}>
                 {user.name}
               </Text>

@@ -4,6 +4,7 @@
       v-for="(n, i) in names.slice(0, 4)"
       :key="i"
       :name="n"
+      :image="images?.[i]"
       :size="size"
       class="one"
       :style="{ marginLeft: i ? `${-size * 0.3}px` : 0 }" />
@@ -13,7 +14,10 @@
 
 <script setup lang="ts">
 /** A group's members as overlapping avatars. */
-withDefaults(defineProps<{ names: string[]; size?: number }>(), { size: 22 });
+withDefaults(
+  defineProps<{ names: string[]; images?: (string | null | undefined)[]; size?: number }>(),
+  { size: 22, images: () => [] },
+);
 </script>
 
 <style scoped>

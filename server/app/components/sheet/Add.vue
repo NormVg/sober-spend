@@ -71,7 +71,7 @@
               <span class="tick" :class="{ on: participants.includes(id) }"
                 ><AppIcon v-if="participants.includes(id)" name="check" :size="14"
               /></span>
-              <AppAvatar :name="nameOf(ledger, id)" :size="28" />
+              <AppAvatar :name="nameOf(ledger, id)" :image="ledger.users[id]?.image" :size="28" />
               <span class="who">{{ nameOf(ledger, id) }}</span>
             </button>
             <input

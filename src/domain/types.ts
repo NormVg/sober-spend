@@ -11,6 +11,8 @@ export type User = {
   name: string;
   /** Public friend code, encoded in the user's QR. */
   code: string;
+  /** Profile photo (from their Google account), if they have one. */
+  image?: string | null;
 };
 
 export type Group = {

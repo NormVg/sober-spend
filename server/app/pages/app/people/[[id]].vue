@@ -52,7 +52,7 @@
             class="line rise"
             :style="{ animationDelay: `${Math.min(i, 10) * 30}ms` }"
             :aria-current="open?.user.id === p.user.id && wide ? 'true' : undefined">
-            <AppAvatar :name="p.user.name" :size="36" />
+            <AppAvatar :name="p.user.name" :image="p.user.image" :size="36" />
             <span class="words">
               <span class="title">{{ p.user.name }}</span>
               <span class="meta">{{ groupsOf(p) }}</span>
@@ -86,7 +86,7 @@
           </div>
           <article v-else-if="open" :key="open.user.id" class="person rise">
             <header class="who">
-              <AppAvatar :name="open.user.name" :size="56" />
+              <AppAvatar :name="open.user.name" :image="open.user.image" :size="56" />
               <div>
                 <h2>{{ open.user.name }}</h2>
                 <p class="meta">{{ headline }}</p>

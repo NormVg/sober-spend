@@ -77,7 +77,7 @@
               :key="p.user.id"
               :to="`/app/people/${p.user.id}`"
               class="line">
-              <AppAvatar :name="p.user.name" :size="30" />
+              <AppAvatar :name="p.user.name" :image="p.user.image" :size="30" />
               <span class="words"
                 ><span class="title">{{ p.user.name }}</span></span
               >

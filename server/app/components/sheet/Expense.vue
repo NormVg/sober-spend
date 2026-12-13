@@ -27,9 +27,10 @@
           <li v-for="s in splits" :key="s.userId">
             <div class="leader">
               <span class="who"
-                ><AppAvatar :name="nameOf(ledger, s.userId)" :size="26" />{{
-                  nameOf(ledger, s.userId)
-                }}</span
+                ><AppAvatar
+                  :name="nameOf(ledger, s.userId)"
+                  :image="ledger.users[s.userId]?.image"
+                  :size="26" />{{ nameOf(ledger, s.userId) }}</span
               >
               <span class="dots" />
               <AppMoney :minor="s.shareMinor" size="small" />

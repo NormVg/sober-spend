@@ -31,7 +31,10 @@
               </span>
             </span>
             <span class="c-paid payer">
-              <AppAvatar :name="nameOf(ledger, e.paidBy)" :size="24" />
+              <AppAvatar
+                :name="nameOf(ledger, e.paidBy)"
+                :image="ledger.users[e.paidBy]?.image"
+                :size="24" />
               <span>{{ nameOf(ledger, e.paidBy) }}</span>
             </span>
             <span class="c-amount"><AppMoney :minor="e.amountMinor" size="small" /></span>

@@ -3,6 +3,7 @@ import { router } from 'expo-router';
 import { Alert, Linking, ScrollView, StyleSheet, View } from 'react-native';
 
 import { useLedger } from '@/api';
+import { Avatar } from '@/components/avatar';
 import { Button, IconButton } from '@/components/button';
 import { Segmented } from '@/components/segmented';
 import { showToast } from '@/components/toast';
@@ -55,6 +56,23 @@ export default function YouScreen() {
     <Screen>
       {bar}
       <ScrollView contentContainerStyle={styles.content}>
+        <View style={styles.profile}>
+          <Avatar name={me.name} image={me.image} size={52} />
+          <View style={styles.profileWords}>
+            <Text variant="bodyStrong" numberOfLines={1}>
+              {me.name}
+            </Text>
+            <Text variant="meta">How friends see you</Text>
+          </View>
+          <Button
+            label="Edit"
+            icon="edit"
+            variant="secondary"
+            onPress={() => router.push('/profile')}
+            style={styles.edit}
+          />
+        </View>
+
         <View style={styles.pass}>
           <Pass
             eyebrow="Scan to split with"
@@ -169,6 +187,16 @@ const MCP_URL = `${API_URL}/mcp`;
 
 const styles = StyleSheet.create({
   content: { paddingBottom: FAB_CLEARANCE },
+  profile: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.three,
+    paddingHorizontal: Spacing.four,
+    paddingTop: Spacing.two,
+    paddingBottom: Spacing.three,
+  },
+  profileWords: { flex: 1, gap: 2 },
+  edit: { minHeight: 44, paddingHorizontal: Spacing.three },
   pass: { paddingHorizontal: Spacing.four, paddingTop: Spacing.two },
   segments: { paddingHorizontal: Spacing.four, paddingTop: Spacing.two },
   note: { paddingHorizontal: Spacing.four, paddingTop: Spacing.two },

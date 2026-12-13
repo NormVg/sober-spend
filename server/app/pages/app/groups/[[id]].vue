@@ -44,7 +44,10 @@
             <span class="words">
               <span class="title">{{ g.name }}</span>
               <span class="item-meta">
-                <AppStack :names="g.memberIds.map((m) => nameOf(ledger!, m))" :size="20" />
+                <AppStack
+                  :names="g.memberIds.map((m) => nameOf(ledger!, m))"
+                  :images="g.memberIds.map((m) => ledger!.users[m]?.image)"
+                  :size="20" />
                 <span class="meta">{{ money(groupSummary(ledger, g).spentMinor) }} spent</span>
               </span>
             </span>
@@ -122,7 +125,7 @@
                 :key="id"
                 :to="id === ledger.me.id ? undefined : `/app/people/${id}`"
                 class="line member">
-                <AppAvatar :name="nameOf(ledger, id)" :size="30" />
+                <AppAvatar :name="nameOf(ledger, id)" :image="ledger.users[id]?.image" :size="30" />
                 <span class="words">
                   <span class="title">{{ nameOf(ledger, id) }}</span>
                   <span class="meta" :class="`t-${groupWords(net(id)).tone}`">{{

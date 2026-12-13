@@ -24,7 +24,7 @@ export default defineEventHandler(async (event) => {
 
   if (code.startsWith('U-')) {
     const [friend] = await db
-      .select({ id: user.id, name: user.name, code: user.code })
+      .select({ id: user.id, name: user.name, code: user.code, image: user.image })
       .from(user)
       .where(eq(user.code, code));
     if (!friend)

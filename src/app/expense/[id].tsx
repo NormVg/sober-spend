@@ -167,7 +167,11 @@ function ExpenseReceipt({ expense, ledger }: { expense: Expense; ledger: Ledger 
                 <LeaderLine
                   left={
                     <View style={styles.who}>
-                      <Avatar name={nameOf(s.userId)} size={26} />
+                      <Avatar
+                        name={nameOf(s.userId)}
+                        image={ledger.users[s.userId]?.image}
+                        size={26}
+                      />
                       <Text variant="bodyStrong">{nameOf(s.userId)}</Text>
                     </View>
                   }

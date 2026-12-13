@@ -515,7 +515,11 @@ function GroupPicker({
             accessibilityState={{ selected }}
             accessibilityLabel={g.name}
             style={[styles.pickRow, i > 0 && styles.pickDivider]}>
-            <AvatarStack names={g.memberIds.map(nameOf)} size={24} />
+            <AvatarStack
+              names={g.memberIds.map(nameOf)}
+              images={g.memberIds.map((id) => ledger.users[id]?.image)}
+              size={24}
+            />
             <View style={styles.pickWords}>
               <Text variant="bodyStrong">{g.name}</Text>
               <Text variant="meta">{g.memberIds.length} people</Text>

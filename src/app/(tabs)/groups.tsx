@@ -100,6 +100,7 @@ export default function GroupsScreen() {
                     names={item.memberIds.map((id) =>
                       id === ledger.me.id ? ledger.me.name : (ledger.users[id]?.name ?? '?'),
                     )}
+                    images={item.memberIds.map((id) => ledger.users[id]?.image)}
                   />
                   <Text variant="meta">{formatMoney(spentMinor, currency.code)} spent</Text>
                 </View>

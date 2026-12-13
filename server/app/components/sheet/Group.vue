@@ -30,7 +30,7 @@
             <span class="tick" :class="{ on: picked.includes(id) }"
               ><AppIcon v-if="picked.includes(id)" name="check" :size="14"
             /></span>
-            <AppAvatar :name="nameOf(ledger, id)" :size="28" />
+            <AppAvatar :name="nameOf(ledger, id)" :image="ledger.users[id]?.image" :size="28" />
             <span>{{ nameOf(ledger, id) }}</span>
           </button>
         </li>

@@ -28,7 +28,10 @@
         </button>
       </div>
       <NuxtLink v-if="ledger.data.value" to="/app/you" class="me">
-        <AppAvatar :name="ledger.data.value.me.name" :size="32" />
+        <AppAvatar
+          :name="ledger.data.value.me.name"
+          :image="ledger.data.value.me.image"
+          :size="32" />
         <span class="me-name">{{ ledger.data.value.me.name }}</span>
       </NuxtLink>
     </aside>

@@ -179,7 +179,7 @@ export default function GroupScreen() {
               return (
                 <LedgerRow
                   key={memberId}
-                  leading={<Avatar name={name} />}
+                  leading={<Avatar name={name} image={ledger.users[memberId]?.image} />}
                   minor={Math.abs(net)}
                   numeralColor={net === 0 ? 'settled' : 'text'}
                   title={name}

@@ -1,3 +1,5 @@
+import { Image } from 'expo-image';
+import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { Colors, Fonts } from '@/constants/theme';
@@ -14,8 +16,35 @@ export function personColor(name: string) {
   return PERSON_COLORS[hash % PERSON_COLORS.length];
 }
 
-export function Avatar({ name, size = 42 }: { name: string; size?: number }) {
+/** Their photo when they have one; otherwise initials on their color. */
+export function Avatar({
+  name,
+  image,
+  size = 42,
+}: {
+  name: string;
+  image?: string | null;
+  size?: number;
+}) {
+  const [failed, setFailed] = useState(false);
   const color = personColor(name);
+  if (image && !failed)
+    return (
+      <Image
+        source={{ uri: image }}
+        style={{
+          width: size,
+          height: size,
+          borderRadius: size / 2,
+          backgroundColor: tint(color, 0.18),
+        }}
+        contentFit="cover"
+        transition={120}
+        cachePolicy="memory-disk"
+        onError={() => setFailed(true)}
+        accessibilityIgnoresInvertColors
+      />
+    );
   const initials = name
     .split(/\s+/)
     .filter(Boolean)
@@ -41,14 +70,23 @@ const styles = StyleSheet.create({
 });
 
 /** Up to three members overlapping, with "+n" for the rest: who's in a group, at a glance. */
-export function AvatarStack({ names, size = 30 }: { names: string[]; size?: number }) {
+export function AvatarStack({
+  names,
+  images = [],
+  size = 30,
+}: {
+  names: string[];
+  /** Photos in the same order as names, where people have one. */
+  images?: (string | null | undefined)[];
+  size?: number;
+}) {
   const shown = names.slice(0, 3);
   const more = names.length - shown.length;
   return (
     <View style={stack.row} accessibilityLabel={`${names.length} people`}>
       {shown.map((n, i) => (
         <View key={`${n}-${i}`} style={[stack.ring, { marginLeft: i === 0 ? 0 : -size * 0.32 }]}>
-          <Avatar name={n} size={size} />
+          <Avatar name={n} image={images[i]} size={size} />
         </View>
       ))}
       {more > 0 && (

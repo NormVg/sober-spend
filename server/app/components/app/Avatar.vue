@@ -1,5 +1,17 @@
 <template>
+  <img
+    v-if="image && !failed"
+    class="avatar photo"
+    :src="image"
+    :width="size"
+    :height="size"
+    :style="{ background: `${color}29` }"
+    alt=""
+    referrerpolicy="no-referrer"
+    loading="lazy"
+    @error="failed = true" />
   <span
+    v-else
     class="avatar"
     :style="{
       width: `${size}px`,
@@ -14,8 +26,16 @@
 </template>
 
 <script setup lang="ts">
-/** A person as their initials on their steady color. */
-const props = withDefaults(defineProps<{ name: string; size?: number }>(), { size: 36 });
+/** A person: their photo when they have one, otherwise their initials on their steady color. */
+const props = withDefaults(defineProps<{ name: string; image?: string | null; size?: number }>(), {
+  size: 36,
+  image: null,
+});
+const failed = ref(false);
+watch(
+  () => props.image,
+  () => (failed.value = false),
+);
 const color = computed(() => personColor(props.name));
 const initials = computed(() =>
   props.name
@@ -35,5 +55,8 @@ const initials = computed(() =>
   border-radius: 50%;
   font-weight: 800;
   letter-spacing: -0.02em;
+}
+.photo {
+  object-fit: cover;
 }
 </style>

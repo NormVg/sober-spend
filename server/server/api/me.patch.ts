@@ -21,7 +21,7 @@ export default defineEventHandler(async (event) => {
       .update(user)
       .set({ name })
       .where(eq(user.id, me))
-      .returning({ id: user.id, name: user.name, code: user.code }),
+      .returning({ id: user.id, name: user.name, code: user.code, image: user.image }),
   );
   return toUser(row);
 });

@@ -1,4 +1,5 @@
 import {
+  Edit,
   Add,
   Airplane,
   ArrowSwapHorizontal,
@@ -56,6 +57,7 @@ const ICONS = {
   invite: UserAdd,
   removePerson: UserRemove,
   leave: Logout,
+  edit: Edit,
   camera: Camera,
   wallet: EmptyWallet,
   tab: Receipt2,
