@@ -15,3 +15,5 @@
 server/.nuxt
 server/.output
 server/.data
+/dist
+server/.vercel
