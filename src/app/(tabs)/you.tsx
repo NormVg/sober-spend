@@ -4,16 +4,17 @@ import { ScrollView, StyleSheet, View } from 'react-native';
 
 import { useLedger } from '@/api';
 import { Avatar } from '@/components/avatar';
-import { Button, IconButton } from '@/components/button';
+import { IconButton } from '@/components/button';
 import { showToast } from '@/components/toast';
 import { Pass } from '@/components/pass';
 import { ErrorState, Loading, Screen } from '@/components/screen';
 import { ActionRow } from '@/components/action-row';
-import { SectionLabel } from '@/components/section-label';
+import { Icon } from '@/components/icon';
+import { PressableScale } from '@/components/motion';
 import { Text } from '@/components/text';
 import { FAB_CLEARANCE } from '@/components/tab-bar';
 import { TopBar } from '@/components/top-bar';
-import { Spacing } from '@/constants/theme';
+import { Colors, Spacing } from '@/constants/theme';
 
 export default function YouScreen() {
   const { data: ledger, error, isPending, refetch } = useLedger();
@@ -54,25 +55,22 @@ export default function YouScreen() {
     <Screen>
       {bar}
       <ScrollView contentContainerStyle={styles.content}>
-        <View style={styles.profile}>
-          <Avatar name={me.name} image={me.image} size={88} />
-          <Text variant="heading" numberOfLines={1} style={styles.name}>
-            {me.name}
-          </Text>
-          <Text variant="meta">This is how friends see you</Text>
-          <Button
-            label="Edit profile"
-            icon="edit"
-            variant="secondary"
-            onPress={() => router.push('/profile')}
-            style={styles.edit}
-          />
-        </View>
+        <PressableScale
+          scaleTo={0.98}
+          onPress={() => router.push('/profile')}
+          accessibilityRole="button"
+          accessibilityLabel="Edit profile"
+          style={styles.profile}>
+          <Avatar name={me.name} image={me.image} size={56} />
+          <View style={styles.profileWords}>
+            <Text variant="heading" numberOfLines={1}>
+              {me.name}
+            </Text>
+            <Text variant="meta">How friends see you · Edit</Text>
+          </View>
+          <Icon name="edit" size={20} color={Colors.muted} />
+        </PressableScale>
 
-        <SectionLabel>Your code</SectionLabel>
-        <Text variant="meta" style={styles.note}>
-          Friends scan this to add you.
-        </Text>
         <View style={styles.pass}>
           <Pass
             eyebrow="Scan to split with"
@@ -101,15 +99,14 @@ export default function YouScreen() {
 const styles = StyleSheet.create({
   content: { paddingBottom: FAB_CLEARANCE },
   profile: {
+    flexDirection: 'row',
     alignItems: 'center',
-    gap: Spacing.one,
+    gap: Spacing.three,
     paddingHorizontal: Spacing.four,
-    paddingTop: Spacing.two,
-    paddingBottom: Spacing.four,
+    paddingTop: Spacing.one,
+    paddingBottom: Spacing.three,
   },
-  name: { marginTop: Spacing.two, maxWidth: '100%' },
-  edit: { minHeight: 44, marginTop: Spacing.three, paddingHorizontal: Spacing.four },
-  note: { paddingHorizontal: Spacing.four, marginBottom: Spacing.two },
+  profileWords: { flex: 1, gap: 2 },
   pass: { paddingHorizontal: Spacing.four, paddingTop: Spacing.two },
   settings: { marginTop: Spacing.four },
 });
