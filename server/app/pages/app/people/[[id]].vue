@@ -158,23 +158,13 @@
               }" />
 
             <AppEndConnection
-              v-if="isDirect"
               :key="`end-${open.user.id}`"
               :label="`Remove ${first}`"
               icon="person"
               :title="`Remove ${first}?`"
               :body="removeBody"
               confirm-label="Remove"
-              :blocked="
-                open.balanceMinor
-                  ? {
-                      title: `Settle up with ${first} first`,
-                      body: 'There’s still money between you. Record the payment, then you can remove them.',
-                      action: 'Settle up',
-                      run: () => sheet.open('settle', { friend: open!.user.id }),
-                    }
-                  : null
-              "
+              :blocked="removeBlocked"
               :run="removeFriend" />
           </article>
         </template>
@@ -239,6 +229,30 @@ const removeBody = computed(
       ? ` You’ll still see each other in ${sharedGroups.value.map((g) => g.name).join(', ')}.`
       : ''),
 );
+// What stands in the way of removing them, if anything: money still open, or no direct
+// friendship at all (you're connected through a group, which only leaving can end).
+const removeBlocked = computed(() => {
+  const p = open.value;
+  if (!p) return null;
+  if (!isDirect.value) {
+    const names = sharedGroups.value.map((g) => g.name).join(', ');
+    const only = sharedGroups.value.length === 1 ? sharedGroups.value[0] : null;
+    return {
+      title: `${first.value} is here through ${names}`,
+      body: `You’re not friends directly: you see each other because you’re both in ${names}. To stop splitting with ${first.value}, leave ${only ? 'that group' : 'those groups'}, or ask them to.`,
+      action: only ? `Open ${only.name}` : 'See your groups',
+      run: () => navigateTo(only ? `/app/groups/${only.id}` : '/app/groups'),
+    };
+  }
+  if (p.balanceMinor)
+    return {
+      title: `Settle up with ${first.value} first`,
+      body: 'There’s still money between you. Record the payment, then you can remove them.',
+      action: 'Settle up',
+      run: () => sheet.open('settle', { friend: p.user.id }),
+    };
+  return null;
+});
 async function removeFriend() {
   const person = open.value;
   if (!person) return;

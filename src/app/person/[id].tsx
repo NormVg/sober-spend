@@ -85,6 +85,22 @@ export default function PersonScreen() {
   const sharedGroups = ledger.groups.filter((g) => g.memberIds.includes(user.id));
 
   const confirmRemove = () => {
+    // Connected only through groups: there's no friendship to remove, so say where it comes from.
+    if (!isDirectFriend) {
+      const names = sharedGroups.map((g) => g.name).join(', ');
+      const only = sharedGroups[0];
+      Alert.alert(
+        `${first} is here through ${names}`,
+        `You’re not friends directly: you see each other because you’re both in ${names}. To stop splitting with ${first}, leave ${sharedGroups.length === 1 ? 'that group' : 'those groups'}, or ask them to.`,
+        only && sharedGroups.length === 1
+          ? [
+              { text: 'Not now', style: 'cancel' },
+              { text: `Open ${only.name}`, onPress: () => router.push(`/group/${only.id}`) },
+            ]
+          : [{ text: 'OK' }],
+      );
+      return;
+    }
     if (balanceMinor !== 0) {
       Alert.alert(
         `Settle up with ${first} first`,
@@ -196,17 +212,15 @@ export default function PersonScreen() {
           <ExpenseRow expense={item} ledger={ledger} showDate index={index} />
         )}
         ListFooterComponent={
-          isDirectFriend ? (
-            <View style={styles.danger}>
-              <Button
-                label={`Remove ${first}`}
-                icon="removePerson"
-                variant="dangerGhost"
-                loading={remove.isPending}
-                onPress={confirmRemove}
-              />
-            </View>
-          ) : undefined
+          <View style={styles.danger}>
+            <Button
+              label={`Remove ${first}`}
+              icon="removePerson"
+              variant="dangerGhost"
+              loading={remove.isPending}
+              onPress={confirmRemove}
+            />
+          </View>
         }
         ListEmptyComponent={
           <EmptyState
