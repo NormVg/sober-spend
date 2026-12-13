@@ -58,8 +58,7 @@
     "typecheck": "tsc --noEmit",
     "check": "pnpm typecheck && pnpm lint && pnpm test && expo-doctor",
     "test": "jest",
-    "web:build": "node scripts/web-build.mjs",
-    "deploy": "pnpm web:build && vercel deploy --prod --yes"
+    "deploy": "vercel deploy --prod --yes"
   },
   "private": true,
   "jest": {

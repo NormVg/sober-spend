@@ -1,0 +1,287 @@
+/* The web app (/app): the phone app's parts, for a pointer and a keyboard. */
+:root {
+  --settled: #6b5b62;
+  --danger: #ff4d5a;
+  --stay: #b9a0ff;
+}
+
+.ui button {
+  font: inherit;
+  color: inherit;
+}
+.ui input,
+.ui textarea {
+  font: inherit;
+  color: var(--text);
+}
+
+/* Buttons: primary is the one loud action on a page; quiet sits beside it. */
+.b {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 46px;
+  padding: 0 20px;
+  border: 0;
+  border-radius: 999px;
+  font-weight: 700;
+  font-size: 15.5px;
+  white-space: nowrap;
+  cursor: pointer;
+  text-decoration: none;
+  transition:
+    transform 110ms var(--ease),
+    background-color 180ms var(--ease),
+    opacity 180ms var(--ease);
+}
+.b:active:not(:disabled) {
+  transform: scale(0.97);
+}
+.b:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.b-primary {
+  background: var(--blush);
+  color: var(--ink) !important;
+}
+.b-primary:hover:not(:disabled) {
+  background: #ffe2e9;
+}
+.b-quiet {
+  background: var(--surface);
+}
+.b-quiet:hover:not(:disabled) {
+  background: var(--surface-high);
+}
+.b-ghost {
+  background: transparent;
+  color: var(--muted) !important;
+}
+.b-ghost:hover:not(:disabled) {
+  color: var(--text) !important;
+  background: var(--surface);
+}
+.b-danger {
+  background: transparent;
+  color: var(--danger) !important;
+  box-shadow: inset 0 0 0 1.5px var(--danger);
+}
+.b-danger:hover:not(:disabled) {
+  background: #ff4d5a1a;
+}
+.b-danger-quiet {
+  background: transparent;
+  color: var(--danger) !important;
+}
+.b-danger-quiet:hover:not(:disabled) {
+  background: #ff4d5a14;
+}
+.b-wide {
+  width: 100%;
+  height: 54px;
+  font-size: 17px;
+}
+.b-icon {
+  width: 44px;
+  padding: 0;
+}
+
+/* Chips: a choice among a few. */
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 40px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--surface);
+  font-weight: 600;
+  font-size: 15px;
+  cursor: pointer;
+  transition:
+    transform 110ms var(--ease),
+    background-color 180ms var(--ease);
+}
+.chip:hover {
+  background: var(--surface-high);
+}
+.chip:active {
+  transform: scale(0.97);
+}
+.chip[aria-pressed='true'] {
+  background: var(--blush);
+  color: var(--ink) !important;
+}
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+/* Fields */
+.field {
+  display: grid;
+  gap: 8px;
+}
+.input {
+  width: 100%;
+  height: 52px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: 16px;
+  background: var(--surface);
+  font-size: 17px;
+  outline: none;
+  transition: box-shadow 160ms var(--ease);
+}
+.input::placeholder {
+  color: var(--faint);
+}
+.input:focus {
+  box-shadow: inset 0 0 0 1.5px var(--faint);
+}
+
+.small-caps {
+  font-weight: 600;
+  font-size: 11.5px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.meta {
+  font-size: 14px;
+  line-height: 1.4;
+  color: var(--muted);
+}
+.t-owed {
+  color: var(--owed);
+}
+.t-owe {
+  color: var(--owe);
+}
+.t-settled {
+  color: var(--settled);
+}
+.t-muted {
+  color: var(--muted);
+}
+.t-faint {
+  color: var(--faint);
+}
+.t-text {
+  color: var(--text);
+}
+.t-danger {
+  color: var(--danger);
+}
+
+/* A line of the ledger: words left, amount right, a hairline below. Lights under a pointer. */
+.line {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  min-height: 64px;
+  padding: 10px 14px;
+  border: 0;
+  border-bottom: 1.5px solid var(--hairline);
+  border-radius: 12px;
+  background: transparent;
+  text-align: left;
+  position: relative;
+}
+button.line,
+a.line {
+  cursor: pointer;
+  text-decoration: none;
+  transition:
+    background-color 140ms var(--ease),
+    transform 110ms var(--ease);
+}
+@media (hover: hover) {
+  button.line:hover,
+  a.line:hover {
+    background: var(--surface);
+  }
+}
+button.line:active,
+a.line:active {
+  transform: scale(0.99);
+}
+.line[aria-current='true'] {
+  background: var(--surface-high);
+}
+.line[aria-current='true']::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 14px;
+  bottom: 14px;
+  width: 3px;
+  border-radius: 2px;
+  background: var(--blush);
+}
+.line .words {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  gap: 2px;
+}
+.line .title {
+  font-weight: 600;
+  font-size: 16px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.line .end {
+  display: grid;
+  justify-items: end;
+  gap: 2px;
+  flex: none;
+}
+.line .end .money {
+  font-size: 19px;
+}
+
+/* The raspberry ledger rule under a hero figure, drawing in from the left. */
+.rule {
+  height: 4px;
+  border-radius: 4px;
+  background: var(--rule-track, #331720);
+  overflow: hidden;
+}
+.rule::after {
+  content: '';
+  display: block;
+  height: 100%;
+  width: 34%;
+  border-radius: 4px;
+  background: var(--rule);
+  animation: rule-in 700ms var(--ease) both;
+}
+@keyframes rule-in {
+  from {
+    width: 0;
+  }
+}
+
+/* Rows fade up as a list arrives, one after another. */
+.rise {
+  animation: rise 360ms var(--ease) both;
+}
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .rise,
+  .rule::after {
+    animation: none;
+  }
+}

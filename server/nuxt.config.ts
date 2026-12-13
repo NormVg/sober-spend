@@ -27,7 +27,9 @@ export default defineNuxtConfig({
         { property: 'og:type', content: 'website' },
       ],
       // Sections start in their pre-animation state only when script runs (no flash without JS).
-      script: [{ innerHTML: "document.documentElement.classList.add('motion')", tagPosition: 'head' }],
+      script: [
+        { innerHTML: "document.documentElement.classList.add('motion')", tagPosition: 'head' },
+      ],
       link: [
         { rel: 'preconnect', href: 'https://fonts.googleapis.com' },
         { rel: 'preconnect', href: 'https://fonts.gstatic.com', crossorigin: '' },
@@ -43,18 +45,26 @@ export default defineNuxtConfig({
     '/': { prerender: true },
     '/privacy': { prerender: true },
     '/delete-account': { prerender: true },
+    '/terms': { prerender: true },
+    '/dmca': { prerender: true },
+    // The pages AI apps send you to: rendered in the browser, never indexed.
+    '/authorize/**': { ssr: false, headers: { 'x-robots-tag': 'noindex' } },
+    // The web app: rendered in the browser, signed in, never indexed.
+    '/app/**': { ssr: false, headers: { 'x-robots-tag': 'noindex' } },
+    '/app': { ssr: false, headers: { 'x-robots-tag': 'noindex' } },
   },
   runtimeConfig: {
     public: {
       /** Where "Get the app" points for Android (an APK or the Play Store listing). */
       androidUrl: '',
+      /** Where legal notices go (copyright/DMCA, terms). Empty: the pages point to taohq.org. */
+      legalEmail: '',
     },
   },
   // The app's pure domain logic (types, splits, balances) — one source of truth for both sides.
   alias: { '#domain': domain },
   nitro: {
     alias: { '#domain': domain },
-    // /app is the exported Expo web app, not a Nuxt page.
     prerender: { ignore: ['/app'] },
   },
 });

@@ -83,6 +83,18 @@ Better Auth for sign-in. It is its own pnpm project; the app's tooling ignores i
   that involve them, and settlements in their groups or with them; you can only split or settle with
   people you're connected to (friends or shared groups); splits always sum to the amount; only the
   creator deletes.
+- **Web app:** `/app` is a Nuxt (Vue) app in `server/app/pages/app/`, not the Expo export: a
+  sidebar layout on desktop, tab bar on phones (`layouts/ledger.vue`), sheets as dialogs named in
+  the URL (`?sheet=add|expense|settle|group|code|scan`, `components/sheet/`). It calls the same
+  API, and its balances and splits come from `src/domain` (`app/utils/ledger.ts`), so keep the two
+  apps' rules in one place. `/app/connect/<CODE>` is what every QR links to.
+- **AI connector (MCP):** `POST /mcp` (`server/server/routes/mcp.ts`) serves the ledger to AI apps
+  (Claude, ChatGPT, Cursor…). Better Auth's `mcp()` plugin makes the server their OAuth provider:
+  apps register (CIMD, or open dynamic registration), send you to `/authorize/sign-in` and
+  `/authorize/consent` (Nuxt pages), and get a JWT bound to `/mcp`. Scopes: `ledger:read`,
+  `ledger:write` (write tools step up). Tools live in `server/server/lib/mcp-tools.ts` and call the
+  same code as the API (`lib/actions.ts`, `lib/ledger.ts`), so every rule above still holds.
+  Discovery is served at the root by `server/server/routes/.well-known/[...path].ts`.
 - **Schema changes:** edit `server/server/db/schema.ts`, then `pnpm db:generate` and
   `pnpm db:migrate` (in `server/`). Never edit an applied migration.
 - **Config:** server env in `server/.env` (see `server/.env.example`); the app's server URL is
