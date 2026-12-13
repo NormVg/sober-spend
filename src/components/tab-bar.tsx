@@ -12,6 +12,7 @@ import Animated, {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Colors, Fonts, Radius, RuleWeight, Spacing } from '@/constants/theme';
+import { useDesktop } from '@/lib/use-desktop';
 
 import { Icon, type IconName } from './icon';
 import { Curves, PressableScale, riseIn } from './motion';
@@ -25,6 +26,8 @@ const FAB_SIZE = 64;
 /** Total height of the tab bar, including the bottom safe area. */
 export function useTabBarHeight() {
   const insets = useSafeAreaInsets();
+  // Desktop web has no bottom bar: the sidebar navigates.
+  if (useDesktop()) return Spacing.four;
   return RuleWeight + TAB_ROW_HEIGHT + Math.max(insets.bottom, Spacing.two);
 }
 

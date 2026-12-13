@@ -15,11 +15,13 @@ import { Platform, StyleSheet, View } from 'react-native';
 
 import { ToastHost } from '@/components/toast';
 import { BootScreen } from '@/components/boot-screen';
+import { DesktopShell, NarrowColumn, SheetDialog } from '@/components/desktop-shell';
 import { Colors } from '@/constants/theme';
 import { captureConnectLink, pendingConnect, usePendingConnect } from '@/features/connect/pending';
 import { useSession } from '@/features/session/session';
 import '@/lib/web-setup';
 import { queryClient } from '@/lib/query-client';
+import { useDesktop } from '@/lib/use-desktop';
 
 SplashScreen.preventAutoHideAsync();
 captureConnectLink();
@@ -44,7 +46,16 @@ const sheet = {
   contentStyle: { backgroundColor: Colors.ink },
 } as const;
 
+/** Desktop web: sheets open as a dialog over the page instead of covering the window. */
+const dialog = {
+  presentation: 'transparentModal',
+  animation: 'fade',
+  contentStyle: { backgroundColor: 'transparent' },
+} as const;
+
 export default function RootLayout() {
+  const desktop = useDesktop();
+  const sheetOptions = desktop ? dialog : sheet;
   const { session, isPending: sessionPending } = useSession();
   const [fontsLoaded, fontError] = useFonts({
     BricolageGrotesque_400Regular,
@@ -81,21 +92,34 @@ export default function RootLayout() {
   return (
     <QueryClientProvider client={queryClient}>
       <ThemeProvider value={navTheme}>
-        <View style={styles.frame}>
+        <View style={desktop ? styles.full : styles.frame}>
           <StatusBar style="light" />
           <Stack
-            screenOptions={{ headerShown: false, contentStyle: { backgroundColor: Colors.ink } }}>
+            screenOptions={{ headerShown: false, contentStyle: { backgroundColor: Colors.ink } }}
+            // Desktop web: pages get the sidebar shell, sheets a dialog, sign-in a phone column.
+            screenLayout={
+              desktop
+                ? ({ children, route, options }) =>
+                    options.presentation === 'transparentModal' ? (
+                      <SheetDialog>{children}</SheetDialog>
+                    ) : route.name === 'sign-in' ? (
+                      <NarrowColumn>{children}</NarrowColumn>
+                    ) : (
+                      <DesktopShell>{children}</DesktopShell>
+                    )
+                : undefined
+            }>
             <Stack.Protected guard={!!session}>
               <Stack.Screen name="(tabs)" />
               <Stack.Screen name="person/[id]" />
               <Stack.Screen name="group/[id]" />
               <Stack.Screen name="expense/[id]" />
-              <Stack.Screen name="expense/new" options={sheet} />
-              <Stack.Screen name="group/new" options={sheet} />
-              <Stack.Screen name="settle" options={sheet} />
-              <Stack.Screen name="scan" options={sheet} />
-              <Stack.Screen name="qr" options={sheet} />
-              <Stack.Screen name="connect/[code]" options={sheet} />
+              <Stack.Screen name="expense/new" options={sheetOptions} />
+              <Stack.Screen name="group/new" options={sheetOptions} />
+              <Stack.Screen name="settle" options={sheetOptions} />
+              <Stack.Screen name="scan" options={sheetOptions} />
+              <Stack.Screen name="qr" options={sheetOptions} />
+              <Stack.Screen name="connect/[code]" options={sheetOptions} />
             </Stack.Protected>
             <Stack.Protected guard={!session}>
               <Stack.Screen name="sign-in" />
@@ -113,6 +137,7 @@ export default function RootLayout() {
  * so it reads like the app rather than a stretched page.
  */
 const styles = StyleSheet.create({
+  full: { flex: 1, backgroundColor: Colors.ink },
   frame:
     Platform.OS === 'web'
       ? {

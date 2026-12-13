@@ -3,12 +3,16 @@ import { StyleSheet } from 'react-native';
 
 import { AddButton, TabBar, TabButton } from '@/components/tab-bar';
 import { Colors } from '@/constants/theme';
+import { useDesktop } from '@/lib/use-desktop';
 
 export default function TabsLayout() {
+  // Desktop web: the sidebar (DesktopShell) navigates; the tab bar stays mounted but hidden,
+  // since its triggers are what declare the tabs.
+  const desktop = useDesktop();
   return (
     <Tabs style={styles.root}>
       <TabSlot style={styles.slot} />
-      <TabList asChild>
+      <TabList asChild style={desktop ? styles.hidden : undefined}>
         <TabBar>
           <TabTrigger name="index" href="/" asChild>
             <TabButton label="Home" icon="home" />
@@ -24,7 +28,7 @@ export default function TabsLayout() {
           </TabTrigger>
         </TabBar>
       </TabList>
-      <AddButton />
+      {!desktop && <AddButton />}
     </Tabs>
   );
 }
@@ -32,4 +36,5 @@ export default function TabsLayout() {
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: Colors.ink },
   slot: { flex: 1 },
+  hidden: { display: 'none' },
 });
