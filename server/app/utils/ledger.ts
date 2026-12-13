@@ -5,7 +5,7 @@
 import type { Category, Expense, Ledger, UserId } from '#domain/types';
 import { firstName, impactOf } from '#domain/views';
 
-export { CATEGORIES } from '#domain/types';
+export { CATEGORIES, expenseName } from '#domain/types';
 export type {
   Category,
   Expense,

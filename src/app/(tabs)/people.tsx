@@ -1,4 +1,5 @@
 import { router } from 'expo-router';
+import { useState } from 'react';
 import { FlatList, StyleSheet, View } from 'react-native';
 
 import { useLedger } from '@/api';
@@ -8,6 +9,7 @@ import { IconButton } from '@/components/button';
 import { Hero } from '@/components/hero';
 import { LedgerRow } from '@/components/ledger-row';
 import { Refresh } from '@/components/refresh';
+import { SearchField } from '@/components/search-field';
 import { EmptyState, ErrorState, Loading, Screen } from '@/components/screen';
 import { SectionLabel } from '@/components/section-label';
 import { FAB_CLEARANCE } from '@/components/tab-bar';
@@ -18,11 +20,13 @@ import { balanceWords } from '@/features/ledger/balance-words';
 import { peopleBalances, totals } from '@/features/ledger/derive';
 import { useCurrency } from '@/features/settings/currency';
 import { formatMoney } from '@/lib/money';
+import { matchesQuery } from '@/lib/search';
 
 /** Person-wise view: one line per person, combining every group and direct expense. */
 export default function PeopleScreen() {
   const currency = useCurrency();
   const { data: ledger, error, isPending, refetch } = useLedger();
+  const [query, setQuery] = useState('');
   const bar = (
     <TopBar
       title="People"
@@ -45,8 +49,10 @@ export default function PeopleScreen() {
       </Screen>
     );
 
-  const people = peopleBalances(ledger);
-  const { owedToMe, iOwe, net } = totals(people);
+  const everyone = peopleBalances(ledger);
+  const { owedToMe, iOwe, net } = totals(everyone);
+  const people = everyone.filter((p) => matchesQuery(p.user.name, query));
+  const searching = query.trim().length > 0;
   const words = balanceWords(net);
 
   return (
@@ -58,7 +64,7 @@ export default function PeopleScreen() {
         refreshControl={<Refresh onRefresh={refetch} />}
         contentContainerStyle={{ paddingBottom: FAB_CLEARANCE, flexGrow: 1 }}
         ListHeaderComponent={
-          people.length > 0 ? (
+          everyone.length > 0 ? (
             <>
               <Hero
                 label={
@@ -84,6 +90,9 @@ export default function PeopleScreen() {
                 }
               />
               <SectionLabel aside={`${people.length}`}>Everyone</SectionLabel>
+              {everyone.length > 1 ? (
+                <SearchField value={query} onChangeText={setQuery} placeholder="Search people" />
+              ) : null}
             </>
           ) : undefined
         }
@@ -104,7 +113,7 @@ export default function PeopleScreen() {
           );
         }}
         ListFooterComponent={
-          people.length > 0 ? (
+          everyone.length > 0 && !searching ? (
             <ActionRow
               icon="invite"
               title="Add a friend"
@@ -114,21 +123,27 @@ export default function PeopleScreen() {
           ) : undefined
         }
         ListEmptyComponent={
-          <EmptyState
-            art={[
-              { icon: 'person', color: personColor('Aman') },
-              { icon: 'scan', color: '#FFD3DE' },
-              { icon: 'person', color: personColor('Zoya') },
-            ]}
-            title="No one to split with yet"
-            body="Friends join your tab by scanning your code, or you scan theirs. Balances with each person show up here."
-            primary={{
-              label: 'Scan a friend’s code',
-              icon: 'scan',
-              onPress: () => router.push('/scan'),
-            }}
-            secondary={{ label: 'Show my code', icon: 'qr', onPress: () => router.push('/you') }}
-          />
+          searching ? (
+            <Text variant="meta" style={styles.none}>
+              No one called “{query.trim()}”. Add them with their code.
+            </Text>
+          ) : (
+            <EmptyState
+              art={[
+                { icon: 'person', color: personColor('Aman') },
+                { icon: 'scan', color: '#FFD3DE' },
+                { icon: 'person', color: personColor('Zoya') },
+              ]}
+              title="No one to split with yet"
+              body="Friends join your tab by scanning your code, or you scan theirs. Balances with each person show up here."
+              primary={{
+                label: 'Scan a friend’s code',
+                icon: 'scan',
+                onPress: () => router.push('/scan'),
+              }}
+              secondary={{ label: 'Show my code', icon: 'qr', onPress: () => router.push('/you') }}
+            />
+          )
         }
       />
     </Screen>
@@ -137,4 +152,5 @@ export default function PeopleScreen() {
 
 const styles = StyleSheet.create({
   split: { flexDirection: 'row', gap: Spacing.three },
+  none: { paddingHorizontal: Spacing.four, paddingVertical: Spacing.three },
 });

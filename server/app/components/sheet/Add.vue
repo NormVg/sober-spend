@@ -4,7 +4,11 @@
     <AppAmount v-model="amount" autofocus />
     <label class="field">
       <span class="small-caps">What for</span>
-      <input v-model="description" class="input" maxlength="60" placeholder="Dinner, cab, rent…" />
+      <input
+        v-model="description"
+        class="input"
+        maxlength="60"
+        :placeholder="`Optional · ${expenseName('', category)} if left empty`" />
     </label>
 
     <div class="field">
@@ -240,11 +244,7 @@ const status = computed((): { text: string; tone?: Tone | 'danger' } => {
 });
 
 const canSave = computed(
-  () =>
-    !!amountMinor.value &&
-    description.value.trim().length > 0 &&
-    participants.value.length > 0 &&
-    !!split.value?.ok,
+  () => !!amountMinor.value && participants.value.length > 0 && !!split.value?.ok,
 );
 
 async function save() {
@@ -266,7 +266,7 @@ async function save() {
     );
     if (scope.value.kind === 'group') localStorage.setItem(LAST, scope.value.id);
     sheet.close();
-    toast.show(`Added ${description.value.trim()} · ${money(minor)}`);
+    toast.show(`Added ${expenseName(description.value, category.value)} · ${money(minor)}`);
   } catch (e) {
     problem.value = e instanceof Error ? e.message : 'Couldn’t add the expense. Try again.';
   } finally {

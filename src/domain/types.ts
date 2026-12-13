@@ -56,7 +56,10 @@ export type Settlement = {
 export type Ledger = {
   me: User;
   users: Record<UserId, User>;
+  /** Everyone I can split with: direct friends plus everyone in my groups. */
   friendIds: UserId[];
+  /** Only the people I added directly (by code). These are the ones I can remove. */
+  directFriendIds: UserId[];
   groups: Group[];
   expenses: Expense[];
   settlements: Settlement[];
@@ -68,4 +71,20 @@ export function isPersonal(expense: Expense): boolean {
     expense.splits.length === 1 &&
     expense.splits[0]?.userId === expense.paidBy
   );
+}
+
+/** What an expense is called when nobody said what it was for: the name of its kind. */
+const KIND_NAMES: Record<Category, string> = {
+  food: 'Food',
+  travel: 'Travel',
+  stay: 'Stay',
+  fun: 'Fun',
+  bills: 'Bills',
+  shopping: 'Shopping',
+  other: 'Expense',
+};
+
+/** The name an expense is saved under: what you typed, or its kind when you typed nothing. */
+export function expenseName(description: string | undefined, category: Category): string {
+  return description?.trim() || KIND_NAMES[category];
 }

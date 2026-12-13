@@ -70,4 +70,6 @@ export const httpApi: Api = {
   addExpense: (input) => request('POST', '/api/expenses', input),
   deleteExpense: (id) => request('DELETE', `/api/expenses/${encodeURIComponent(id)}`),
   settleUp: (input) => request('POST', '/api/settlements', input),
+  removeFriend: (id) => request('DELETE', `/api/friends/${encodeURIComponent(id)}`),
+  leaveGroup: (id) => request('POST', `/api/groups/${encodeURIComponent(id)}/leave`),
 };

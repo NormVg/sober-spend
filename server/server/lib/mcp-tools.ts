@@ -272,7 +272,13 @@ export function ledgerServer(me: string): McpServer {
       description:
         'Adds an expense and splits it. By default it splits equally between you and `split_with`; give `exact_shares` to set some shares exactly (the rest is split equally, and everything must add up to the amount). In a group, everyone must be a member; outside a group, only friends.',
       inputSchema: z.object({
-        description: z.string().min(1).max(120).describe('What it was for, e.g. "Dinner".'),
+        description: z
+          .string()
+          .max(120)
+          .optional()
+          .describe(
+            'What it was for, e.g. "Dinner". Optional: left out, it is named after its kind.',
+          ),
         amount: z.number().positive().describe('The total, in major units (e.g. 2400 or 99.5).'),
         category: z.enum(CATEGORIES).describe('The kind of expense.'),
         split_with: z
@@ -306,7 +312,7 @@ export function ledgerServer(me: string): McpServer {
             )
           : undefined;
         const e = await addExpense(me, {
-          description: input.description.trim(),
+          description: input.description?.trim() ?? '',
           amountMinor: toMinor(input.amount),
           category: input.category,
           paidBy: input.paid_by ? personIn(ledger, input.paid_by) : me,

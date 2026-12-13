@@ -152,3 +152,15 @@ export function monthRange(date = new Date()) {
     to: new Date(date.getFullYear(), date.getMonth() + 1, 1),
   };
 }
+
+/**
+ * My balance with someone after recording a payment between us. Positive: they owe me.
+ * `i_paid` moves it up (I've given them money), `they_paid` moves it down.
+ */
+export function balanceAfterSettlement(
+  balanceMinor: number,
+  amountMinor: number,
+  direction: 'i_paid' | 'they_paid',
+): number {
+  return direction === 'i_paid' ? balanceMinor + amountMinor : balanceMinor - amountMinor;
+}

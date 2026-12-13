@@ -1,7 +1,7 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { FlatList, StyleSheet, View } from 'react-native';
+import { Alert, FlatList, StyleSheet, View } from 'react-native';
 
-import { useLedger } from '@/api';
+import { useLedger, useRemoveFriend } from '@/api';
 import { Avatar, personColor } from '@/components/avatar';
 import { Button, IconButton } from '@/components/button';
 import { Hero } from '@/components/hero';
@@ -9,6 +9,7 @@ import { LedgerRow } from '@/components/ledger-row';
 import { EmptyState, ErrorState, Loading, Screen } from '@/components/screen';
 import { SectionLabel } from '@/components/section-label';
 import { Refresh } from '@/components/refresh';
+import { showToast } from '@/components/toast';
 import { Text } from '@/components/text';
 import { TopBar } from '@/components/top-bar';
 import { Colors, Spacing } from '@/constants/theme';
@@ -21,6 +22,7 @@ import { ExpenseRow } from '@/features/ledger/expense-row';
 export default function PersonScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { data: ledger, error, isPending, refetch } = useLedger();
+  const remove = useRemoveFriend();
   const bar = (
     <TopBar
       back
@@ -78,6 +80,49 @@ export default function PersonScreen() {
         : 'All settled up';
   const breakdown = [...byGroup.entries()].filter(([, v]) => v !== 0);
   const expenses = sharedExpenses(ledger, user.id);
+  const first = user.name.split(' ')[0] ?? user.name;
+  const isDirectFriend = (ledger.directFriendIds ?? []).includes(user.id);
+  const sharedGroups = ledger.groups.filter((g) => g.memberIds.includes(user.id));
+
+  const confirmRemove = () => {
+    if (balanceMinor !== 0) {
+      Alert.alert(
+        `Settle up with ${first} first`,
+        'There’s still money between you. Record the payment, then you can remove them.',
+        [
+          { text: 'Not now', style: 'cancel' },
+          {
+            text: 'Settle up',
+            onPress: () => router.push({ pathname: '/settle', params: { friendId: user.id } }),
+          },
+        ],
+      );
+      return;
+    }
+    const stays =
+      sharedGroups.length > 0
+        ? ` You’ll still see each other in ${sharedGroups.map((g) => g.name).join(', ')}.`
+        : '';
+    Alert.alert(
+      `Remove ${first}?`,
+      `They won’t be in your friends, and you can’t split with them outside groups. Past expenses stay in your history.${stays}`,
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Remove',
+          style: 'destructive',
+          onPress: () =>
+            remove.mutate(user.id, {
+              onSuccess: () => {
+                if (sharedGroups.length === 0) router.back();
+                showToast(`Removed ${user.name}`);
+              },
+              onError: (e) => Alert.alert('Couldn’t remove them', e.message),
+            }),
+        },
+      ],
+    );
+  };
 
   return (
     <Screen>
@@ -150,6 +195,19 @@ export default function PersonScreen() {
         renderItem={({ item, index }) => (
           <ExpenseRow expense={item} ledger={ledger} showDate index={index} />
         )}
+        ListFooterComponent={
+          isDirectFriend ? (
+            <View style={styles.danger}>
+              <Button
+                label={`Remove ${first}`}
+                icon="removePerson"
+                variant="dangerGhost"
+                loading={remove.isPending}
+                onPress={confirmRemove}
+              />
+            </View>
+          ) : undefined
+        }
         ListEmptyComponent={
           <EmptyState
             art={[
@@ -183,4 +241,5 @@ const styles = StyleSheet.create({
   name: { flex: 1 },
   actions: { flexDirection: 'row', gap: Spacing.two, padding: Spacing.four },
   action: { flex: 1 },
+  danger: { paddingHorizontal: Spacing.four, paddingTop: Spacing.five },
 });

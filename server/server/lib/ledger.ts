@@ -5,7 +5,7 @@ import type { Category, Expense, Group, Ledger, Settlement, User } from '#domain
 import { db } from '../db/client';
 import { expense, expenseSplit, group, groupMember, settlement, user } from '../db/schema';
 import { apiError } from './errors';
-import { connectedTo } from './graph';
+import { connectedTo, friendIds } from './graph';
 
 const iso = (d: Date) => d.toISOString();
 
@@ -93,7 +93,7 @@ export async function loadLedger(me: string): Promise<Ledger> {
     .where(settlementInGroups ? or(settlementInGroups, settlementWithMe) : settlementWithMe)
     .orderBy(desc(settlement.createdAt));
 
-  const connected = await connectedTo(db, me);
+  const [connected, direct] = await Promise.all([connectedTo(db, me), friendIds(db, me)]);
 
   const visible = new Set<string>([me, ...connected]);
   for (const m of memberRows) visible.add(m.userId);
@@ -153,6 +153,7 @@ export async function loadLedger(me: string): Promise<Ledger> {
     me: meUser,
     users,
     friendIds: [...connected],
+    directFriendIds: [...direct],
     groups,
     expenses,
     settlements,

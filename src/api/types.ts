@@ -51,6 +51,10 @@ export interface Api {
   createGroup(input: { name: string; memberIds: UserId[] }): Promise<Group>;
   addExpense(input: NewExpense): Promise<Expense>;
   deleteExpense(id: string): Promise<void>;
+  /** Removes a direct friend; refused while money is open between you outside groups. */
+  removeFriend(id: UserId): Promise<void>;
+  /** Leaves a group; refused while your balance in it isn't zero. The last one out deletes it. */
+  leaveGroup(id: GroupId): Promise<{ name: string; deleted: boolean }>;
   settleUp(input: {
     withUserId: UserId;
     amountMinor: number;

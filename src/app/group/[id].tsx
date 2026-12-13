@@ -1,7 +1,7 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { FlatList, StyleSheet, View } from 'react-native';
+import { Alert, FlatList, StyleSheet, View } from 'react-native';
 
-import { useLedger } from '@/api';
+import { useLeaveGroup, useLedger } from '@/api';
 import { Avatar, personColor } from '@/components/avatar';
 import { Button, IconButton } from '@/components/button';
 import { Hero } from '@/components/hero';
@@ -9,10 +9,12 @@ import { LedgerRow } from '@/components/ledger-row';
 import { EmptyState, ErrorState, Loading, Screen } from '@/components/screen';
 import { SectionLabel } from '@/components/section-label';
 import { Refresh } from '@/components/refresh';
+import { showToast } from '@/components/toast';
 import { Text } from '@/components/text';
 import { TopBar } from '@/components/top-bar';
 import { Colors, Spacing } from '@/constants/theme';
 import { groupWords } from '@/features/ledger/balance-words';
+import { pairBalance } from '@/domain/balances';
 import { groupSummary } from '@/features/ledger/derive';
 import { CATEGORY_META } from '@/features/ledger/categories';
 import { ExpenseRow } from '@/features/ledger/expense-row';
@@ -23,6 +25,7 @@ export default function GroupScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const currency = useCurrency();
   const { data: ledger, error, isPending, refetch } = useLedger();
+  const leave = useLeaveGroup();
   const bar = (
     <TopBar
       back
@@ -77,6 +80,53 @@ export default function GroupScreen() {
   const { expenses, nets, myNet, spentMinor } = groupSummary(ledger, group);
   const words = groupWords(myNet);
   const members = [...group.memberIds].sort((a, b) => (nets.get(b) ?? 0) - (nets.get(a) ?? 0));
+  const lastOne = group.memberIds.length <= 1;
+  // Balances are person-wise: you can leave once you're square with everyone in the group.
+  const openWith = group.memberIds.filter(
+    (m) =>
+      m !== ledger.me.id &&
+      pairBalance(ledger.me.id, m, ledger.expenses, ledger.settlements).totalMinor !== 0,
+  );
+
+  const confirmLeave = () => {
+    if (openWith.length > 0) {
+      const first = openWith[0]!;
+      const names = openWith.map((m) => ledger.users[m]?.name ?? 'someone').join(', ');
+      Alert.alert(
+        'Settle up first',
+        `You can leave ${group.name} once you’re square with everyone in it. Still open: ${names}.`,
+        [
+          { text: 'Not now', style: 'cancel' },
+          {
+            text: 'Settle up',
+            onPress: () => router.push({ pathname: '/settle', params: { friendId: first } }),
+          },
+        ],
+      );
+      return;
+    }
+    Alert.alert(
+      lastOne ? `Delete ${group.name}?` : `Leave ${group.name}?`,
+      lastOne
+        ? 'You’re the only one in it, so leaving deletes the group and its expenses. This can’t be undone.'
+        : 'You won’t see its expenses any more, and nobody can add you to new ones. Your past expenses stay in it for the others.',
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: lastOne ? 'Delete' : 'Leave',
+          style: 'destructive',
+          onPress: () =>
+            leave.mutate(group.id, {
+              onSuccess: (r) => {
+                router.back();
+                showToast(r.deleted ? `Deleted ${r.name}` : `Left ${r.name}`);
+              },
+              onError: (e) => Alert.alert('Couldn’t leave the group', e.message),
+            }),
+        },
+      ],
+    );
+  };
 
   return (
     <Screen>
@@ -150,6 +200,17 @@ export default function GroupScreen() {
         renderItem={({ item, index }) => (
           <ExpenseRow expense={item} ledger={ledger} showDate index={index} />
         )}
+        ListFooterComponent={
+          <View style={styles.danger}>
+            <Button
+              label={lastOne ? 'Delete group' : 'Leave group'}
+              icon={lastOne ? 'trash' : 'leave'}
+              variant="dangerGhost"
+              loading={leave.isPending}
+              onPress={confirmLeave}
+            />
+          </View>
+        }
         ListEmptyComponent={
           <EmptyState
             art={[
@@ -181,4 +242,5 @@ const styles = StyleSheet.create({
   heading: { paddingHorizontal: Spacing.four, paddingBottom: Spacing.two, gap: Spacing.one },
   actions: { flexDirection: 'row', gap: Spacing.two, padding: Spacing.four },
   action: { flex: 1 },
+  danger: { paddingHorizontal: Spacing.four, paddingTop: Spacing.five },
 });

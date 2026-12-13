@@ -2,7 +2,7 @@ import { and, eq, inArray } from 'drizzle-orm';
 import { z } from 'zod';
 
 import { splitWithFixed } from '#domain/balances';
-import { CATEGORIES, type Expense, type Settlement } from '#domain/types';
+import { CATEGORIES, expenseName, type Expense, type Settlement } from '#domain/types';
 
 import { db } from '../db/client';
 import { expense, expenseSplit, groupMember, settlement } from '../db/schema';
@@ -22,11 +22,8 @@ const amount = minor
   .max(MAX_AMOUNT_MINOR, 'That amount is too large.');
 
 export const ExpenseInput = z.object({
-  description: z
-    .string()
-    .trim()
-    .min(1, 'Say what it was for.')
-    .max(120, 'Keep it under 120 characters.'),
+  /** Optional: an expense with no description is named after its kind. */
+  description: z.string().trim().max(120, 'Keep it under 120 characters.').default(''),
   amountMinor: amount,
   category: z.enum(CATEGORIES, 'Pick a kind.'),
   paidBy: z.string().min(1),
@@ -84,7 +81,7 @@ export async function addExpense(me: string, input: ExpenseInput): Promise<Expen
       .insert(expense)
       .values({
         id,
-        description: input.description,
+        description: expenseName(input.description, input.category),
         amountMinor: input.amountMinor,
         category: input.category,
         paidBy: input.paidBy,

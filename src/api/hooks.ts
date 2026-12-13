@@ -33,3 +33,5 @@ export const useSettleUp = () => useLedgerMutation('settleUp');
 export const useCreateGroup = () => useLedgerMutation('createGroup');
 export const useConnect = () => useLedgerMutation('connect');
 export const useUpdateProfile = () => useLedgerMutation('updateProfile');
+export const useRemoveFriend = () => useLedgerMutation('removeFriend');
+export const useLeaveGroup = () => useLedgerMutation('leaveGroup');

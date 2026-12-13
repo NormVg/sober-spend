@@ -5,6 +5,7 @@ import { Alert, ScrollView, StyleSheet, View } from 'react-native';
 import { useCreateGroup, useLedger } from '@/api';
 import { Button } from '@/components/button';
 import { Chip } from '@/components/chip';
+import { SearchField } from '@/components/search-field';
 import { Field } from '@/components/field';
 import { SheetHeader } from '@/components/sheet-header';
 import { StickyFooter } from '@/components/sticky-footer';
@@ -13,6 +14,7 @@ import { Text } from '@/components/text';
 import { Colors, Spacing } from '@/constants/theme';
 import type { UserId } from '@/domain/types';
 import { lastGroupSetting } from '@/features/settings/last-group';
+import { matchesQuery } from '@/lib/search';
 
 export default function NewGroupScreen() {
   const { from } = useLocalSearchParams<{ from?: string }>();
@@ -20,6 +22,7 @@ export default function NewGroupScreen() {
   const create = useCreateGroup();
   const [name, setName] = useState('');
   const [members, setMembers] = useState<UserId[]>([]);
+  const [query, setQuery] = useState('');
 
   const toggle = (id: UserId) =>
     setMembers((m) => (m.includes(id) ? m.filter((x) => x !== id) : [...m, id]));
@@ -56,16 +59,28 @@ export default function NewGroupScreen() {
         />
         <View style={styles.block}>
           <Text variant="label">Add people</Text>
+          {ledger && ledger.friendIds.length > 1 ? (
+            <SearchField
+              value={query}
+              onChangeText={setQuery}
+              placeholder="Search your people"
+              inset={false}
+            />
+          ) : null}
           {ledger && ledger.friendIds.length > 0 ? (
             <View style={styles.chips}>
-              {ledger.friendIds.map((id) => (
-                <Chip
-                  key={id}
-                  label={ledger.users[id]?.name ?? 'Someone'}
-                  selected={members.includes(id)}
-                  onPress={() => toggle(id)}
-                />
-              ))}
+              {ledger.friendIds
+                .filter(
+                  (id) => members.includes(id) || matchesQuery(ledger.users[id]?.name ?? '', query),
+                )
+                .map((id) => (
+                  <Chip
+                    key={id}
+                    label={ledger.users[id]?.name ?? 'Someone'}
+                    selected={members.includes(id)}
+                    onPress={() => toggle(id)}
+                  />
+                ))}
             </View>
           ) : null}
           <Text variant="meta">Anyone else can join later by scanning the group’s code.</Text>

@@ -19,11 +19,13 @@ import { showToast } from '@/components/toast';
 import { Text } from '@/components/text';
 import { Colors, Fonts, Radius, Spacing } from '@/constants/theme';
 import { splitWithFixed, type SplitResult } from '@/domain/balances';
-import { CATEGORIES, type Category, type Ledger, type UserId } from '@/domain/types';
+import { CATEGORIES, type Category, type Ledger, type UserId, expenseName } from '@/domain/types';
 import { CATEGORY_META } from '@/features/ledger/categories';
 import { useCurrency } from '@/features/settings/currency';
 import { lastGroupSetting, useLastGroupId } from '@/features/settings/last-group';
 import { formatDigits, formatMoney, parseMinor } from '@/lib/money';
+import { SearchField } from '@/components/search-field';
+import { matchesQuery } from '@/lib/search';
 
 type Scope = { kind: 'personal' } | { kind: 'friends' } | { kind: 'group'; id: string };
 
@@ -114,8 +116,7 @@ function ExpenseForm({ ledger }: { ledger: Ledger }) {
     }
   const split = amountMinor ? splitWithFixed(amountMinor, participants, fixed) : null;
 
-  const canSave =
-    !!amountMinor && description.trim().length > 0 && participants.length > 0 && !!split?.ok;
+  const canSave = !!amountMinor && participants.length > 0 && !!split?.ok;
 
   const save = () => {
     if (!amountMinor) return;
@@ -133,7 +134,7 @@ function ExpenseForm({ ledger }: { ledger: Ledger }) {
         onSuccess: () => {
           if (scope.kind === 'group') lastGroupSetting.set(scope.id);
           router.back();
-          showToast(`Added ${description.trim()} · ${money(amountMinor)}`);
+          showToast(`Added ${expenseName(description, category)} · ${money(amountMinor)}`);
         },
         onError: (e) => Alert.alert('Couldn’t add expense', e.message),
       },
@@ -153,7 +154,7 @@ function ExpenseForm({ ledger }: { ledger: Ledger }) {
             label="What for"
             value={description}
             onChangeText={setDescription}
-            placeholder="Dinner, cab, rent…"
+            placeholder={`Optional · ${expenseName('', category)} if left empty`}
             maxLength={60}
             returnKeyType="done"
           />
@@ -196,6 +197,7 @@ function ExpenseForm({ ledger }: { ledger: Ledger }) {
           {scope.kind !== 'personal' && (
             <>
               <SplitPeople
+                me={me}
                 candidates={candidates}
                 participants={participants}
                 onToggle={toggle}
@@ -274,6 +276,7 @@ function SplitPeople({
   split,
   fixed,
   hasAmount,
+  me,
 }: {
   candidates: UserId[];
   participants: UserId[];
@@ -286,7 +289,9 @@ function SplitPeople({
   split: SplitResult | null;
   fixed: Partial<Record<UserId, number>>;
   hasAmount: boolean;
+  me: UserId;
 }) {
+  const [query, setQuery] = useState('');
   const currency = useCurrency();
   const money = (minor: number) => formatMoney(minor, currency.code);
   const canExact = participants.length >= 2;
@@ -342,66 +347,74 @@ function SplitPeople({
         )}
       </View>
       <View style={styles.exact}>
-        {candidates.map((id, i) => {
-          const included = participants.includes(id);
-          const auto = fixed[id] === undefined;
-          const value = included ? share(id) : undefined;
-          return (
-            <View key={id} style={[styles.exactRow, i > 0 && styles.pickDivider]}>
-              <PressableScale
-                onPress={() => onToggle(id)}
-                accessibilityRole="checkbox"
-                accessibilityState={{ checked: included }}
-                accessibilityLabel={nameOf(id)}
-                style={styles.person}>
-                <View style={[styles.tick, included && styles.tickOn]}>
-                  {included && <Icon name="check" size={14} color={Colors.onBlush} />}
-                </View>
-                <View style={styles.exactName}>
-                  <Text variant="bodyStrong" color={included ? 'text' : 'faint'} numberOfLines={1}>
-                    {nameOf(id)}
-                  </Text>
-                  {exactMode && included && auto && value !== undefined ? (
-                    <Text variant="meta" color="faint" style={styles.autoNote}>
-                      auto · from what’s left
+        {candidates.length > 3 ? (
+          <SearchField value={query} onChangeText={setQuery} placeholder="Search people" raised />
+        ) : null}
+        {candidates
+          .filter((id) => id === me || participants.includes(id) || matchesQuery(nameOf(id), query))
+          .map((id, i) => {
+            const included = participants.includes(id);
+            const auto = fixed[id] === undefined;
+            const value = included ? share(id) : undefined;
+            return (
+              <View key={id} style={[styles.exactRow, i > 0 && styles.pickDivider]}>
+                <PressableScale
+                  onPress={() => onToggle(id)}
+                  accessibilityRole="checkbox"
+                  accessibilityState={{ checked: included }}
+                  accessibilityLabel={nameOf(id)}
+                  style={styles.person}>
+                  <View style={[styles.tick, included && styles.tickOn]}>
+                    {included && <Icon name="check" size={14} color={Colors.onBlush} />}
+                  </View>
+                  <View style={styles.exactName}>
+                    <Text
+                      variant="bodyStrong"
+                      color={included ? 'text' : 'faint'}
+                      numberOfLines={1}>
+                      {nameOf(id)}
                     </Text>
-                  ) : null}
-                </View>
-              </PressableScale>
+                    {exactMode && included && auto && value !== undefined ? (
+                      <Text variant="meta" color="faint" style={styles.autoNote}>
+                        auto · from what’s left
+                      </Text>
+                    ) : null}
+                  </View>
+                </PressableScale>
 
-              {!included ? (
-                <Text style={styles.outText}>not in this</Text>
-              ) : exactMode ? (
-                <View style={[styles.exactField, !auto && styles.exactFieldSet]}>
-                  <Text style={styles.exactSymbol}>{currency.symbol}</Text>
-                  <TextInput
-                    // Auto shares are real, filled values; typing over one fixes it, clearing
-                    // it hands it back to the auto calculation.
-                    value={
-                      auto
-                        ? value !== undefined
-                          ? formatDigits(value, currency.code)
-                          : ''
-                        : (values[id] ?? '')
-                    }
-                    onChangeText={(t) => onChange(id, t.replace(/[^0-9.]/g, ''))}
-                    selectTextOnFocus
-                    placeholder="—"
-                    placeholderTextColor={Colors.faint}
-                    keyboardType="decimal-pad"
-                    keyboardAppearance="dark"
-                    selectionColor={Colors.rule}
-                    maxLength={9}
-                    accessibilityLabel={`${nameOf(id)}’s share${auto ? ', worked out automatically' : ''}`}
-                    style={[styles.exactInput, auto && styles.exactInputAuto]}
-                  />
-                </View>
-              ) : (
-                <Text style={styles.equalShare}>{value !== undefined ? money(value) : '—'}</Text>
-              )}
-            </View>
-          );
-        })}
+                {!included ? (
+                  <Text style={styles.outText}>not in this</Text>
+                ) : exactMode ? (
+                  <View style={[styles.exactField, !auto && styles.exactFieldSet]}>
+                    <Text style={styles.exactSymbol}>{currency.symbol}</Text>
+                    <TextInput
+                      // Auto shares are real, filled values; typing over one fixes it, clearing
+                      // it hands it back to the auto calculation.
+                      value={
+                        auto
+                          ? value !== undefined
+                            ? formatDigits(value, currency.code)
+                            : ''
+                          : (values[id] ?? '')
+                      }
+                      onChangeText={(t) => onChange(id, t.replace(/[^0-9.]/g, ''))}
+                      selectTextOnFocus
+                      placeholder="—"
+                      placeholderTextColor={Colors.faint}
+                      keyboardType="decimal-pad"
+                      keyboardAppearance="dark"
+                      selectionColor={Colors.rule}
+                      maxLength={9}
+                      accessibilityLabel={`${nameOf(id)}’s share${auto ? ', worked out automatically' : ''}`}
+                      style={[styles.exactInput, auto && styles.exactInputAuto]}
+                    />
+                  </View>
+                ) : (
+                  <Text style={styles.equalShare}>{value !== undefined ? money(value) : '—'}</Text>
+                )}
+              </View>
+            );
+          })}
         {status && (
           <Text variant="meta" color={status.color} style={styles.exactStatus}>
             {status.text}
@@ -472,9 +485,27 @@ function GroupPicker({
 }) {
   const nameOf = (id: UserId) =>
     id === ledger.me.id ? ledger.me.name : (ledger.users[id]?.name ?? '?');
+  const [query, setQuery] = useState('');
+  const shown = ledger.groups.filter(
+    (g) =>
+      g.id === selectedId || matchesQuery([g.name, ...g.memberIds.map(nameOf)].join(' '), query),
+  );
   return (
     <Animated.View entering={riseIn(0)} exiting={FadeOut.duration(140)} style={styles.picker}>
-      {ledger.groups.map((g, i) => {
+      {ledger.groups.length > 1 ? (
+        <SearchField
+          value={query}
+          onChangeText={setQuery}
+          placeholder="Search groups or people in them"
+          raised
+        />
+      ) : null}
+      {shown.length === 0 ? (
+        <Text variant="meta" style={styles.noMatch}>
+          No group matches “{query.trim()}”.
+        </Text>
+      ) : null}
+      {shown.map((g, i) => {
         const selected = g.id === selectedId;
         return (
           <PressableScale
@@ -573,6 +604,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  noMatch: { padding: Spacing.three },
   exact: { backgroundColor: Colors.surface, borderRadius: Radius.md, borderCurve: 'continuous' },
   exactRow: {
     flexDirection: 'row',

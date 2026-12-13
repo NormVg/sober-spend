@@ -1,4 +1,5 @@
 import {
+  balanceAfterSettlement,
   balancesWithEveryone,
   groupNets,
   pairBalance,
@@ -170,5 +171,20 @@ describe('splitWithFixed', () => {
   it('ignores fixed amounts for people not in the split', () => {
     const result = splitWithFixed(900, ['me', 'aman'], { zoya: 500 });
     expect(result.ok && result.splits.map((s) => s.shareMinor)).toEqual([450, 450]);
+  });
+});
+
+describe('balanceAfterSettlement', () => {
+  it('settles them paying back what they owe', () => {
+    expect(balanceAfterSettlement(20000, 20000, 'they_paid')).toBe(0);
+  });
+  it('leaves the rest when they pay part', () => {
+    expect(balanceAfterSettlement(20000, 5000, 'they_paid')).toBe(15000);
+  });
+  it('settles me paying back what I owe', () => {
+    expect(balanceAfterSettlement(-297872, 297872, 'i_paid')).toBe(0);
+  });
+  it('flips to them owing me when I pay more than I owed', () => {
+    expect(balanceAfterSettlement(-1000, 3000, 'i_paid')).toBe(2000);
   });
 });
