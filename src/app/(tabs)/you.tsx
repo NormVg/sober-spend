@@ -71,7 +71,7 @@ export default function YouScreen() {
 
         <SectionLabel>Your code</SectionLabel>
         <Text variant="meta" style={styles.note}>
-          Friends scan this to add you. Tap the code under it to copy it.
+          Friends scan this to add you.
         </Text>
         <View style={styles.pass}>
           <Pass
