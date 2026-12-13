@@ -60,6 +60,9 @@ export const api = {
   }) => call<Settlement>('POST', '/api/settlements', input),
   updateProfile: (input: { name: string }) => call<User>('PATCH', '/api/me', input),
   deleteAccount: () => call<void>('DELETE', '/api/me'),
+  removeFriend: (id: UserId) => call<void>('DELETE', `/api/friends/${encodeURIComponent(id)}`),
+  leaveGroup: (id: string) =>
+    call<{ name: string; deleted: boolean }>('POST', `/api/groups/${encodeURIComponent(id)}/leave`),
 };
 
 /**

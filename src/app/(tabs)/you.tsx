@@ -1,6 +1,6 @@
 import * as Clipboard from 'expo-clipboard';
 import { router } from 'expo-router';
-import { Alert, ScrollView, StyleSheet, View } from 'react-native';
+import { Alert, Linking, ScrollView, StyleSheet, View } from 'react-native';
 
 import { useLedger } from '@/api';
 import { Button, IconButton } from '@/components/button';
@@ -12,7 +12,8 @@ import { SectionLabel } from '@/components/section-label';
 import { Text } from '@/components/text';
 import { FAB_CLEARANCE } from '@/components/tab-bar';
 import { TopBar } from '@/components/top-bar';
-import { Spacing } from '@/constants/theme';
+import { Colors, Fonts, Radius, Spacing } from '@/constants/theme';
+import { API_URL } from '@/lib/config';
 import { deleteAccount, signOut } from '@/features/session/actions';
 import {
   CURRENCIES,
@@ -83,6 +84,43 @@ export default function YouScreen() {
           Every amount in the app uses this, on this device.
         </Text>
 
+        <SectionLabel>In your AI app</SectionLabel>
+        <Text variant="meta" style={styles.note}>
+          Add Sober Spend to Claude or ChatGPT, sign in with Google, and ask who owes you or paste a
+          bill to split.
+        </Text>
+        <View style={styles.connector}>
+          <Text style={styles.address} numberOfLines={1} selectable>
+            {MCP_URL}
+          </Text>
+          <IconButton
+            icon="copy"
+            label="Copy connector address"
+            onPress={async () => {
+              await Clipboard.setStringAsync(MCP_URL);
+              showToast('Address copied');
+            }}
+          />
+        </View>
+        <View style={styles.aiButtons}>
+          <Button
+            label="Add to Claude"
+            variant="secondary"
+            style={styles.aiButton}
+            onPress={() => void Linking.openURL(`${API_URL}/claude`)}
+          />
+          <Button
+            label="Add to ChatGPT"
+            variant="secondary"
+            style={styles.aiButton}
+            onPress={async () => {
+              await Clipboard.setStringAsync(MCP_URL);
+              showToast('Address copied: paste it in ChatGPT');
+              void Linking.openURL(`${API_URL}/chatgpt`);
+            }}
+          />
+        </View>
+
         <View style={styles.footer}>
           <Button
             label="Sign out"
@@ -126,10 +164,34 @@ export default function YouScreen() {
   );
 }
 
+/** The AI connector's address: what Claude, ChatGPT and other MCP apps connect to. */
+const MCP_URL = `${API_URL}/mcp`;
+
 const styles = StyleSheet.create({
   content: { paddingBottom: FAB_CLEARANCE },
   pass: { paddingHorizontal: Spacing.four, paddingTop: Spacing.two },
   segments: { paddingHorizontal: Spacing.four, paddingTop: Spacing.two },
   note: { paddingHorizontal: Spacing.four, paddingTop: Spacing.two },
+  connector: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.two,
+    marginHorizontal: Spacing.four,
+    marginTop: Spacing.three,
+    paddingLeft: Spacing.three,
+    paddingRight: Spacing.one,
+    paddingVertical: Spacing.one,
+    backgroundColor: Colors.surface,
+    borderRadius: Radius.md,
+    borderCurve: 'continuous',
+  },
+  address: { flex: 1, fontFamily: Fonts.medium, fontSize: 15, color: Colors.text },
+  aiButtons: {
+    flexDirection: 'row',
+    gap: Spacing.two,
+    paddingHorizontal: Spacing.four,
+    paddingTop: Spacing.three,
+  },
+  aiButton: { flex: 1 },
   footer: { padding: Spacing.four, paddingTop: Spacing.five, gap: Spacing.two },
 });

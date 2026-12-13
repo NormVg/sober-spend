@@ -29,8 +29,13 @@
           @click="choose({ kind: 'friends' })">
           Friends
         </button>
+        <AppSearch
+          v-if="ledger.groups.length > 2"
+          v-model="groupQuery"
+          class="group-search"
+          placeholder="Search groups or people in them" />
         <button
-          v-for="g in ledger.groups"
+          v-for="g in shownGroups"
           :key="g.id"
           type="button"
           class="chip"
@@ -54,8 +59,9 @@
               { value: 'exact', label: 'Exact' },
             ]" />
         </div>
+        <AppSearch v-if="candidates.length > 3" v-model="peopleQuery" placeholder="Search people" />
         <ul class="people">
-          <li v-for="id in candidates" :key="id" class="person">
+          <li v-for="id in shownCandidates" :key="id" class="person">
             <button
               type="button"
               class="tick-row"
@@ -150,6 +156,18 @@ const description = ref('');
 const category = ref<Category>('food');
 const scope = ref<Scope>({ kind: 'personal' });
 const participants = ref<UserId[]>([]);
+const groupQuery = ref('');
+const peopleQuery = ref('');
+const shownGroups = computed(() =>
+  (ledger.value?.groups ?? []).filter(
+    (g) =>
+      (scope.value.kind === 'group' && scope.value.id === g.id) ||
+      matchesQuery(
+        [g.name, ...g.memberIds.map((m) => nameOf(ledger.value!, m))].join(' '),
+        groupQuery.value,
+      ),
+  ),
+);
 const paidBy = ref<UserId>('');
 const mode = ref<'equal' | 'exact'>('equal');
 const exact = ref<Record<UserId, string>>({});
@@ -188,6 +206,15 @@ watch(
     else choose({ kind: 'personal' });
   },
   { immediate: true },
+);
+// You and anyone already ticked stay in view while you search.
+const shownCandidates = computed(() =>
+  candidates.value.filter(
+    (id) =>
+      id === ledger.value?.me.id ||
+      participants.value.includes(id) ||
+      matchesQuery(nameOf(ledger.value!, id), peopleQuery.value),
+  ),
 );
 
 const candidates = computed(() => (ledger.value ? candidatesFor(scope.value, ledger.value) : []));
@@ -276,6 +303,9 @@ async function save() {
 </script>
 
 <style scoped>
+.group-search {
+  flex-basis: 100%;
+}
 .between {
   display: flex;
   align-items: center;

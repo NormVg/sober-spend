@@ -36,9 +36,17 @@
         :open-id="route.params.id as string | undefined"
         back="/app/people">
         <template #list>
-          <p class="small-caps list-label">Everyone · {{ people.length }}</p>
+          <p class="small-caps list-label">Everyone · {{ shown.length }}</p>
+          <AppSearch
+            v-if="people.length > 1"
+            v-model="query"
+            class="list-search"
+            placeholder="Search people" />
+          <p v-if="!shown.length" class="meta none">
+            No one called “{{ query.trim() }}”. Add them with their code.
+          </p>
           <NuxtLink
-            v-for="(p, i) in people"
+            v-for="(p, i) in shown"
             :key="p.user.id"
             :to="`/app/people/${p.user.id}`"
             class="line rise"
@@ -148,6 +156,26 @@
                 icon: 'plus',
                 run: () => sheet.open('add', { friend: open!.user.id }),
               }" />
+
+            <AppEndConnection
+              v-if="isDirect"
+              :key="`end-${open.user.id}`"
+              :label="`Remove ${first}`"
+              icon="person"
+              :title="`Remove ${first}?`"
+              :body="removeBody"
+              confirm-label="Remove"
+              :blocked="
+                open.balanceMinor
+                  ? {
+                      title: `Settle up with ${first} first`,
+                      body: 'There’s still money between you. Record the payment, then you can remove them.',
+                      action: 'Settle up',
+                      run: () => sheet.open('settle', { friend: open!.user.id }),
+                    }
+                  : null
+              "
+              :run="removeFriend" />
           </article>
         </template>
       </AppSplit>
@@ -193,6 +221,31 @@ const sources = computed(() =>
 const together = computed(() =>
   open.value && ledger.value ? sharedExpenses(ledger.value, open.value.user.id) : [],
 );
+const query = ref('');
+const shown = computed(() => people.value.filter((p) => matchesQuery(p.user.name, query.value)));
+const toast = useToast();
+const isDirect = computed(
+  () => !!open.value && (ledger.value?.directFriendIds ?? []).includes(open.value.user.id),
+);
+const sharedGroups = computed(() =>
+  open.value && ledger.value
+    ? ledger.value.groups.filter((g) => g.memberIds.includes(open.value!.user.id))
+    : [],
+);
+const removeBody = computed(
+  () =>
+    'They won’t be in your friends, and you can’t split with them outside groups. Past expenses stay in your history.' +
+    (sharedGroups.value.length
+      ? ` You’ll still see each other in ${sharedGroups.value.map((g) => g.name).join(', ')}.`
+      : ''),
+);
+async function removeFriend() {
+  const person = open.value;
+  if (!person) return;
+  await store.mutate(() => api.removeFriend(person.user.id), { wait: true });
+  toast.show(`Removed ${person.user.name}`);
+  if (!sharedGroups.value.length) await navigateTo('/app/people', { replace: true });
+}
 const groupsOf = (p: PersonBalance) => {
   const n = [...p.byGroup.keys()].filter((k) => k !== null).length;
   return n ? `${n} shared ${n === 1 ? 'group' : 'groups'}` : 'Direct';
@@ -201,6 +254,12 @@ useHead({ title: () => found.value?.user.name ?? 'People' });
 </script>
 
 <style scoped>
+.list-search {
+  margin: 0 0 8px;
+}
+.none {
+  padding: 12px 4px;
+}
 .sub {
   display: flex;
   gap: 28px;

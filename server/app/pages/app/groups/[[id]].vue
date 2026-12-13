@@ -27,9 +27,15 @@
         :open-id="route.params.id as string | undefined"
         back="/app/groups">
         <template #list>
-          <p class="small-caps list-label">Your groups · {{ ledger.groups.length }}</p>
+          <p class="small-caps list-label">Your groups · {{ shown.length }}</p>
+          <AppSearch
+            v-if="ledger.groups.length > 1"
+            v-model="query"
+            class="list-search"
+            placeholder="Search groups or people in them" />
+          <p v-if="!shown.length" class="meta none">No group matches “{{ query.trim() }}”.</p>
           <NuxtLink
-            v-for="(g, i) in ledger.groups"
+            v-for="(g, i) in shown"
             :key="g.id"
             :to="`/app/groups/${g.id}`"
             class="line rise"
@@ -152,6 +158,29 @@
                 icon: 'invite',
                 run: () => sheet.open('code', { group: open!.id }),
               }" />
+
+            <AppEndConnection
+              :key="`end-${open.id}`"
+              :label="lastOne ? 'Delete group' : 'Leave group'"
+              :icon="lastOne ? 'trash' : 'signOut'"
+              :title="lastOne ? `Delete ${open.name}?` : `Leave ${open.name}?`"
+              :body="
+                lastOne
+                  ? 'You’re the only one in it, so leaving deletes the group and its expenses. This can’t be undone.'
+                  : 'You won’t see its expenses any more, and nobody can add you to new ones. Your past expenses stay in it for the others.'
+              "
+              :confirm-label="lastOne ? 'Delete' : 'Leave'"
+              :blocked="
+                openWith.length
+                  ? {
+                      title: 'Settle up first',
+                      body: `You can leave ${open.name} once you’re square with everyone in it. Still open: ${openWith.map((m) => nameOf(ledger!, m)).join(', ')}.`,
+                      action: 'Settle up',
+                      run: () => sheet.open('settle', { friend: openWith[0]! }),
+                    }
+                  : null
+              "
+              :run="leave" />
           </article>
         </template>
       </AppSplit>
@@ -182,10 +211,45 @@ const net = (id: string) => summary.value?.nets.get(id) ?? 0;
 const members = computed(() =>
   open.value ? [...open.value.memberIds].sort((a, b) => net(b) - net(a)) : [],
 );
+const query = ref('');
+const shown = computed(() =>
+  (ledger.value?.groups ?? []).filter((g) =>
+    matchesQuery(
+      [g.name, ...g.memberIds.map((m) => nameOf(ledger.value!, m))].join(' '),
+      query.value,
+    ),
+  ),
+);
+const lastOne = computed(() => (open.value?.memberIds.length ?? 0) <= 1);
+// Balances are person-wise: you can leave once you're square with everyone in the group.
+const openWith = computed(() =>
+  open.value && ledger.value
+    ? open.value.memberIds.filter(
+        (m) =>
+          m !== ledger.value!.me.id &&
+          pairBalance(ledger.value!.me.id, m, ledger.value!.expenses, ledger.value!.settlements)
+            .totalMinor !== 0,
+      )
+    : [],
+);
+const toast = useToast();
+async function leave() {
+  const g = open.value;
+  if (!g) return;
+  const r = await store.mutate(() => api.leaveGroup(g.id), { wait: true });
+  toast.show(r.deleted ? `Deleted ${r.name}` : `Left ${r.name}`);
+  await navigateTo('/app/groups', { replace: true });
+}
 useHead({ title: () => found.value?.name ?? 'Groups' });
 </script>
 
 <style scoped>
+.list-search {
+  margin: 0 0 8px;
+}
+.none {
+  padding: 12px 4px;
+}
 .list-label {
   margin: 0 0 8px;
   padding: 0 14px;

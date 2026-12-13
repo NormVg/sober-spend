@@ -15,8 +15,12 @@
       <p v-if="!ledger.friendIds.length" class="meta">
         No friends yet. Make the group now and share its code: anyone who scans it joins.
       </p>
-      <ul v-else class="people">
-        <li v-for="id in ledger.friendIds" :key="id">
+      <AppSearch
+        v-if="ledger.friendIds.length > 1"
+        v-model="query"
+        placeholder="Search your people" />
+      <ul v-if="ledger.friendIds.length" class="people">
+        <li v-for="id in shownPeople" :key="id">
           <button
             type="button"
             class="tick-row"
@@ -48,6 +52,13 @@ const ledger = computed(() => store.data.value);
 const toast = useToast();
 const name = ref('');
 const picked = ref<UserId[]>([]);
+const query = ref('');
+// People you've already ticked stay in view while you search for the next one.
+const shownPeople = computed(() =>
+  (ledger.value?.friendIds ?? []).filter(
+    (id) => picked.value.includes(id) || matchesQuery(nameOf(ledger.value!, id), query.value),
+  ),
+);
 const toggle = (id: UserId) =>
   (picked.value = picked.value.includes(id)
     ? picked.value.filter((p) => p !== id)
