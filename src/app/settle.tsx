@@ -1,15 +1,17 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Alert, ScrollView, StyleSheet, View } from 'react-native';
+import Animated, { FadeIn } from 'react-native-reanimated';
 
 import { useLedger, useSettleUp } from '@/api';
 import { AmountInput } from '@/components/amount-input';
 import { Avatar } from '@/components/avatar';
-import { Button, tapFeedback } from '@/components/button';
+import { Button } from '@/components/button';
 import { Chip } from '@/components/chip';
 import { Icon } from '@/components/icon';
-import { PressableScale } from '@/components/motion';
+import { nativeOnly } from '@/components/motion';
 import { ErrorState, Loading } from '@/components/screen';
+import { Segmented } from '@/components/segmented';
 import { SheetHeader } from '@/components/sheet-header';
 import { StickyFooter } from '@/components/sticky-footer';
 import { showToast } from '@/components/toast';
@@ -45,8 +47,8 @@ export default function SettleScreen() {
 }
 
 /**
- * Records money that changed hands outside the app. The screen reads as the exchange itself:
- * who paid whom, how much, and where the two of you stand once it's recorded.
+ * Records money that changed hands outside the app (cash, UPI, a bank transfer), as three plain
+ * questions: where you stand, who paid, and how much. The result is one line under the amount.
  */
 function SettleForm({ ledger, friend }: { ledger: Ledger; friend: User }) {
   const settle = useSettleUp();
@@ -60,26 +62,14 @@ function SettleForm({ ledger, friend }: { ledger: Ledger; friend: User }) {
     ledger.settlements,
   ).totalMinor;
 
-  const [direction, setDirection] = useState<Direction>(balance > 0 ? 'they_paid' : 'i_paid');
-  const [amount, setAmount] = useState(balance === 0 ? '' : String(Math.abs(balance) / 100));
-  const amountMinor = parseMinor(amount) ?? 0;
-
-  const payer = direction === 'i_paid' ? ledger.me : friend;
-  const payee = direction === 'i_paid' ? friend : ledger.me;
-  const after = balanceAfterSettlement(balance, amountMinor, direction);
-  // The amount that clears the balance, in the direction that clears it.
-  const owedNow = Math.abs(balance);
+  // Start with the payment that settles you up: whoever owes pays the whole amount.
   const clearing: Direction = balance > 0 ? 'they_paid' : 'i_paid';
-  const showClear = balance !== 0 && (amountMinor !== owedNow || direction !== clearing);
-
-  const swap = () => {
-    tapFeedback();
-    setDirection((d) => (d === 'i_paid' ? 'they_paid' : 'i_paid'));
-  };
-  const clear = () => {
-    setDirection(clearing);
-    setAmount(String(owedNow / 100));
-  };
+  const owedNow = Math.abs(balance);
+  const [direction, setDirection] = useState<Direction>(clearing);
+  const [amount, setAmount] = useState(balance === 0 ? '' : String(owedNow / 100));
+  const amountMinor = parseMinor(amount) ?? 0;
+  const after = balanceAfterSettlement(balance, amountMinor, direction);
+  const isFull = direction === clearing && amountMinor === owedNow;
 
   const save = () => {
     if (!amountMinor) return;
@@ -89,9 +79,9 @@ function SettleForm({ ledger, friend }: { ledger: Ledger; friend: User }) {
         onSuccess: () => {
           router.back();
           showToast(
-            direction === 'they_paid'
-              ? `Recorded ${money(amountMinor)} from ${name}`
-              : `Recorded ${money(amountMinor)} to ${name}`,
+            direction === 'i_paid'
+              ? `Recorded: you paid ${name} ${money(amountMinor)}`
+              : `Recorded: ${name} paid you ${money(amountMinor)}`,
           );
         },
         onError: (e) => Alert.alert('Couldn’t record payment', e.message),
@@ -101,61 +91,67 @@ function SettleForm({ ledger, friend }: { ledger: Ledger; friend: User }) {
 
   return (
     <>
-      <ScrollView keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets>
-        <View style={styles.exchange}>
-          <Party user={payer} me={ledger.me.id} role="paid" />
-          <PressableScale
-            scaleTo={0.94}
-            onPress={swap}
-            style={styles.swap}
-            accessibilityRole="button"
-            accessibilityLabel="Swap who paid">
-            <Icon name="settle" size={22} color={Colors.blush} />
-          </PressableScale>
-          <Party user={payee} me={ledger.me.id} role="got" />
-        </View>
+      <ScrollView
+        keyboardShouldPersistTaps="handled"
+        automaticallyAdjustKeyboardInsets
+        contentContainerStyle={styles.content}>
+        <Flow
+          payer={direction === 'i_paid' ? ledger.me : friend}
+          payee={direction === 'i_paid' ? friend : ledger.me}
+          me={ledger.me.id}
+        />
 
-        <AmountInput value={amount} onChangeText={setAmount} />
-
-        <View style={styles.body}>
-          <View style={styles.now}>
-            <Text variant="label">Right now</Text>
-            <Text style={styles.nowLine}>
-              {balance === 0 ? (
-                <Text color="settled">You’re settled up with {name}</Text>
-              ) : balance > 0 ? (
-                <>
-                  {name} owes you <Text color="owed">{money(balance)}</Text>
-                </>
-              ) : (
-                <>
-                  You owe {name} <Text color="owe">{money(-balance)}</Text>
-                </>
-              )}
-            </Text>
-            {showClear ? (
-              <View style={styles.clearRow}>
-                <Chip
-                  label={`Settle all ${money(owedNow)}`}
-                  icon="check"
-                  selected={false}
-                  onPress={clear}
-                />
-              </View>
-            ) : null}
+        {/* Who pays follows from who owes; only an even balance leaves it open. */}
+        {balance === 0 ? (
+          <View style={styles.block}>
+            <Text variant="label">Who paid?</Text>
+            <Segmented
+              label="Who paid"
+              value={direction}
+              onChange={setDirection}
+              options={[
+                { value: 'i_paid', label: `You paid ${name}` },
+                { value: 'they_paid', label: `${name} paid you` },
+              ]}
+            />
           </View>
+        ) : null}
 
-          {amountMinor > 0 ? <Outcome after={after} name={name} money={money} /> : null}
-
-          <Text variant="meta">
-            For money that changed hands outside the app: cash, UPI or a bank transfer. It counts
-            against everything between you and {name}, in every group.
+        <View style={styles.block}>
+          <Text variant="label">
+            {balance === 0
+              ? 'How much?'
+              : `How much ${direction === 'i_paid' ? 'did you pay' : `did ${name} pay`}?`}
           </Text>
+          <AmountInput value={amount} onChangeText={setAmount} />
+          {balance !== 0 && !isFull ? (
+            <View style={styles.fullRow}>
+              <Chip
+                label={`Whole amount · ${money(owedNow)}`}
+                selected={false}
+                onPress={() => {
+                  setDirection(clearing);
+                  setAmount(String(owedNow / 100));
+                }}
+              />
+            </View>
+          ) : null}
         </View>
+
+        <Change before={balance} after={amountMinor ? after : balance} name={name} money={money} />
       </ScrollView>
       <StickyFooter>
+        <Text variant="meta" style={styles.footNote}>
+          Only records it: pay by cash, UPI or bank as usual.
+        </Text>
         <Button
-          label={amountMinor ? `Record ${money(amountMinor)}` : 'Enter an amount'}
+          label={
+            !amountMinor
+              ? 'Enter an amount'
+              : direction === 'i_paid'
+                ? `You paid ${money(amountMinor)}`
+                : `${name} paid ${money(amountMinor)}`
+          }
           icon="check"
           onPress={save}
           disabled={!amountMinor}
@@ -166,79 +162,111 @@ function SettleForm({ ledger, friend }: { ledger: Ledger; friend: User }) {
   );
 }
 
-function Party({ user, me, role }: { user: User; me: string; role: 'paid' | 'got' }) {
-  const isMe = user.id === me;
+/** The payment itself: who hands money to whom, and how much, with an arrow between them. */
+function Flow({ payer, payee, me }: { payer: User; payee: User; me: string }) {
+  const label = (u: User) => (u.id === me ? 'You' : firstName(u, me));
   return (
-    <View style={styles.party}>
-      <Avatar name={user.name} image={user.image} size={56} />
-      <Text style={styles.partyName} numberOfLines={1}>
-        {isMe ? 'You' : firstName(user, me)}
-      </Text>
-      <Text variant="label">{role === 'paid' ? 'paid' : 'received'}</Text>
-    </View>
+    <Animated.View
+      key={payer.id}
+      entering={nativeOnly(FadeIn.duration(220))}
+      style={styles.flow}
+      accessible
+      accessibilityLabel={`${label(payer)} pays ${label(payee)}`}>
+      <View style={styles.party}>
+        <Avatar name={payer.name} image={payer.image} size={56} />
+        <Text style={styles.partyName} numberOfLines={1}>
+          {label(payer)}
+        </Text>
+      </View>
+      <View style={styles.wire}>
+        <View style={styles.arrow}>
+          <View style={styles.line} />
+          <Icon name="forward" size={18} color={Colors.blush} />
+        </View>
+        <Text variant="meta">pays</Text>
+      </View>
+      <View style={styles.party}>
+        <Avatar name={payee.name} image={payee.image} size={56} />
+        <Text style={styles.partyName} numberOfLines={1}>
+          {label(payee)}
+        </Text>
+      </View>
+    </Animated.View>
   );
 }
 
-/** One plain sentence on where the two of you stand once this is recorded. */
-function Outcome({
+/** Where the two of you stand now, and once this is recorded. */
+function Change({
+  before,
   after,
   name,
   money,
 }: {
+  before: number;
   after: number;
   name: string;
   money: (minor: number) => string;
 }) {
-  const [text, color]: [string, ColorName] =
-    after === 0
-      ? [`After this, you and ${name} are settled up.`, 'text']
-      : after > 0
-        ? [`After this, ${name} still owes you ${money(after)}.`, 'owed']
-        : [`After this, you’ll owe ${name} ${money(-after)}.`, 'owe'];
+  const describe = (b: number): [string, ColorName] =>
+    b === 0
+      ? ['Settled up', 'settled']
+      : b > 0
+        ? [`${name} owes you ${money(b)}`, 'owed']
+        : [`You owe ${name} ${money(-b)}`, 'owe'];
+  const [nowText, nowColor] = describe(before);
+  const [afterText, afterColor] =
+    after === 0 ? ['Settled up ✓', 'owed' as ColorName] : describe(after);
   return (
-    <View style={styles.outcome}>
-      <View style={[styles.outcomeRule, { backgroundColor: Colors[color] }]} />
-      <Text style={styles.outcomeText} color={color === 'text' ? 'text' : color}>
-        {text}
-      </Text>
+    <View style={styles.change}>
+      <View style={styles.changeSide}>
+        <Text variant="label">Now</Text>
+        <Text style={styles.changeText} color={nowColor}>
+          {nowText}
+        </Text>
+      </View>
+      <View style={styles.changeArrow}>
+        <Icon name="forward" size={18} color={Colors.faint} />
+      </View>
+      <View style={styles.changeSide}>
+        <Text variant="label">After</Text>
+        <Text style={styles.changeText} color={afterColor}>
+          {afterText}
+        </Text>
+      </View>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   sheet: { flex: 1, backgroundColor: Colors.ink },
-  exchange: {
+  content: { padding: Spacing.four, gap: Spacing.five },
+  flow: {
     flexDirection: 'row',
-    alignItems: 'flex-start',
-    justifyContent: 'center',
-    gap: Spacing.three,
-    paddingHorizontal: Spacing.four,
-    paddingTop: Spacing.three,
-    paddingBottom: Spacing.two,
-  },
-  party: { flex: 1, alignItems: 'center', gap: Spacing.one, maxWidth: 130 },
-  partyName: { fontFamily: Fonts.bold, fontSize: 18, lineHeight: 24, marginTop: Spacing.one },
-  swap: {
-    marginTop: 6,
-    width: 44,
-    height: 44,
-    borderRadius: Radius.pill,
+    alignItems: 'center',
+    paddingVertical: Spacing.four,
+    paddingHorizontal: Spacing.three,
+    borderRadius: Radius.lg,
     borderCurve: 'continuous',
     backgroundColor: Colors.surface,
-    alignItems: 'center',
-    justifyContent: 'center',
   },
-  body: { padding: Spacing.four, gap: Spacing.four },
-  now: {
-    gap: Spacing.one,
-    paddingBottom: Spacing.three,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: Colors.hairline,
+  party: { width: 76, alignItems: 'center', gap: Spacing.one },
+  partyName: { fontFamily: Fonts.bold, fontSize: 16, lineHeight: 22, color: Colors.text },
+  wire: { flex: 1, alignItems: 'center', gap: Spacing.one, paddingBottom: 22 },
+  arrow: { flexDirection: 'row', alignItems: 'center', alignSelf: 'stretch' },
+  line: { flex: 1, height: 2, marginRight: -6, borderRadius: 1, backgroundColor: Colors.blush },
+  change: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: Spacing.three,
+    paddingTop: Spacing.three,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: Colors.hairline,
   },
-  nowLine: { fontFamily: Fonts.semibold, fontSize: 18, lineHeight: 26 },
-  clearRow: { flexDirection: 'row', marginTop: Spacing.two },
-  outcome: { flexDirection: 'row', gap: Spacing.three, alignItems: 'stretch' },
-  outcomeRule: { width: 3, borderRadius: 2 },
-  outcomeText: { flex: 1, fontFamily: Fonts.bold, fontSize: 20, lineHeight: 27 },
+  changeSide: { flex: 1, gap: Spacing.one },
+  changeArrow: { paddingTop: 24 },
+  changeText: { fontFamily: Fonts.semibold, fontSize: 16, lineHeight: 22 },
+  block: { gap: Spacing.two },
+  fullRow: { flexDirection: 'row', justifyContent: 'flex-end' },
+  footNote: { textAlign: 'center', marginBottom: Spacing.two },
   missing: { padding: Spacing.four },
 });

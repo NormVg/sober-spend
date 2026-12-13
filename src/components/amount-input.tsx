@@ -14,6 +14,8 @@ export function AmountInput({
   autoFocus?: boolean;
 }) {
   const currency = useCurrency();
+  // Shrink as the number grows so "2978.72" fits on one line instead of being cut off.
+  const size = value.length <= 4 ? 88 : value.length <= 6 ? 72 : value.length <= 8 ? 58 : 48;
   return (
     <View style={styles.row}>
       <RNText style={styles.symbol}>{currency.symbol}</RNText>
@@ -28,7 +30,7 @@ export function AmountInput({
         autoFocus={autoFocus}
         maxLength={10}
         accessibilityLabel={`Amount in ${currency.label}`}
-        style={styles.input}
+        style={[styles.input, { fontSize: size, lineHeight: size * 1.14 }]}
       />
     </View>
   );
