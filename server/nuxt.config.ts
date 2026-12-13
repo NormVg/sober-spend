@@ -74,8 +74,9 @@ export default defineNuxtConfig({
     alias: { '#domain': domain },
     prerender: { ignore: ['/app'] },
     // Functions run in Singapore, beside the database (Neon, ap-southeast-1): a query from
-    // Washington crossed the Pacific twice. Nitro writes this into the Build Output, where a
-    // vercel.json "regions" is ignored.
-    vercel: { regions: ['sin1'] },
+    // Washington crossed the Pacific twice. Nitro copies `functions` into each function's
+    // .vc-config.json; its top-level `regions` is for edge functions only, and a vercel.json
+    // "regions" is ignored by the Build Output API.
+    vercel: { functions: { regions: ['sin1'] } },
   },
 });
