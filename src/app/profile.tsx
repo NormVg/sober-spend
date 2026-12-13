@@ -43,8 +43,8 @@ export default function ProfileScreen() {
           <Avatar name={trimmed || current} image={ledger?.me.image} size={96} />
           <Text variant="meta" style={styles.center}>
             {ledger?.me.image
-              ? 'Your photo comes from your Google account.'
-              : 'Your initials show until your Google account has a photo.'}
+              ? 'Your photo comes from Google. To change it, update it in your Google account, then sign out and back in.'
+              : 'Your initials show here. Add a photo to your Google account, then sign out and back in to use it.'}
           </Text>
         </View>
         <Field
@@ -60,7 +60,9 @@ export default function ProfileScreen() {
             if (trimmed && trimmed !== current) save();
           }}
         />
-        <Text variant="meta">Friends see this on splits, balances and your code.</Text>
+        <Text variant="meta">
+          Friends see this name on expenses, balances and your code. Your Google name isn’t changed.
+        </Text>
       </ScrollView>
       <StickyFooter>
         <Button

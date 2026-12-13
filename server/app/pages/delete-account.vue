@@ -7,7 +7,8 @@
     <h2>In the app</h2>
     <ol>
       <li>Open Sober Spend and go to the <strong>You</strong> tab.</li>
-      <li>Scroll down and tap <strong>Delete account</strong>.</li>
+      <li>Tap the gear (<strong>Settings</strong>) at the top.</li>
+      <li>Under Account, tap <strong>Delete account</strong>.</li>
       <li>Confirm. You’re signed out and the account is deleted immediately.</li>
     </ol>
 

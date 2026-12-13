@@ -41,8 +41,9 @@
     <h2>Who can see what</h2>
     <ul>
       <li>
-        <strong>Friends and group members</strong> see your name, your friend code, and the expenses
-        and settlements you share with them. They don’t see your email or your personal expenses.
+        <strong>Friends and group members</strong> see your name, your Google profile photo, your
+        friend code, and the expenses and settlements you share with them. They don’t see your email
+        or your personal expenses.
       </li>
       <li>
         <strong>People you haven’t connected with</strong> see nothing — not even that you use Sober
@@ -53,6 +54,16 @@
         Vercel (hosting, Singapore region), Neon (database, Singapore region) and Google (sign-in).
       </li>
     </ul>
+
+    <h2>AI apps you connect</h2>
+    <p>
+      You can connect Sober Spend to an AI app such as Claude or ChatGPT. Nothing is shared until
+      you sign in from that app and approve it. Once you do, that app can read your balances, groups
+      and expenses, and, if you allowed it, add expenses and record payments for you, under the same
+      rules as the Sober Spend app. What the AI app does with what it reads is covered by its own
+      privacy policy. You can disconnect it in the AI app at any time; deleting your account also
+      ends its access.
+    </p>
 
     <h2>Keeping it safe</h2>
     <p>
@@ -69,10 +80,11 @@
 
     <h2>Deleting your account</h2>
     <p>
-      In the app: <strong>You → Delete account</strong>. Your name, email, photo, friend code,
-      sign-in details, sessions, friendships, group memberships and personal expenses are deleted.
-      Expenses you shared with others stay on their tabs as “Deleted user”, so their balances remain
-      correct. <NuxtLink to="/delete-account">More on deleting your account</NuxtLink>.
+      In the app: <strong>You → Settings → Delete account</strong>. Your name, email, photo, friend
+      code, sign-in details, sessions, friendships, group memberships and personal expenses are
+      deleted. Expenses you shared with others stay on their tabs as “Deleted user”, so their
+      balances remain correct.
+      <NuxtLink to="/delete-account">More on deleting your account</NuxtLink>.
     </p>
 
     <h2>Children</h2>

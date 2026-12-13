@@ -1,0 +1,62 @@
+import Constants from 'expo-constants';
+import { ScrollView, StyleSheet, View } from 'react-native';
+
+import { Screen } from '@/components/screen';
+import { Text } from '@/components/text';
+import { TopBar, Wordmark } from '@/components/top-bar';
+import { Colors, Fonts, Spacing } from '@/constants/theme';
+
+/** About: what Sober Spend is, in a few honest lines, and which version this is. */
+export default function AboutScreen() {
+  return (
+    <Screen>
+      <TopBar back />
+      <ScrollView contentContainerStyle={styles.content}>
+        <View style={styles.mark}>
+          <Wordmark size={36} tracking={-1.2} />
+        </View>
+        <Text style={styles.lead}>Split bills with friends without the awkward maths.</Text>
+        <Text style={styles.body}>
+          Add what you spent, choose who it was for, and Sober Spend keeps one running balance with
+          each person across every group. When money changes hands, record it and you’re square.
+        </Text>
+        <Text style={styles.body}>
+          It also keeps track of your own spending, so you can see where a month went.
+        </Text>
+        <Text style={styles.body}>
+          No ads, no tracking, and your data is never sold. Friends see only what you share with
+          them.
+        </Text>
+        <View style={styles.facts}>
+          <Fact label="Version" value={Constants.expoConfig?.version ?? '—'} />
+          <Fact label="Made by" value="TaoHQ" />
+        </View>
+      </ScrollView>
+    </Screen>
+  );
+}
+
+function Fact({ label, value }: { label: string; value: string }) {
+  return (
+    <View style={styles.fact}>
+      <Text variant="label">{label}</Text>
+      <Text variant="bodyStrong">{value}</Text>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  content: { paddingHorizontal: Spacing.four, paddingBottom: Spacing.six, gap: Spacing.three },
+  mark: { marginTop: Spacing.three, marginBottom: Spacing.two },
+  lead: { fontFamily: Fonts.bold, fontSize: 22, lineHeight: 29, color: Colors.text },
+  body: { fontSize: 16, lineHeight: 24, color: Colors.muted },
+  facts: {
+    marginTop: Spacing.three,
+    paddingTop: Spacing.three,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: Colors.hairline,
+    flexDirection: 'row',
+    gap: Spacing.five,
+  },
+  fact: { gap: 2 },
+});

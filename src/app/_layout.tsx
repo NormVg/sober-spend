@@ -112,6 +112,9 @@ export default function RootLayout() {
             <Stack.Protected guard={!!session}>
               <Stack.Screen name="(tabs)" />
               <Stack.Screen name="person/[id]" />
+              <Stack.Screen name="settings" />
+              <Stack.Screen name="help" />
+              <Stack.Screen name="about" />
               <Stack.Screen name="group/[id]" />
               <Stack.Screen name="expense/[id]" />
               <Stack.Screen name="expense/new" options={sheetOptions} />

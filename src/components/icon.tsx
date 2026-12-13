@@ -1,4 +1,5 @@
 import {
+  Gear,
   Edit,
   Add,
   Airplane,
@@ -58,6 +59,7 @@ const ICONS = {
   removePerson: UserRemove,
   leave: Logout,
   edit: Edit,
+  settings: Gear,
   camera: Camera,
   wallet: EmptyWallet,
   tab: Receipt2,
