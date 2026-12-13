@@ -55,8 +55,14 @@ export const auth = betterAuth({
     expo(),
     jwt({
       disableSettingJwtHeader: true,
-      // A fresh signing key every 90 days; the old one still verifies for the 30 days after.
-      jwks: { rotationInterval: 60 * 60 * 24 * 90, gracePeriod: 60 * 60 * 24 * 30 },
+      jwks: {
+        // RS256: OpenID Connect requires it (Discovery §3), and ChatGPT refuses a provider
+        // whose ID tokens are signed with anything else.
+        keyPairConfig: { alg: 'RS256', modulusLength: 2048 },
+        // A fresh signing key every 90 days; the old one still verifies for the 30 days after.
+        rotationInterval: 60 * 60 * 24 * 90,
+        gracePeriod: 60 * 60 * 24 * 30,
+      },
     }),
     // Sober Spend as an OAuth provider for AI apps (MCP clients): they send you to our sign-in
     // and consent pages, then call /mcp with a token bound to it.

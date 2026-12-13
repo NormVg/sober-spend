@@ -22,6 +22,13 @@
       "when": 1797154813866,
       "tag": "0002_broken_peter_parker",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1797156362781,
+      "tag": "0003_retire_non_rs256_keys",
+      "breakpoints": true
     }
   ]
 }

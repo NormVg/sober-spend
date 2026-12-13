@@ -11,11 +11,16 @@ import { ledgerServer, WRITE_TOOLS } from '../lib/mcp-tools';
  * Stateless: every request builds the tools for the person behind its token. Serves the
  * 2026-07-28 protocol and, statelessly, the 2025 one older clients still speak.
  */
-const handler = createMcpHandler(({ authInfo }) => {
-  const me = authInfo?.extra?.userId;
-  if (typeof me !== 'string') throw new Error('MCP request without a verified user');
-  return ledgerServer(me);
-});
+const handler = createMcpHandler(
+  ({ authInfo }) => {
+    const me = authInfo?.extra?.userId;
+    if (typeof me !== 'string') throw new Error('MCP request without a verified user');
+    return ledgerServer(me);
+  },
+  // No change streams: on Vercel a held-open `subscriptions/listen` ran until the 300s limit.
+  // Every answer is one complete reply, so each request ends when it's answered.
+  { maxSubscriptions: 0 },
+);
 
 type Claims = { sub?: unknown; scope?: unknown; azp?: unknown; client_id?: unknown; exp?: unknown };
 

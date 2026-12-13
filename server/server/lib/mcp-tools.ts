@@ -93,7 +93,12 @@ const meaning = (v: number) => (v > 0 ? 'owes you' : v < 0 ? 'you owe' : 'settle
 
 /** Builds the tools for one request, bound to the person behind the token. */
 export function ledgerServer(me: string): McpServer {
-  const server = new McpServer({ name: 'sober-spend', title: 'Sober Spend', version: '1.0.0' });
+  const server = new McpServer(
+    { name: 'sober-spend', title: 'Sober Spend', version: '1.0.0' },
+    // The tool list never changes, so clients have nothing to listen for: saying so keeps them
+    // from holding a stream open on a serverless function until it times out.
+    { capabilities: { tools: { listChanged: false } } },
+  );
   const read = { readOnlyHint: true, destructiveHint: false, openWorldHint: false } as const;
 
   server.registerTool(
