@@ -45,6 +45,9 @@ export const auth = betterAuth({
             clientId: googleClientId,
             clientSecret: googleClientSecret,
             prompt: 'select_account',
+            // Each sign-in brings the current Google photo; the name stays the one chosen in the
+            // app (the user update hook below drops it).
+            overrideUserInfoOnSignIn: true,
           },
         }
       : {},
@@ -109,6 +112,14 @@ export const auth = betterAuth({
     user: {
       create: {
         before: async (user) => ({ data: { ...user, code: shareCode('U') } }),
+      },
+      // Better Auth only updates a user when Google sign-in refreshes the profile. Keep the photo
+      // and email current from Google, never the name: that's edited in the app (PATCH /api/me).
+      update: {
+        before: async (data) => {
+          const { name: _fromGoogle, ...rest } = data;
+          return { data: rest };
+        },
       },
     },
   },
