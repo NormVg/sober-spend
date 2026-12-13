@@ -229,6 +229,22 @@
               {{ addrCopied ? 'Copied' : 'Copy' }}
             </button>
           </div>
+          <div class="add-to">
+            <a class="btn btn-primary" href="/claude" target="_blank" rel="noopener"
+              >Add to Claude</a
+            >
+            <a
+              class="btn btn-quiet"
+              href="/chatgpt"
+              target="_blank"
+              rel="noopener"
+              @click="copyAddr"
+              >Add to ChatGPT</a
+            >
+          </div>
+          <p class="add-note">
+            ChatGPT: the address is copied; paste it under Settings → Connectors → Create.
+          </p>
         </div>
       </div>
       <div class="paper chat reveal" style="--d: 100ms">
@@ -899,6 +915,17 @@ h2 {
   font: inherit;
   font-weight: 700;
   color: var(--blush);
+}
+.add-to {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
+}
+.add-note {
+  margin: 0;
+  font-size: 14px;
+  color: var(--muted);
 }
 .addr-copy {
   height: 42px;

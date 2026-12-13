@@ -49,6 +49,18 @@
               <AppIcon name="copy" :size="16" /> Copy
             </button>
           </div>
+          <div class="add-to">
+            <a class="b b-primary" href="/claude" target="_blank" rel="noopener">Add to Claude</a>
+            <a
+              class="b b-quiet"
+              href="/chatgpt"
+              target="_blank"
+              rel="noopener"
+              @click="copy(mcpUrl, 'Address copied: paste it in ChatGPT')"
+              >Add to ChatGPT</a
+            >
+          </div>
+          <p class="meta">In ChatGPT, paste the address under Settings → Connectors → Create.</p>
         </section>
 
         <section>
@@ -219,6 +231,11 @@ section .meta {
   font: inherit;
   font-weight: 700;
   color: var(--blush);
+}
+.add-to {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
 }
 .acts {
   display: flex;

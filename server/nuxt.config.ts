@@ -49,6 +49,13 @@ export default defineNuxtConfig({
     '/dmca': { prerender: true },
     // The pages AI apps send you to: rendered in the browser, never indexed.
     '/authorize/**': { ssr: false, headers: { 'x-robots-tag': 'noindex' } },
+    // Quick links for adding the connector. Claude opens its "Add custom connector" dialog
+    // filled in; ChatGPT has no such link, so /chatgpt opens its Connectors settings to paste in.
+    '/claude': {
+      redirect:
+        'https://claude.ai/customize/connectors?modal=add-custom-connector&connectorName=Sober%20Spend&connectorUrl=https%3A%2F%2Fsoberspend.taohq.org%2Fmcp',
+    },
+    '/chatgpt': { redirect: 'https://chatgpt.com/#settings/Connectors' },
     // The web app: rendered in the browser, signed in, never indexed.
     '/app/**': { ssr: false, headers: { 'x-robots-tag': 'noindex' } },
     '/app': { ssr: false, headers: { 'x-robots-tag': 'noindex' } },
