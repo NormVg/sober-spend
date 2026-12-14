@@ -26,15 +26,16 @@ export default defineNuxtConfig({
         },
         { property: 'og:type', content: 'website' },
         { property: 'og:site_name', content: 'Sober Spend' },
-        { property: 'og:image', content: 'https://soberspend.taohq.org/og.png' },
+        { property: 'og:image', content: 'https://soberspend.taohq.org/og-watermark.png' },
         { property: 'og:image:width', content: '1200' },
         { property: 'og:image:height', content: '630' },
         {
           property: 'og:image:alt',
-          content: 'The Sober Spend logo, a rupee dropping into a cutting chai',
+          content:
+            'The Sober Spend logo, a rupee dropping into a cutting chai, over a faint repeating sober.spend watermark',
         },
         { name: 'twitter:card', content: 'summary_large_image' },
-        { name: 'twitter:image', content: 'https://soberspend.taohq.org/og.png' },
+        { name: 'twitter:image', content: 'https://soberspend.taohq.org/og-watermark.png' },
         { name: 'apple-mobile-web-app-title', content: 'Sober Spend' },
       ],
       // Sections start in their pre-animation state only when script runs (no flash without JS).
