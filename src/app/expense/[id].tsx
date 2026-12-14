@@ -178,14 +178,16 @@ function ExpenseSummary({ expense, ledger }: { expense: Expense; ledger: Ledger 
 
         <Perforation />
         <View style={styles.total}>
-          <Text variant="label">Total</Text>
+          <View style={styles.totalWords}>
+            <Text variant="label">Total</Text>
+            {adder ? (
+              <Text variant="meta" color="faint">
+                {adder} added this
+              </Text>
+            ) : null}
+          </View>
           <Numeral minor={expense.amountMinor} size="large" color="blush" symbol animate />
         </View>
-        {adder ? (
-          <Text variant="meta" color="faint" style={styles.added}>
-            {adder} added this
-          </Text>
-        ) : null}
       </Receipt>
 
       <Outcome expense={expense} ledger={ledger} />
@@ -303,6 +305,7 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     gap: Spacing.three,
   },
+  totalWords: { gap: 2, paddingBottom: 8 },
   added: { marginTop: Spacing.one },
   context: { marginHorizontal: -Spacing.three, paddingTop: Spacing.two },
   contextEmpty: { paddingHorizontal: Spacing.four, paddingTop: Spacing.two },
