@@ -374,7 +374,7 @@ pnpm release:android major    # 1.1.0 → 2.0.0
 1. Bumps `expo.version` in `app.json` (the APK's `versionName`).
 2. Builds the APK with EAS (`preview` profile, `buildType: apk`).
 3. Refuses to publish if the build's reported version doesn't match the bump.
-4. Downloads the APK and attaches it to a GitHub Release named `sober-spend-android.apk`.
+4. Downloads the APK and attaches it to the GitHub Release **as** `sober-spend-android.apk`.
 5. Commits and pushes the version bump, tags `vX.Y.Z`, and publishes the release as latest.
 
 Store builds use EAS production instead:
