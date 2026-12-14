@@ -1,26 +1,15 @@
 import { StyleSheet, Text as RNText, TextInput, View } from 'react-native';
 
-import { Colors, Fonts, Radius, Spacing } from '@/constants/theme';
+import { Colors, Fonts, Spacing } from '@/constants/theme';
 import { evaluateAmount, isSum } from '@/domain/amount';
 import { useCurrency } from '@/features/settings/currency';
 import { formatMoney } from '@/lib/money';
 
-import { PressableScale } from './motion';
 import { Text } from './text';
-
-/** The operators the field takes, as shown and as stored. */
-const OPS: [glyph: string, op: string][] = [
-  ['+', '+'],
-  ['−', '-'],
-  ['×', '*'],
-  ['÷', '/'],
-  ['(', '('],
-  [')', ')'],
-];
 
 /**
  * The big right-aligned amount field, matching the ledger numerals. It takes a sum as well as
- * a number: tap the operators to build "25*2+10+43", and it works itself out when you leave.
+ * a number: type "25*2+10+43" on the keyboard, and it works itself out when you leave.
  */
 export function AmountInput({
   value,
@@ -41,12 +30,12 @@ export function AmountInput({
         : value.length <= 8
           ? 58
           : value.length <= 10
-            ? 46
+            ? 42
             : value.length <= 12
-              ? 38
+              ? 34
               : value.length <= 16
-                ? 30
-                : 24;
+                ? 28
+                : 22;
   const total = isSum(value) ? evaluateAmount(value) : null;
   return (
     <View>
@@ -63,7 +52,7 @@ export function AmountInput({
           }}
           placeholder="0"
           placeholderTextColor={Colors.faint}
-          keyboardType="decimal-pad"
+          keyboardType="numbers-and-punctuation"
           keyboardAppearance="dark"
           selectionColor={Colors.rule}
           autoFocus={autoFocus}
@@ -77,21 +66,6 @@ export function AmountInput({
           = {formatMoney(total, currency.code)}
         </Text>
       )}
-      <View style={styles.ops}>
-        {OPS.map(([glyph, op]) => (
-          <PressableScale
-            key={op}
-            onPress={() => onChangeText(value + op)}
-            accessibilityRole="button"
-            accessibilityLabel={
-              op === '(' ? 'Open bracket' : op === ')' ? 'Close bracket' : `Add ${glyph}`
-            }
-            hitSlop={4}
-            style={styles.op}>
-            <Text style={styles.opText}>{glyph}</Text>
-          </PressableScale>
-        ))}
-      </View>
     </View>
   );
 }
@@ -123,21 +97,4 @@ const styles = StyleSheet.create({
     padding: 0,
   },
   total: { textAlign: 'right', paddingHorizontal: Spacing.four, marginTop: Spacing.one },
-  ops: {
-    flexDirection: 'row',
-    justifyContent: 'flex-end',
-    gap: Spacing.two,
-    paddingHorizontal: Spacing.four,
-    marginTop: Spacing.two,
-  },
-  op: {
-    width: 36,
-    height: 36,
-    borderRadius: Radius.pill,
-    borderCurve: 'continuous',
-    backgroundColor: Colors.surface,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  opText: { fontFamily: Fonts.semibold, fontSize: 18, color: Colors.muted },
 });
