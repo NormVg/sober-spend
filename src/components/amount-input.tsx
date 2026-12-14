@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { StyleSheet, Text as RNText, TextInput, View } from 'react-native';
 
 import { Colors, Fonts, Spacing } from '@/constants/theme';
@@ -7,9 +8,16 @@ import { formatMoney } from '@/lib/money';
 
 import { Text } from './text';
 
+/** The resting size, and the floor below which the text will not shrink. */
+const MAX_SIZE = 88;
+const MIN_SIZE = 20;
+
 /**
  * The big right-aligned amount field, matching the ledger numerals. It takes a sum as well as
  * a number: type "25*2+10+43" on the keyboard, and it works itself out when you leave.
+ *
+ * The text always fits: the input takes the width it is given and the font size is computed
+ * from that width for what has been typed, so no amount or sum is cut off at the edge.
  */
 export function AmountInput({
   value,
@@ -21,21 +29,12 @@ export function AmountInput({
   autoFocus?: boolean;
 }) {
   const currency = useCurrency();
-  // Shrink as the text grows so a number, or a sum, fits on one line instead of being cut off.
-  const size =
-    value.length <= 4
-      ? 88
-      : value.length <= 6
-        ? 72
-        : value.length <= 8
-          ? 58
-          : value.length <= 10
-            ? 42
-            : value.length <= 12
-              ? 34
-              : value.length <= 16
-                ? 28
-                : 22;
+  const [width, setWidth] = useState(0);
+  // The wide end of the type, sized against the space the glyphs actually need.
+  const perChar = width / value.length;
+  const size = width
+    ? Math.max(MIN_SIZE, Math.min(MAX_SIZE, Math.floor(perChar / 0.72)))
+    : MAX_SIZE;
   const total = isSum(value) ? evaluateAmount(value) : null;
   return (
     <View>
@@ -50,6 +49,7 @@ export function AmountInput({
             const minor = evaluateAmount(value);
             if (minor !== null) onChangeText(String(minor / 100));
           }}
+          onLayout={(e) => setWidth(e.nativeEvent.layout.width)}
           placeholder="0"
           placeholderTextColor={Colors.faint}
           keyboardType="numbers-and-punctuation"
@@ -58,7 +58,7 @@ export function AmountInput({
           autoFocus={autoFocus}
           maxLength={24}
           accessibilityLabel={`Amount in ${currency.label}`}
-          style={[styles.input, { fontSize: size, lineHeight: size * 1.14 }]}
+          style={[styles.input, { fontSize: size, lineHeight: Math.round(size * 1.3) }]}
         />
       </View>
       {total !== null && (
@@ -85,11 +85,9 @@ const styles = StyleSheet.create({
     marginBottom: 16,
   },
   input: {
-    flexShrink: 1,
-    minWidth: 56,
+    flex: 1,
     fontFamily: Fonts.heavy,
-    fontSize: 88,
-    lineHeight: 100,
+    fontSize: MAX_SIZE,
     letterSpacing: -2,
     color: Colors.blush,
     textAlign: 'right',
