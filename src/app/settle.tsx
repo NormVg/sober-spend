@@ -1,4 +1,4 @@
-import { router, useLocalSearchParams } from 'expo-router';
+import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Alert, ScrollView, StyleSheet, View } from 'react-native';
 
@@ -18,6 +18,7 @@ import type { Ledger, User } from '@/domain/types';
 import { firstName } from '@/domain/views';
 import { useCurrency } from '@/features/settings/currency';
 import { formatMoney, parseMinor } from '@/lib/money';
+import { goBack } from '@/lib/navigation';
 
 type Direction = 'i_paid' | 'they_paid';
 
@@ -79,7 +80,7 @@ function SettleForm({ ledger, friend }: { ledger: Ledger; friend: User }) {
       { withUserId: friend.id, amountMinor, direction },
       {
         onSuccess: () => {
-          router.back();
+          goBack();
           showToast(
             direction === 'i_paid'
               ? `Recorded: you paid ${name} ${money(amountMinor)}`

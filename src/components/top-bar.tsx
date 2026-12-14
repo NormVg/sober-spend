@@ -1,8 +1,8 @@
-import { router } from 'expo-router';
 import type { ReactNode } from 'react';
 import { Text as RNText, StyleSheet, View } from 'react-native';
 
 import { Colors, Spacing } from '@/constants/theme';
+import { goBack } from '@/lib/navigation';
 
 import { IconButton } from './button';
 import { Text } from './text';
@@ -61,7 +61,7 @@ export function TopBar({
     <View style={styles.bar}>
       {back ? (
         <View style={styles.back}>
-          <IconButton icon="back" label="Back" onPress={() => router.back()} />
+          <IconButton icon="back" label="Back" onPress={() => goBack()} />
         </View>
       ) : wordmark ? (
         <Wordmark />

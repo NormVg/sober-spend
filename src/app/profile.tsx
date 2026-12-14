@@ -1,4 +1,3 @@
-import { router } from 'expo-router';
 import { useState } from 'react';
 import { Alert, ScrollView, StyleSheet, View } from 'react-native';
 
@@ -11,6 +10,7 @@ import { StickyFooter } from '@/components/sticky-footer';
 import { Text } from '@/components/text';
 import { showToast } from '@/components/toast';
 import { Colors, Spacing } from '@/constants/theme';
+import { goBack } from '@/lib/navigation';
 
 /** Edit profile: the name friends see on splits and on your code, beside your photo. */
 export default function ProfileScreen() {
@@ -25,7 +25,7 @@ export default function ProfileScreen() {
       { name: trimmed },
       {
         onSuccess: (me) => {
-          router.back();
+          goBack();
           showToast(`Name changed to ${me.name}`);
         },
         onError: (e) => Alert.alert('Couldn’t change your name', e.message),

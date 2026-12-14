@@ -17,6 +17,7 @@ import { balanceWords } from '@/features/ledger/balance-words';
 import { peopleBalances, sharedExpenses } from '@/features/ledger/derive';
 import { CATEGORY_META } from '@/features/ledger/categories';
 import { ExpenseRow } from '@/features/ledger/expense-row';
+import { goBack } from '@/lib/navigation';
 
 /** Everything between you and one person: each group, plus expenses outside groups. */
 export default function PersonScreen() {
@@ -65,7 +66,7 @@ export default function PersonScreen() {
           title="Not connected"
           body="You’re not connected with this person anymore. Scan their code to connect again."
           primary={{ label: 'Scan their code', icon: 'scan', onPress: () => router.push('/scan') }}
-          secondary={{ label: 'Back to people', onPress: () => router.back() }}
+          secondary={{ label: 'Back to people', onPress: () => goBack('/people') }}
         />
       </Screen>
     );
@@ -130,7 +131,7 @@ export default function PersonScreen() {
           onPress: () =>
             remove.mutate(user.id, {
               onSuccess: () => {
-                if (sharedGroups.length === 0) router.back();
+                if (sharedGroups.length === 0) goBack('/people');
                 showToast(`Removed ${user.name}`);
               },
               onError: (e) => Alert.alert('Couldn’t remove them', e.message),

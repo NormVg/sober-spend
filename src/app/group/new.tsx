@@ -14,6 +14,7 @@ import { Text } from '@/components/text';
 import { Colors, Spacing } from '@/constants/theme';
 import type { UserId } from '@/domain/types';
 import { lastGroupSetting } from '@/features/settings/last-group';
+import { goBack } from '@/lib/navigation';
 import { matchesQuery } from '@/lib/search';
 
 export default function NewGroupScreen() {
@@ -32,7 +33,7 @@ export default function NewGroupScreen() {
       { name, memberIds: members },
       {
         onSuccess: (group) => {
-          router.back();
+          goBack();
           // Started from the expense form: go back to it with this group selected.
           if (from === 'expense') lastGroupSetting.set(group.id);
           else router.push(`/group/${group.id}`);

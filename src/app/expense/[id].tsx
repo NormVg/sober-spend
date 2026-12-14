@@ -1,4 +1,4 @@
-import { router, useLocalSearchParams } from 'expo-router';
+import { useLocalSearchParams } from 'expo-router';
 import { Alert, ScrollView, StyleSheet, View } from 'react-native';
 import Animated from 'react-native-reanimated';
 
@@ -24,6 +24,7 @@ import { ExpenseRow } from '@/features/ledger/expense-row';
 import { useCurrency } from '@/features/settings/currency';
 import { monthName } from '@/lib/dates';
 import { formatMoney } from '@/lib/money';
+import { goBack } from '@/lib/navigation';
 
 /**
  * One expense, printed as a receipt: what and when at the top, a tear line, each person's
@@ -58,7 +59,7 @@ export default function ExpenseScreen() {
         <EmptyState
           title="This expense is gone"
           body="It was deleted, so it no longer counts toward anyone’s balance."
-          primary={{ label: 'Back', icon: 'back', onPress: () => router.back() }}
+          primary={{ label: 'Back', icon: 'back', onPress: () => goBack() }}
         />
       </Screen>
     );
@@ -73,7 +74,7 @@ export default function ExpenseScreen() {
         onPress: () =>
           remove.mutate(expense.id, {
             onSuccess: () => {
-              router.back();
+              goBack();
               showToast('Expense deleted');
             },
             onError: (e) => Alert.alert('Couldn’t delete', e.message),

@@ -2,6 +2,7 @@ import * as Haptics from 'expo-haptics';
 import { router } from 'expo-router';
 
 import { useConnect } from '@/api';
+import { goBack } from '@/lib/navigation';
 import { parseConnectPayload } from '@/lib/qr-payload';
 
 /** Turns a scanned/typed code into a friendship or group membership, then opens it. */
@@ -18,7 +19,7 @@ export function useConnectFlow() {
       onSuccess: (result) => {
         if (process.env.EXPO_OS === 'ios')
           Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
-        router.back();
+        goBack();
         router.push(
           result.kind === 'friend' ? `/person/${result.user.id}` : `/group/${result.group.id}`,
         );

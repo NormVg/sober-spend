@@ -24,6 +24,7 @@ import { CATEGORY_META } from '@/features/ledger/categories';
 import { useCurrency } from '@/features/settings/currency';
 import { lastGroupSetting, useLastGroupId } from '@/features/settings/last-group';
 import { formatDigits, formatMoney, parseMinor } from '@/lib/money';
+import { goBack } from '@/lib/navigation';
 import { SearchField } from '@/components/search-field';
 import { matchesQuery } from '@/lib/search';
 
@@ -133,7 +134,7 @@ function ExpenseForm({ ledger }: { ledger: Ledger }) {
       {
         onSuccess: () => {
           if (scope.kind === 'group') lastGroupSetting.set(scope.id);
-          router.back();
+          goBack();
           showToast(`Added ${expenseName(description, category)} · ${money(amountMinor)}`);
         },
         onError: (e) => Alert.alert('Couldn’t add expense', e.message),

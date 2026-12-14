@@ -1,8 +1,8 @@
-import { router } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Spacing } from '@/constants/theme';
+import { goBack } from '@/lib/navigation';
 
 import { IconButton } from './button';
 import { Text } from './text';
@@ -15,7 +15,7 @@ export function SheetHeader({ title }: { title: string }) {
       <Text variant="title" accessibilityRole="header" style={styles.title} numberOfLines={1}>
         {title}
       </Text>
-      <IconButton icon="close" label="Close" onPress={() => router.back()} />
+      <IconButton icon="close" label="Close" onPress={() => goBack()} />
     </View>
   );
 }

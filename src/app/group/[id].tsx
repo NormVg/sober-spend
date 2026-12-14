@@ -20,6 +20,7 @@ import { CATEGORY_META } from '@/features/ledger/categories';
 import { ExpenseRow } from '@/features/ledger/expense-row';
 import { useCurrency } from '@/features/settings/currency';
 import { formatMoney } from '@/lib/money';
+import { goBack } from '@/lib/navigation';
 
 export default function GroupScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -72,7 +73,7 @@ export default function GroupScreen() {
             icon: 'scan',
             onPress: () => router.push('/scan'),
           }}
-          secondary={{ label: 'Back to groups', onPress: () => router.back() }}
+          secondary={{ label: 'Back to groups', onPress: () => goBack('/groups') }}
         />
       </Screen>
     );
@@ -118,7 +119,7 @@ export default function GroupScreen() {
           onPress: () =>
             leave.mutate(group.id, {
               onSuccess: (r) => {
-                router.back();
+                goBack('/groups');
                 showToast(r.deleted ? `Deleted ${r.name}` : `Left ${r.name}`);
               },
               onError: (e) => Alert.alert('Couldn’t leave the group', e.message),
