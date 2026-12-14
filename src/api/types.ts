@@ -53,6 +53,8 @@ export interface Api {
   /** Adds people you're connected to straight into a group; returns it as it now stands. */
   addGroupMembers(input: { groupId: GroupId; userIds: UserId[] }): Promise<Group>;
   addExpense(input: NewExpense): Promise<Expense>;
+  /** Changes one the caller added: same rules as adding, and everyone touched hears. */
+  editExpense(input: NewExpense & { id: string }): Promise<Expense>;
   deleteExpense(id: string): Promise<void>;
   /** Removes a direct friend; refused while money is open between you outside groups. */
   removeFriend(id: UserId): Promise<void>;

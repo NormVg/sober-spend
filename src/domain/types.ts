@@ -56,7 +56,7 @@ export type Settlement = {
 
 /** What happened, for the person it happened to: an expense landed, a group gained
  * someone, or a payment between you two was recorded. `readAt` is null until seen. */
-export type NotificationKind = 'expense' | 'member' | 'settle';
+export type NotificationKind = 'expense' | 'edit' | 'delete' | 'member' | 'settle';
 export type Notification = {
   id: string;
   kind: NotificationKind;

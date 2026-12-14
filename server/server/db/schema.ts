@@ -139,7 +139,8 @@ export const notification = pgTable(
       .notNull()
       .references(() => user.id, { onDelete: 'cascade' }),
     groupId: text().references(() => group.id, { onDelete: 'cascade' }),
-    expenseId: text().references(() => expense.id, { onDelete: 'cascade' }),
+    /** Kept when the expense goes: the row's own words survive, the link clears. */
+    expenseId: text().references(() => expense.id, { onDelete: 'set null' }),
     amountMinor: integer(),
     createdAt: timestamp({ withTimezone: true }).defaultNow().notNull(),
     readAt: timestamp({ withTimezone: true }),

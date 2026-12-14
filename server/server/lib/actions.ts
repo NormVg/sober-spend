@@ -39,8 +39,9 @@ export const ExpenseInput = z.object({
 });
 export type ExpenseInput = z.infer<typeof ExpenseInput>;
 
-/** Adds an expense; shares always add up to the amount. */
-export async function addExpense(me: string, input: ExpenseInput): Promise<Expense> {
+/** The rules an expense must satisfy, whoever is writing it: who may be in it, and the
+ * shares always adding up to the amount. */
+async function resolveExpense(me: string, input: ExpenseInput) {
   const participants = [...new Set(input.participantIds)];
   const everyone = new Set([input.paidBy, ...participants]);
 
@@ -75,6 +76,12 @@ export async function addExpense(me: string, input: ExpenseInput): Promise<Expen
         ? 'The exact amounts add up to more than the total.'
         : 'The exact amounts don’t add up to the total.',
     );
+  return { participants, split };
+}
+
+/** Adds an expense; shares always add up to the amount. */
+export async function addExpense(me: string, input: ExpenseInput): Promise<Expense> {
+  const { split } = await resolveExpense(me, input);
 
   const id = newId('exp');
   const row = await db.transaction(async (tx) => {
@@ -99,6 +106,58 @@ export async function addExpense(me: string, input: ExpenseInput): Promise<Expen
     split.splits.map((s) => ({
       userId: s.userId,
       kind: 'expense' as const,
+      actorId: me,
+      groupId: row.groupId,
+      expenseId: row.id,
+      amountMinor: row.amountMinor,
+    })),
+  );
+
+  return {
+    id: row.id,
+    description: row.description,
+    amountMinor: row.amountMinor,
+    category: input.category,
+    paidBy: row.paidBy,
+    splits: split.splits,
+    groupId: row.groupId,
+    createdBy: row.createdBy,
+    createdAt: row.createdAt.toISOString(),
+  };
+}
+
+/** Changes an expense in place: same rules as adding, only the one who added it may. */
+export async function editExpense(me: string, id: string, input: ExpenseInput): Promise<Expense> {
+  const [existing] = await db
+    .select({ createdBy: expense.createdBy })
+    .from(expense)
+    .where(eq(expense.id, id));
+  if (!existing) throw apiError('not_found', 'That expense is already gone.');
+  if (existing.createdBy !== me)
+    throw apiError('forbidden', 'Only the person who added it can change it.');
+
+  const { split } = await resolveExpense(me, input);
+  const row = await db.transaction(async (tx) => {
+    const updated = await tx
+      .update(expense)
+      .set({
+        description: expenseName(input.description, input.category),
+        amountMinor: input.amountMinor,
+        category: input.category,
+        paidBy: input.paidBy,
+        groupId: input.groupId,
+      })
+      .where(eq(expense.id, id))
+      .returning();
+    await tx.delete(expenseSplit).where(eq(expenseSplit.expenseId, id));
+    await tx.insert(expenseSplit).values(split.splits.map((s) => ({ expenseId: id, ...s })));
+    return one(updated);
+  });
+
+  await notify(
+    split.splits.map((s) => ({
+      userId: s.userId,
+      kind: 'edit' as const,
       actorId: me,
       groupId: row.groupId,
       expenseId: row.id,
@@ -165,12 +224,29 @@ export async function deleteExpense(
       createdBy: expense.createdBy,
       description: expense.description,
       amountMinor: expense.amountMinor,
+      groupId: expense.groupId,
     })
     .from(expense)
     .where(eq(expense.id, id));
   if (!row) throw apiError('not_found', 'That expense is already gone.');
   if (row.createdBy !== me)
     throw apiError('forbidden', 'Only the person who added it can delete it.');
+  const touched = await db
+    .select({ userId: expenseSplit.userId })
+    .from(expenseSplit)
+    .where(eq(expenseSplit.expenseId, id));
   await db.delete(expense).where(eq(expense.id, id)); // splits cascade
+
+  // The people it touched hear that it's gone, except the one who removed it. No link to keep:
+  // the expense itself is deleted, so this one carries only the amount.
+  await notify(
+    touched.map((t) => ({
+      userId: t.userId,
+      kind: 'delete' as const,
+      actorId: me,
+      groupId: row.groupId,
+      amountMinor: row.amountMinor,
+    })),
+  );
   return { description: row.description, amountMinor: row.amountMinor };
 }

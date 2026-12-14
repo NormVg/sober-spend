@@ -96,13 +96,19 @@ function Row({ n, ledger }: { n: Notification; ledger: Ledger }) {
       ? group
         ? `${who} added ${amount ?? 'an expense'} to ${group}`
         : `${who} added ${amount ?? 'an expense'} with you`
-      : n.kind === 'member'
-        ? `${who} added you to ${group ?? 'a group'}`
-        : `${who} recorded ${amount ?? 'a payment'} with you`;
+      : n.kind === 'edit'
+        ? `${who} changed an expense to ${amount ?? 'a new amount'}${group ? ` in ${group}` : ''}`
+        : n.kind === 'delete'
+          ? `${who} removed ${amount ?? 'an expense'}${group ? ` from ${group}` : ''}`
+          : n.kind === 'member'
+            ? `${who} added you to ${group ?? 'a group'}`
+            : `${who} recorded ${amount ?? 'a payment'} with you`;
 
   const open = () => {
-    if (n.kind === 'expense' && n.expenseId) router.push(`/expense/${n.expenseId}`);
-    else if (n.kind === 'member' && n.groupId) router.push(`/group/${n.groupId}`);
+    if ((n.kind === 'expense' || n.kind === 'edit') && n.expenseId)
+      router.push(`/expense/${n.expenseId}`);
+    else if ((n.kind === 'member' || n.kind === 'delete') && n.groupId)
+      router.push(`/group/${n.groupId}`);
     else if (n.kind === 'settle') router.push(`/person/${n.actorId}`);
   };
 

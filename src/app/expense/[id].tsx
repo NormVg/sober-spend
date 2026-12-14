@@ -1,4 +1,4 @@
-import { useLocalSearchParams } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { Alert, ScrollView, StyleSheet, View } from 'react-native';
 import Animated from 'react-native-reanimated';
 
@@ -97,11 +97,21 @@ export default function ExpenseScreen() {
             <MonthContext expense={expense} ledger={ledger} />
           </Animated.View>
           {canDelete && (
-            <Animated.View entering={riseIn(180)} style={styles.delete}>
+            <Animated.View entering={riseIn(180)} style={styles.actions}>
               <Button
-                label="Delete expense"
+                label="Edit expense"
+                icon="edit"
+                variant="secondary"
+                style={styles.action}
+                onPress={() =>
+                  router.push({ pathname: '/expense/new', params: { expenseId: expense.id } })
+                }
+              />
+              <Button
+                label="Delete"
                 icon="trash"
                 variant="dangerGhost"
+                style={styles.action}
                 onPress={confirmDelete}
                 loading={remove.isPending}
               />
@@ -309,7 +319,8 @@ const styles = StyleSheet.create({
   added: { marginTop: Spacing.one },
   context: { marginHorizontal: -Spacing.three, paddingTop: Spacing.two },
   contextEmpty: { paddingHorizontal: Spacing.four, paddingTop: Spacing.two },
-  delete: { marginTop: Spacing.four },
+  actions: { flexDirection: 'row', gap: Spacing.two, marginTop: Spacing.four },
+  action: { flex: 1 },
   outcome: {
     paddingHorizontal: Spacing.two,
     paddingTop: Spacing.four,

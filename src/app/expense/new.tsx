@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { Alert, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 import Animated, { FadeOut } from 'react-native-reanimated';
 
-import { useAddExpense, useLedger } from '@/api';
+import { useAddExpense, useEditExpense, useLedger } from '@/api';
 import { AmountInput } from '@/components/amount-input';
 import { AvatarStack } from '@/components/avatar';
 import { Button } from '@/components/button';
@@ -20,7 +20,14 @@ import { Text } from '@/components/text';
 import { Colors, Fonts, Radius, Spacing } from '@/constants/theme';
 import { splitWithFixed, type SplitResult } from '@/domain/balances';
 import { evaluateAmount } from '@/domain/amount';
-import { CATEGORIES, type Category, type Ledger, type UserId, expenseName } from '@/domain/types';
+import {
+  CATEGORIES,
+  type Category,
+  type Expense,
+  type Ledger,
+  type UserId,
+  expenseName,
+} from '@/domain/types';
 import { CATEGORY_META } from '@/features/ledger/categories';
 import { useCurrency } from '@/features/settings/currency';
 import { lastGroupSetting, useLastGroupId } from '@/features/settings/last-group';
@@ -33,45 +40,72 @@ import { matchesQuery } from '@/lib/search';
 type Scope = { kind: 'personal' } | { kind: 'friends' } | { kind: 'group'; id: string };
 
 export default function NewExpenseScreen() {
+  const params = useLocalSearchParams<{ expenseId?: string }>();
   const { data: ledger, error, isPending, refetch } = useLedger();
+  // The sheet is the form for both: with an expense's id it opens on that expense, ready to change.
+  const editing =
+    params.expenseId && ledger
+      ? (ledger.expenses.find((e) => e.id === params.expenseId) ?? null)
+      : null;
 
   return (
     <View style={styles.sheet}>
-      <SheetHeader title="New expense" />
+      <SheetHeader title={params.expenseId ? 'Edit expense' : 'New expense'} />
       {isPending ? (
         <Loading />
       ) : error ? (
         <ErrorState error={error} onRetry={() => void refetch()} />
       ) : (
-        <ExpenseForm ledger={ledger} />
+        <ExpenseForm ledger={ledger} editing={editing} />
       )}
     </View>
   );
 }
 
-function ExpenseForm({ ledger }: { ledger: Ledger }) {
+function ExpenseForm({ ledger, editing }: { ledger: Ledger; editing: Expense | null }) {
   const params = useLocalSearchParams<{ groupId?: string; friendId?: string }>();
   const currency = useCurrency();
   const add = useAddExpense();
+  const edit = useEditExpense();
   const lastGroupId = useLastGroupId();
   const me = ledger.me.id;
 
-  const initialScope: Scope = params.groupId
-    ? { kind: 'group', id: params.groupId }
-    : params.friendId
-      ? { kind: 'friends' }
-      : { kind: 'personal' };
+  const initialScope: Scope = editing
+    ? editing.groupId
+      ? { kind: 'group', id: editing.groupId }
+      : editing.splits.some((s) => s.userId !== me)
+        ? { kind: 'friends' }
+        : { kind: 'personal' }
+    : params.groupId
+      ? { kind: 'group', id: params.groupId }
+      : params.friendId
+        ? { kind: 'friends' }
+        : { kind: 'personal' };
 
-  const [amount, setAmount] = useState('');
-  const [description, setDescription] = useState('');
-  const [category, setCategory] = useState<Category>('food');
+  const [amount, setAmount] = useState(editing ? String(editing.amountMinor / 100) : '');
+  const [description, setDescription] = useState(editing?.description ?? '');
+  const [category, setCategory] = useState<Category>(editing?.category ?? 'food');
   const [scope, setScope] = useState<Scope>(initialScope);
   const [participants, setParticipants] = useState<UserId[]>(() =>
-    defaultParticipants(initialScope, ledger, params.friendId),
+    editing
+      ? editing.splits.map((s) => s.userId)
+      : defaultParticipants(initialScope, ledger, params.friendId),
   );
-  const [paidBy, setPaidBy] = useState<UserId>(me);
-  const [mode, setMode] = useState<'equal' | 'exact'>('equal');
-  const [exact, setExact] = useState<Record<UserId, string>>({});
+  const [paidBy, setPaidBy] = useState<UserId>(editing?.paidBy ?? me);
+  // Unequal shares keep their shape: exact mode, each person's amount already written in.
+  const [mode, setMode] = useState<'equal' | 'exact'>(() => {
+    if (!editing) return 'equal';
+    const shares = editing.splits.map((s) => s.shareMinor);
+    return shares.every((s) => s === shares[0]) ? 'equal' : 'exact';
+  });
+  const [exact, setExact] = useState<Record<UserId, string>>(() => {
+    if (!editing) return {};
+    const shares = editing.splits.map((s) => s.shareMinor);
+    if (shares.every((s) => s === shares[0])) return {};
+    return Object.fromEntries(
+      editing.splits.map((s) => [s.userId, formatDigits(s.shareMinor, currency.code)]),
+    );
+  });
   const [pickingGroup, setPickingGroup] = useState(false);
   const selectedGroup =
     scope.kind === 'group' ? (ledger.groups.find((g) => g.id === scope.id) ?? null) : null;
@@ -119,25 +153,37 @@ function ExpenseForm({ ledger }: { ledger: Ledger }) {
 
   const save = () => {
     if (!amountMinor) return;
-    add.mutate(
-      {
-        description,
-        amountMinor,
-        category,
-        paidBy,
-        participantIds: participants,
-        groupId: scope.kind === 'group' ? scope.id : null,
-        fixedShares: exactMode ? fixed : undefined,
-      },
-      {
-        onSuccess: () => {
-          if (scope.kind === 'group') lastGroupSetting.set(scope.id);
-          goBack();
-          showToast(`Added ${expenseName(description, category)} · ${money(amountMinor)}`);
+    const input = {
+      description,
+      amountMinor,
+      category,
+      paidBy,
+      participantIds: participants,
+      groupId: (scope.kind === 'group' ? scope.id : null) as string | null,
+      fixedShares: exactMode ? fixed : undefined,
+    };
+    if (editing) {
+      edit.mutate(
+        { ...input, id: editing.id },
+        {
+          onSuccess: () => {
+            if (scope.kind === 'group') lastGroupSetting.set(scope.id);
+            goBack();
+            showToast(`Updated ${expenseName(description, category)} · ${money(amountMinor)}`);
+          },
+          onError: (e) => Alert.alert('Couldn’t update expense', e.message),
         },
-        onError: (e) => Alert.alert('Couldn’t add expense', e.message),
+      );
+      return;
+    }
+    add.mutate(input, {
+      onSuccess: () => {
+        if (scope.kind === 'group') lastGroupSetting.set(scope.id);
+        goBack();
+        showToast(`Added ${expenseName(description, category)} · ${money(amountMinor)}`);
       },
-    );
+      onError: (e) => Alert.alert('Couldn’t add expense', e.message),
+    });
   };
 
   return (
@@ -243,7 +289,12 @@ function ExpenseForm({ ledger }: { ledger: Ledger }) {
         </View>
       </ScrollView>
       <StickyFooter>
-        <Button label="Add expense" onPress={save} disabled={!canSave} loading={add.isPending} />
+        <Button
+          label={editing ? 'Save changes' : 'Add expense'}
+          onPress={save}
+          disabled={!canSave}
+          loading={add.isPending || edit.isPending}
+        />
       </StickyFooter>
     </>
   );

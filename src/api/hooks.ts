@@ -48,6 +48,7 @@ export function useMarkNotificationsRead() {
 }
 
 export const useAddExpense = () => useLedgerMutation('addExpense');
+export const useEditExpense = () => useLedgerMutation('editExpense');
 export const useDeleteExpense = () => useLedgerMutation('deleteExpense');
 export const useSettleUp = () => useLedgerMutation('settleUp');
 export const useCreateGroup = () => useLedgerMutation('createGroup');
