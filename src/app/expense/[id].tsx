@@ -15,6 +15,7 @@ import { SectionLabel } from '@/components/section-label';
 import { Text } from '@/components/text';
 import { showToast } from '@/components/toast';
 import { TopBar } from '@/components/top-bar';
+import { Watermark } from '@/components/watermark';
 import { Colors, Fonts, Spacing } from '@/constants/theme';
 import { monthRange, shareOf } from '@/domain/balances';
 import type { Expense, Ledger } from '@/domain/types';
@@ -105,6 +106,7 @@ export default function ExpenseScreen() {
             />
           </Animated.View>
         )}
+        <Watermark />
       </ScrollView>
     </Screen>
   );
@@ -266,6 +268,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: Spacing.three,
     paddingTop: Spacing.two,
     paddingBottom: Spacing.six,
+    flexGrow: 1,
   },
   kind: { flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: Spacing.two },
   what: {

@@ -14,6 +14,7 @@ import { PressableScale } from '@/components/motion';
 import { Text } from '@/components/text';
 import { FAB_CLEARANCE } from '@/components/tab-bar';
 import { TopBar } from '@/components/top-bar';
+import { Watermark } from '@/components/watermark';
 import { Colors, Spacing } from '@/constants/theme';
 
 export default function YouScreen() {
@@ -55,6 +56,7 @@ export default function YouScreen() {
     <Screen>
       {bar}
       <ScrollView contentContainerStyle={styles.content}>
+        <View style={styles.fill}>
         <PressableScale
           scaleTo={0.98}
           onPress={() => router.push('/profile')}
@@ -91,13 +93,16 @@ export default function YouScreen() {
             onPress={() => router.push('/settings')}
           />
         </View>
+        <Watermark />
+        </View>
       </ScrollView>
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  content: { paddingBottom: FAB_CLEARANCE },
+  content: { paddingBottom: FAB_CLEARANCE, flexGrow: 1 },
+  fill: { flexGrow: 1 },
   profile: {
     flexDirection: 'row',
     alignItems: 'center',

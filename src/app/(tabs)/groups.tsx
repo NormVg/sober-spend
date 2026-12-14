@@ -13,6 +13,7 @@ import { EmptyState, ErrorState, Loading, Screen } from '@/components/screen';
 import { FAB_CLEARANCE } from '@/components/tab-bar';
 import { Text } from '@/components/text';
 import { TopBar } from '@/components/top-bar';
+import { Watermark } from '@/components/watermark';
 import { Spacing } from '@/constants/theme';
 import { CATEGORY_META } from '@/features/ledger/categories';
 import { groupWords } from '@/features/ledger/balance-words';
@@ -111,23 +112,27 @@ export default function GroupsScreen() {
           );
         }}
         ListFooterComponent={
-          ledger.groups.length > 0 && !searching ? (
-            <>
-              <ActionRow
-                icon="plus"
-                title="Start a group"
-                meta="For a trip, a flat, a regular dinner"
-                onPress={() => router.push('/group/new')}
-              />
-              <ActionRow
-                icon="scan"
-                title="Join with a code"
-                meta="Scan a group’s QR"
-                onPress={() => router.push('/scan')}
-              />
-            </>
-          ) : undefined
+          <>
+            {ledger.groups.length > 0 && !searching ? (
+              <>
+                <ActionRow
+                  icon="plus"
+                  title="Start a group"
+                  meta="For a trip, a flat, a regular dinner"
+                  onPress={() => router.push('/group/new')}
+                />
+                <ActionRow
+                  icon="scan"
+                  title="Join with a code"
+                  meta="Scan a group’s QR"
+                  onPress={() => router.push('/scan')}
+                />
+              </>
+            ) : null}
+            <Watermark />
+          </>
         }
+        ListFooterComponentStyle={{ marginTop: 'auto' }}
         ListEmptyComponent={
           searching ? (
             <Text variant="meta" style={styles.none}>

@@ -15,6 +15,7 @@ import { SectionLabel } from '@/components/section-label';
 import { FAB_CLEARANCE } from '@/components/tab-bar';
 import { Text } from '@/components/text';
 import { TopBar } from '@/components/top-bar';
+import { Watermark } from '@/components/watermark';
 import { Spacing } from '@/constants/theme';
 import { balanceWords } from '@/features/ledger/balance-words';
 import { peopleBalances, totals } from '@/features/ledger/derive';
@@ -127,15 +128,19 @@ export default function PeopleScreen() {
           );
         }}
         ListFooterComponent={
-          everyone.length > 0 && !searching ? (
-            <ActionRow
-              icon="invite"
-              title="Add a friend"
-              meta="Scan their code, or show them yours"
-              onPress={() => router.push('/scan')}
-            />
-          ) : undefined
+          <>
+            {everyone.length > 0 && !searching ? (
+              <ActionRow
+                icon="invite"
+                title="Add a friend"
+                meta="Scan their code, or show them yours"
+                onPress={() => router.push('/scan')}
+              />
+            ) : null}
+            <Watermark />
+          </>
         }
+        ListFooterComponentStyle={{ marginTop: 'auto' }}
         ListEmptyComponent={
           searching ? (
             <Text variant="meta" style={styles.none}>

@@ -6,6 +6,7 @@ import { PressableScale } from '@/components/motion';
 import { Screen } from '@/components/screen';
 import { Text } from '@/components/text';
 import { TopBar } from '@/components/top-bar';
+import { Watermark } from '@/components/watermark';
 import { Colors, Fonts, Spacing } from '@/constants/theme';
 import { openPage } from '@/features/settings/links';
 
@@ -88,13 +89,14 @@ export default function HelpScreen() {
           </Text>
           .
         </Text>
+        <Watermark />
       </ScrollView>
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  content: { paddingHorizontal: Spacing.four, paddingBottom: Spacing.six },
+  content: { paddingHorizontal: Spacing.four, paddingBottom: Spacing.six, flexGrow: 1 },
   title: { marginTop: Spacing.two, marginBottom: Spacing.three },
   item: {
     paddingVertical: Spacing.three,

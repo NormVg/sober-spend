@@ -5,6 +5,7 @@ import { Logo } from '@/components/logo';
 import { Screen } from '@/components/screen';
 import { Text } from '@/components/text';
 import { TopBar, Wordmark } from '@/components/top-bar';
+import { Watermark } from '@/components/watermark';
 import { Colors, Fonts, Spacing } from '@/constants/theme';
 
 /** About: what Sober Spend is, in a few honest lines, and which version this is. */
@@ -33,6 +34,7 @@ export default function AboutScreen() {
           <Fact label="Version" value={Constants.expoConfig?.version ?? '—'} />
           <Fact label="Made by" value="TaoHQ" />
         </View>
+        <Watermark />
       </ScrollView>
     </Screen>
   );
@@ -48,7 +50,12 @@ function Fact({ label, value }: { label: string; value: string }) {
 }
 
 const styles = StyleSheet.create({
-  content: { paddingHorizontal: Spacing.four, paddingBottom: Spacing.six, gap: Spacing.three },
+  content: {
+    paddingHorizontal: Spacing.four,
+    paddingBottom: Spacing.six,
+    gap: Spacing.three,
+    flexGrow: 1,
+  },
   mark: { marginTop: Spacing.three, marginBottom: Spacing.two, gap: Spacing.three },
   lead: { fontFamily: Fonts.bold, fontSize: 22, lineHeight: 29, color: Colors.text },
   body: { fontSize: 16, lineHeight: 24, color: Colors.muted },

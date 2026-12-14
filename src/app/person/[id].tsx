@@ -12,6 +12,7 @@ import { Refresh } from '@/components/refresh';
 import { showToast } from '@/components/toast';
 import { Text } from '@/components/text';
 import { TopBar } from '@/components/top-bar';
+import { Watermark } from '@/components/watermark';
 import { Colors, Spacing } from '@/constants/theme';
 import { balanceWords } from '@/features/ledger/balance-words';
 import { peopleBalances, sharedExpenses } from '@/features/ledger/derive';
@@ -148,7 +149,7 @@ export default function PersonScreen() {
         data={expenses}
         keyExtractor={(e) => e.id}
         refreshControl={<Refresh onRefresh={refetch} />}
-        contentContainerStyle={{ paddingBottom: Spacing.six }}
+        contentContainerStyle={{ paddingBottom: Spacing.six, flexGrow: 1 }}
         ListHeaderComponent={
           <>
             <View style={styles.identity}>
@@ -213,16 +214,20 @@ export default function PersonScreen() {
           <ExpenseRow expense={item} ledger={ledger} showDate index={index} />
         )}
         ListFooterComponent={
-          <View style={styles.danger}>
-            <Button
-              label={`Remove ${first}`}
-              icon="removePerson"
-              variant="dangerGhost"
-              loading={remove.isPending}
-              onPress={confirmRemove}
-            />
-          </View>
+          <>
+            <View style={styles.danger}>
+              <Button
+                label={`Remove ${first}`}
+                icon="removePerson"
+                variant="dangerGhost"
+                loading={remove.isPending}
+                onPress={confirmRemove}
+              />
+            </View>
+            <Watermark />
+          </>
         }
+        ListFooterComponentStyle={{ marginTop: 'auto' }}
         ListEmptyComponent={
           <EmptyState
             art={[

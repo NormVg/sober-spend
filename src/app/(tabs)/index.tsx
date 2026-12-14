@@ -11,6 +11,7 @@ import { SectionLabel } from '@/components/section-label';
 import { FAB_CLEARANCE } from '@/components/tab-bar';
 import { Text } from '@/components/text';
 import { TopBar } from '@/components/top-bar';
+import { Watermark } from '@/components/watermark';
 import { monthRange, shareOf, spentBy } from '@/domain/balances';
 import { CATEGORY_META } from '@/features/ledger/categories';
 import { peopleBalances, totals } from '@/features/ledger/derive';
@@ -65,6 +66,8 @@ export default function HomeScreen() {
         stickySectionHeadersEnabled={false}
         refreshControl={<Refresh onRefresh={refetch} />}
         contentContainerStyle={{ paddingBottom: FAB_CLEARANCE, flexGrow: 1 }}
+        ListFooterComponent={<Watermark />}
+        ListFooterComponentStyle={{ marginTop: 'auto' }}
         ListHeaderComponent={
           sections.length > 0 ? (
             <Hero

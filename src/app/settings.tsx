@@ -13,6 +13,7 @@ import { Segmented } from '@/components/segmented';
 import { Text } from '@/components/text';
 import { showToast } from '@/components/toast';
 import { TopBar } from '@/components/top-bar';
+import { Watermark } from '@/components/watermark';
 import { Colors, Fonts, Radius, Spacing } from '@/constants/theme';
 import { deleteAccount, signOut } from '@/features/session/actions';
 import {
@@ -171,6 +172,7 @@ export default function SettingsScreen() {
         <Text variant="meta" style={styles.about}>
           Sober Spend {Constants.expoConfig?.version ?? ''}
         </Text>
+        <Watermark />
       </ScrollView>
     </Screen>
   );
@@ -238,7 +240,7 @@ function Row({
 }
 
 const styles = StyleSheet.create({
-  content: { paddingHorizontal: Spacing.four, paddingBottom: Spacing.six },
+  content: { paddingHorizontal: Spacing.four, paddingBottom: Spacing.six, flexGrow: 1 },
   title: { marginTop: Spacing.two, marginBottom: Spacing.three },
   group: { marginTop: Spacing.four },
   groupLabel: { marginBottom: Spacing.two },
