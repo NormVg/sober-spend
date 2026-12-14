@@ -1034,6 +1034,13 @@ h2 {
 .get-paper .ctas {
   justify-content: center;
 }
+/* On paper, the quiet button needs a surface that isn't the paper itself. */
+.get-paper .btn-quiet {
+  background: var(--surface-high);
+}
+.get-paper .btn-quiet:hover {
+  background: #2d2328;
+}
 .fine-print {
   display: grid;
   gap: 2px;
