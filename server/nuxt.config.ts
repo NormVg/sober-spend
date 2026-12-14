@@ -91,8 +91,14 @@ export default defineNuxtConfig({
   },
   runtimeConfig: {
     public: {
-      /** Where "Get the app" points for Android (an APK or the Play Store listing). */
-      androidUrl: '',
+      /**
+       * Where "Download for Android" points when `/api/releases` has nothing (GitHub down, the
+       * cache cold): the stable GitHub address, which always serves the newest release's APK.
+       */
+      androidUrl:
+        'https://github.com/NormVg/sober-spend/releases/latest/download/sober-spend-android.apk',
+      /** The repository whose releases are the app's releases (read by `/api/releases`). */
+      githubRepo: 'NormVg/sober-spend',
       /** Where legal notices go (copyright/DMCA, terms). Empty: the pages point to taohq.org. */
       legalEmail: '',
     },

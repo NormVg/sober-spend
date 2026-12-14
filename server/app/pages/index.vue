@@ -256,13 +256,13 @@
         <div class="perf" />
         <p class="turn answer">
           <span class="label">Claude · Sober Spend</span>
-          ₹4,820 across 12 food expenses. Your biggest was the Goa dinner at ₹1,200. Riya still
-          owes you <span class="num owed">₹1,650</span>.
+          ₹4,820 across 12 food expenses. Your biggest was the Goa dinner at ₹1,200. Riya still owes
+          you <span class="num owed">₹1,650</span>.
         </p>
       </div>
     </section>
 
-    <!-- Get it. -->
+    <!-- Get it. The ticket carries the download and, torn off below, the releases. -->
     <section id="get" class="wrap get">
       <div class="paper get-paper">
         <p class="label">Get Sober Spend</p>
@@ -272,19 +272,71 @@
         </p>
         <div class="ctas">
           <a href="/app" class="btn btn-primary">Open in your browser</a>
-          <a v-if="androidUrl" :href="androidUrl" class="btn btn-quiet">Download for Android</a>
+          <a v-if="downloadUrl" :href="downloadUrl" class="btn btn-quiet" rel="noopener">
+            Download for Android
+          </a>
         </div>
         <p class="fine-print">
-          <span v-if="!androidUrl">Android app coming soon.</span>
+          <span v-if="latest">
+            Android {{ latest.version }} · {{ size(latest.apkSize) }} APK, straight from GitHub.
+          </span>
+          <span v-else-if="!downloadUrl">Android app coming soon.</span>
           <span>On iPhone, tap Share, then Add to Home Screen.</span>
         </p>
+
+        <template v-if="releases.length">
+          <div class="perf" aria-hidden="true" />
+          <div class="releases">
+            <div class="releases-head">
+              <p class="label">Releases</p>
+              <a :href="releasesPage" rel="noopener" class="releases-all">
+                All releases <span aria-hidden="true">→</span>
+              </a>
+            </div>
+            <a
+              v-for="release in releases.slice(0, 4)"
+              :key="release.tag"
+              class="release"
+              :href="release.apkUrl ?? release.url"
+              rel="noopener">
+              <span class="release-tag">{{ release.tag }}</span>
+              <span class="release-get" aria-hidden="true">
+                {{ release.apkUrl ? 'Download' : 'View' }} →
+              </span>
+              <span class="release-meta">
+                <template v-if="release.apkSize">{{ size(release.apkSize) }} · </template>
+                {{ date(release.publishedAt) }}
+                <template v-if="release.prerelease"> · preview</template>
+              </span>
+            </a>
+          </div>
+        </template>
       </div>
     </section>
   </main>
 </template>
 
 <script setup lang="ts">
-const { androidUrl } = useRuntimeConfig().public;
+import type { Release } from '~~/shared/types/release';
+
+const { androidUrl, githubRepo } = useRuntimeConfig().public;
+
+/* The download: the newest release with an APK, or the stable GitHub address while it loads. */
+const { data: releases } = await useFetch<Release[]>('/api/releases', { default: () => [] });
+const releasesPage = `https://github.com/${githubRepo}/releases`;
+const latest = computed(() => releases.value.find((release) => release.apkUrl) ?? null);
+const downloadUrl = computed(() => latest.value?.apkUrl ?? androidUrl ?? '');
+const size = (bytes: number | null) => (bytes ? `${(bytes / 1_048_576).toFixed(1)} MB` : '');
+/** UTC keeps the server's render and the browser's hydration on the same date. */
+const date = (iso: string) =>
+  iso
+    ? new Intl.DateTimeFormat('en-IN', {
+        day: 'numeric',
+        month: 'short',
+        year: 'numeric',
+        timeZone: 'UTC',
+      }).format(new Date(iso))
+    : '';
 
 /* How it works */
 const howEl = ref<HTMLElement | null>(null);
@@ -989,6 +1041,73 @@ h2 {
   color: var(--faint);
   font-size: 14px;
   text-wrap: balance;
+}
+
+/* The releases, torn off under the ticket. */
+.releases {
+  width: 100%;
+  max-width: 560px;
+  margin: 2px auto 0;
+  text-align: left;
+}
+.releases-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--hairline);
+}
+.releases-head .label {
+  margin: 0;
+}
+.releases-all {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--muted);
+  text-decoration: none;
+  white-space: nowrap;
+}
+.releases-all:hover {
+  color: var(--text);
+}
+.release {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 2px 16px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--hairline);
+  text-decoration: none;
+}
+.release:last-of-type {
+  padding-bottom: 2px;
+  border-bottom: 0;
+}
+.release-tag {
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  color: var(--text);
+}
+.release-meta {
+  grid-column: 1;
+  color: var(--faint);
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+.release-get {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+  align-self: center;
+  color: var(--blush);
+  font-size: 14px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.release:hover .release-tag {
+  color: var(--blush);
+}
+.release:hover .release-get {
+  color: var(--text);
 }
 
 @media (prefers-reduced-motion: reduce) {

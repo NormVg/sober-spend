@@ -58,6 +58,7 @@
     "typecheck": "tsc --noEmit",
     "check": "pnpm typecheck && pnpm lint && pnpm test && expo-doctor",
     "test": "jest",
+    "release:android": "node scripts/release-android.mjs",
     "deploy": "vercel deploy --prod --yes"
   },
   "private": true,
