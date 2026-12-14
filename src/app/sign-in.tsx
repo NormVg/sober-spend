@@ -40,8 +40,10 @@ export default function SignInScreen() {
         <Showcase />
 
         <View style={styles.bottom}>
-          <Logo size={72} />
-          <Wordmark size={48} tracking={-2} color={Colors.blush} />
+          <View style={styles.brand}>
+            <Wordmark size={40} tracking={-1.6} color={Colors.blush} />
+            <Logo size={44} />
+          </View>
           <Text variant="meta" style={styles.tagline}>
             Split it with friends. Keep your own tab honest.
           </Text>
@@ -195,6 +197,7 @@ const styles = StyleSheet.create({
   },
   outcomeDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: Colors.owed },
   bottom: { padding: Spacing.four, gap: Spacing.three },
+  brand: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two },
   tagline: { fontSize: 17, lineHeight: 24, marginBottom: Spacing.three },
   note: { textAlign: 'center', fontSize: 12 },
 });
