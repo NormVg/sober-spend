@@ -90,23 +90,23 @@ export default function ExpenseScreen() {
         refreshControl={<Refresh onRefresh={refetch} />}
         contentContainerStyle={styles.content}>
         <View>
-        <Animated.View entering={riseIn(0)}>
-          <ExpenseSummary expense={expense} ledger={ledger} />
-        </Animated.View>
-        <Animated.View entering={riseIn(120)}>
-          <MonthContext expense={expense} ledger={ledger} />
-        </Animated.View>
-        {canDelete && (
-          <Animated.View entering={riseIn(180)} style={styles.delete}>
-            <Button
-              label="Delete expense"
-              icon="trash"
-              variant="dangerGhost"
-              onPress={confirmDelete}
-              loading={remove.isPending}
-            />
+          <Animated.View entering={riseIn(0)}>
+            <ExpenseSummary expense={expense} ledger={ledger} />
           </Animated.View>
-        )}
+          <Animated.View entering={riseIn(120)}>
+            <MonthContext expense={expense} ledger={ledger} />
+          </Animated.View>
+          {canDelete && (
+            <Animated.View entering={riseIn(180)} style={styles.delete}>
+              <Button
+                label="Delete expense"
+                icon="trash"
+                variant="dangerGhost"
+                onPress={confirmDelete}
+                loading={remove.isPending}
+              />
+            </Animated.View>
+          )}
         </View>
         <Watermark />
       </ScrollView>
@@ -130,6 +130,8 @@ function ExpenseSummary({ expense, ledger }: { expense: Expense; ledger: Ledger 
   // Whoever paid first, then you, then everyone else.
   const rank = (id: string) => (id === expense.paidBy ? 0 : id === me ? 1 : 2);
   const people = [...expense.splits].sort((a, b) => rank(a.userId) - rank(b.userId));
+  // Who put it in, when it wasn't you.
+  const adder = expense.createdBy === me ? null : firstName(ledger.users[expense.createdBy], me);
 
   return (
     <View>
@@ -139,7 +141,10 @@ function ExpenseSummary({ expense, ledger }: { expense: Expense; ledger: Ledger 
           <Text variant="meta" style={{ color: kind.color }}>
             {kind.label}
           </Text>
-          <Text variant="meta">· {group ? `${group.name} · ${when}` : when}</Text>
+          <Text variant="meta">
+            · {group ? `${group.name} · ` : ''}
+            {when}
+          </Text>
         </View>
         <Text style={styles.what} numberOfLines={3}>
           {expense.description}
@@ -176,6 +181,11 @@ function ExpenseSummary({ expense, ledger }: { expense: Expense; ledger: Ledger 
           <Text variant="label">Total</Text>
           <Numeral minor={expense.amountMinor} size="large" color="blush" symbol animate />
         </View>
+        {adder ? (
+          <Text variant="meta" color="faint" style={styles.added}>
+            {adder} added this
+          </Text>
+        ) : null}
       </Receipt>
 
       <Outcome expense={expense} ledger={ledger} />
@@ -293,6 +303,7 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     gap: Spacing.three,
   },
+  added: { marginTop: Spacing.one },
   context: { marginHorizontal: -Spacing.three, paddingTop: Spacing.two },
   contextEmpty: { paddingHorizontal: Spacing.four, paddingTop: Spacing.two },
   delete: { marginTop: Spacing.four },

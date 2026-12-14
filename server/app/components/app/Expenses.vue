@@ -25,9 +25,7 @@
                   :name="CATEGORY_META[e.category].icon"
                   :size="14"
                   :style="{ color: CATEGORY_META[e.category].color }" />
-                <span class="where">{{
-                  flat ? `${whereOf(e, ledger)} · ${formatDay(e.createdAt)}` : whereOf(e, ledger)
-                }}</span>
+                <span class="where">{{ metaOf(e) }}</span>
               </span>
             </span>
             <span class="c-paid payer">
@@ -61,6 +59,14 @@ const props = defineProps<{
 }>();
 const { money } = useCurrency();
 const sheet = useSheet();
+/** The line under an expense: where, who added it when it wasn't you, and the day. */
+function metaOf(e: Expense) {
+  const adder =
+    e.createdBy === props.ledger.me.id ? null : `${nameOf(props.ledger, e.createdBy)} added`;
+  return [whereOf(e, props.ledger), adder, props.flat ? formatDay(e.createdAt) : null]
+    .filter(Boolean)
+    .join(' · ');
+}
 const sections = computed(() =>
   props.flat
     ? [{ key: 'all', title: '', data: props.expenses }]

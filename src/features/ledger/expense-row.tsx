@@ -35,7 +35,15 @@ export function ExpenseRow({
     : others.length === 0
       ? 'Just you'
       : `with ${others.map((id) => firstName(ledger.users[id], me)).join(', ')}`;
-  const meta = showDate ? `${where} · ${formatDay(expense.createdAt)}` : where;
+  // Who put it in, when it wasn't you.
+  const adder = expense.createdBy === me ? null : firstName(ledger.users[expense.createdBy], me);
+  const meta = [
+    where,
+    adder ? `${adder} added` : null,
+    showDate ? formatDay(expense.createdAt) : null,
+  ]
+    .filter(Boolean)
+    .join(' · ');
 
   const note =
     impact.kind === 'lent'

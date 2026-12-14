@@ -96,7 +96,8 @@ export function TabButton({
   useEffect(() => {
     focus.set(withTiming(isFocused ? 1 : 0, Curves.state));
     if (isFocused && layout) {
-      moveIndicator(ROW_PADDING + layout.x + INDICATOR_INSET, layout.width - INDICATOR_INSET * 2);
+      // onLayout measures from the row's own edge, padding already inside: add only the inset.
+      moveIndicator(layout.x + INDICATOR_INSET, layout.width - INDICATOR_INSET * 2);
     }
   }, [isFocused, layout, moveIndicator, focus]);
 

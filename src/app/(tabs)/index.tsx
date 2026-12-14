@@ -71,7 +71,7 @@ export default function HomeScreen() {
         ListHeaderComponent={
           sections.length > 0 ? (
             <Hero
-              label={`Your share · ${monthName()}`}
+              label={`${monthName()} so far`}
               minor={spent}
               caption={
                 <>
