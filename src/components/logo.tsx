@@ -1,20 +1,20 @@
 import { Image } from 'expo-image';
 
 const SOURCES = {
+  /** The chai glass and coin alone, on nothing: the in-app logo. */
+  mark: require('@/assets/images/logo-mark.png'),
   /** The app icon: the chai glass and coin on its maroon tile, corners rounded. */
   tile: require('@/assets/images/logo-tile.png'),
-  /** The chai glass and coin alone, on nothing, for light or busy backgrounds. */
-  mark: require('@/assets/images/logo-mark.png'),
 };
 
 /**
- * The Sober Spend logo: a rupee dropping into a cutting chai. `tile` (the default) carries its
- * own maroon background, so it reads on our dark ink; `mark` has none. Decorative by default,
- * since it sits beside the wordmark; pass `label` when it stands alone.
+ * The Sober Spend logo: a rupee dropping into a cutting chai. `mark` (the default) has no
+ * background, so it sits on the page; `tile` carries its own maroon background for the app
+ * icon and splash. Decorative by default; pass `label` when it stands alone.
  */
 export function Logo({
   size = 32,
-  variant = 'tile',
+  variant = 'mark',
   label,
 }: {
   size?: number;
