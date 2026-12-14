@@ -17,3 +17,5 @@ server/.output
 server/.data
 /dist
 server/.vercel
+# Scratch context from other sessions (can be hundreds of MB); never part of the app.
+/.context
