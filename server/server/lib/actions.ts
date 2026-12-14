@@ -10,6 +10,7 @@ import { newId } from './codes';
 import { apiError, one } from './errors';
 import { connectedTo } from './graph';
 import { MAX_AMOUNT_MINOR, MAX_PEOPLE } from './limits';
+import { notify } from './notifications';
 
 /**
  * The ledger's writes, shared by the app's API (server/api) and the AI connector (server/routes/mcp).
@@ -93,6 +94,18 @@ export async function addExpense(me: string, input: ExpenseInput): Promise<Expen
     return one(inserted);
   });
 
+  // Everyone the expense touches hears about it, except the one who added it.
+  await notify(
+    split.splits.map((s) => ({
+      userId: s.userId,
+      kind: 'expense' as const,
+      actorId: me,
+      groupId: row.groupId,
+      expenseId: row.id,
+      amountMinor: row.amountMinor,
+    })),
+  );
+
   return {
     id: row.id,
     description: row.description,
@@ -131,6 +144,7 @@ export async function settleUp(me: string, input: SettlementInput): Promise<Sett
       })
       .returning(),
   );
+  await notify([{ userId: withUserId, kind: 'settle', actorId: me, amountMinor }]);
   return {
     id: row.id,
     fromId: row.fromId,

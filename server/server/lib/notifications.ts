@@ -1,0 +1,80 @@
+import { and, desc, eq, isNull, sql } from 'drizzle-orm';
+
+import type { Notification, NotificationKind } from '#domain/types';
+
+import { db } from '../db/client';
+import { notification } from '../db/schema';
+import { newId } from './codes';
+
+/** The most anyone needs in one pull: a page of what happened, newest first. */
+const PAGE = 50;
+
+type NewNotification = {
+  userId: string;
+  kind: NotificationKind;
+  actorId: string;
+  groupId?: string | null;
+  expenseId?: string | null;
+  amountMinor?: number | null;
+};
+
+/**
+ * What happened while you were away. Written where the thing happened, read by the person
+ * it happened to: never a row for the person who did it.
+ */
+export async function notify(rows: NewNotification[]): Promise<void> {
+  const clean = rows.filter((r) => r.userId !== r.actorId);
+  if (clean.length === 0) return;
+  await db
+    .insert(notification)
+    .values(
+      clean.map((r) => ({
+        id: newId('ntf'),
+        userId: r.userId,
+        kind: r.kind,
+        actorId: r.actorId,
+        groupId: r.groupId ?? null,
+        expenseId: r.expenseId ?? null,
+        amountMinor: r.amountMinor ?? null,
+      })),
+    )
+    .onConflictDoNothing();
+}
+
+/** The newest notifications for one person, with how many are still unread. */
+export async function notificationsFor(me: string): Promise<{
+  notifications: Notification[];
+  unread: number;
+}> {
+  const rows = await db
+    .select()
+    .from(notification)
+    .where(eq(notification.userId, me))
+    .orderBy(desc(notification.createdAt))
+    .limit(PAGE);
+  const [unread] = await db
+    .select({ count: sql<number>`count(*)::int` })
+    .from(notification)
+    .where(and(eq(notification.userId, me), isNull(notification.readAt)));
+  return {
+    notifications: rows.map((r) => ({
+      id: r.id,
+      kind: r.kind as NotificationKind,
+      actorId: r.actorId,
+      groupId: r.groupId,
+      expenseId: r.expenseId,
+      amountMinor: r.amountMinor,
+      createdAt: r.createdAt.toISOString(),
+      readAt: r.readAt?.toISOString() ?? null,
+    })),
+    unread: unread?.count ?? 0,
+  };
+}
+
+/** Marks everything of theirs as seen; opening the page is enough of a signal. */
+export async function markAllRead(me: string): Promise<void> {
+  await db
+    .update(notification)
+    .set({ readAt: new Date() })
+    .where(and(eq(notification.userId, me), isNull(notification.readAt)));
+}

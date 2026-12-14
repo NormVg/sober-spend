@@ -9,6 +9,7 @@ import { apiError } from './errors';
 import { connectedTo, orderedPair } from './graph';
 import { groupWithMembers, loadLedger } from './ledger';
 import { MAX_PEOPLE } from './limits';
+import { notify } from './notifications';
 
 /**
  * Ending a connection. Nothing ends while money is open between you and anyone it involves.
@@ -81,6 +82,9 @@ export async function addGroupMembers(
     throw apiError('invalid', `A group can have up to ${MAX_PEOPLE} people.`);
 
   await db.insert(groupMember).values(adding.map((userId) => ({ groupId: g.id, userId })));
+  await notify(
+    adding.map((userId) => ({ userId, kind: 'member' as const, actorId: me, groupId: g.id })),
+  );
   return (await groupWithMembers(g.id))!;
 }
 

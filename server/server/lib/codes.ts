@@ -10,6 +10,6 @@ export function shareCode(prefix: 'U' | 'G'): string {
   return `${prefix}-${out}`;
 }
 
-export function newId(prefix: 'grp' | 'exp' | 'stl'): string {
+export function newId(prefix: 'grp' | 'exp' | 'stl' | 'ntf'): string {
   return `${prefix}_${randomUUID().replaceAll('-', '')}`;
 }

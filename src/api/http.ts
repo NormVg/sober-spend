@@ -74,4 +74,6 @@ export const httpApi: Api = {
   settleUp: (input) => request('POST', '/api/settlements', input),
   removeFriend: (id) => request('DELETE', `/api/friends/${encodeURIComponent(id)}`),
   leaveGroup: (id) => request('POST', `/api/groups/${encodeURIComponent(id)}/leave`),
+  getNotifications: () => request('GET', '/api/notifications'),
+  markNotificationsRead: () => request('POST', '/api/notifications/read'),
 };

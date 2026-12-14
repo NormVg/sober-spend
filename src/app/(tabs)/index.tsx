@@ -1,16 +1,18 @@
 import { router } from 'expo-router';
-import { SectionList } from 'react-native';
+import { Pressable, SectionList, StyleSheet, View } from 'react-native';
 
-import { useLedger } from '@/api';
+import { useLedger, useNotifications } from '@/api';
 import { BalancePill } from '@/components/balance-pill';
 import { IconButton } from '@/components/button';
 import { Hero } from '@/components/hero';
+import { Icon } from '@/components/icon';
 import { Refresh } from '@/components/refresh';
 import { EmptyState, ErrorState, Loading, Screen } from '@/components/screen';
 import { SectionLabel } from '@/components/section-label';
 import { Text } from '@/components/text';
 import { TopBar } from '@/components/top-bar';
 import { Watermark } from '@/components/watermark';
+import { Colors } from '@/constants/theme';
 import { monthRange, shareOf, spentBy } from '@/domain/balances';
 import { CATEGORY_META } from '@/features/ledger/categories';
 import { peopleBalances, totals } from '@/features/ledger/derive';
@@ -26,11 +28,17 @@ import { formatMoney } from '@/lib/money';
 export default function HomeScreen() {
   const currency = useCurrency();
   const { data: ledger, error, isPending, refetch } = useLedger();
+  const { data: notifications } = useNotifications();
 
   const bar = (
     <TopBar
       wordmark
-      right={<IconButton icon="scan" label="Scan a code" onPress={() => router.push('/scan')} />}
+      right={
+        <>
+          <Bell unread={notifications?.unread ?? 0} />
+          <IconButton icon="scan" label="Scan a code" onPress={() => router.push('/scan')} />
+        </>
+      }
     />
   );
 
@@ -119,3 +127,43 @@ export default function HomeScreen() {
     </Screen>
   );
 }
+
+/** The bell: a quiet way in, with a dot while something hasn't been seen. */
+function Bell({ unread }: { unread: number }) {
+  return (
+    <Pressable
+      onPress={() => router.push('/notifications')}
+      accessibilityRole="button"
+      accessibilityLabel={unread ? `${unread} new notifications` : 'Notifications'}
+      hitSlop={4}
+      style={styles.bellHit}>
+      <View style={styles.bellWell}>
+        <Icon name="bell" size={20} color={Colors.text} />
+        {unread > 0 && <View style={styles.bellDot} />}
+      </View>
+    </Pressable>
+  );
+}
+
+const styles = StyleSheet.create({
+  bellHit: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
+  bellWell: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    borderCurve: 'continuous',
+    backgroundColor: Colors.surface,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  bellDot: {
+    position: 'absolute',
+    top: 8,
+    right: 8,
+    width: 8,
+    height: 8,
+    borderRadius: 4,
+    borderCurve: 'continuous',
+    backgroundColor: Colors.blush,
+  },
+});

@@ -4,6 +4,7 @@ import type {
   Group,
   GroupId,
   Ledger,
+  Notification,
   Settlement,
   User,
   UserId,
@@ -62,4 +63,8 @@ export interface Api {
     amountMinor: number;
     direction: 'i_paid' | 'they_paid';
   }): Promise<Settlement>;
+  /** What happened lately, newest first, with how many are still unread. */
+  getNotifications(): Promise<{ notifications: Notification[]; unread: number }>;
+  /** The page was open, so everything of mine is seen. */
+  markNotificationsRead(): Promise<void>;
 }

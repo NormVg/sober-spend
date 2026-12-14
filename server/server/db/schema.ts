@@ -121,3 +121,31 @@ export const settlement = pgTable(
     check('settlement_different_people', sql`${t.fromId} <> ${t.toId}`),
   ],
 );
+
+/**
+ * What happened while you were away: someone added an expense in a group you're in, put
+ * you in a group, or recorded a payment between you. One row per recipient; the actor is
+ * never the recipient. `readAt` is null until they've seen it.
+ */
+export const notification = pgTable(
+  'notification',
+  {
+    id: text().primaryKey(),
+    userId: text()
+      .notNull()
+      .references(() => user.id, { onDelete: 'cascade' }),
+    kind: text().notNull(),
+    actorId: text()
+      .notNull()
+      .references(() => user.id, { onDelete: 'cascade' }),
+    groupId: text().references(() => group.id, { onDelete: 'cascade' }),
+    expenseId: text().references(() => expense.id, { onDelete: 'cascade' }),
+    amountMinor: integer(),
+    createdAt: timestamp({ withTimezone: true }).defaultNow().notNull(),
+    readAt: timestamp({ withTimezone: true }),
+  },
+  (t) => [
+    index('notification_user_idx').on(t.userId, t.createdAt),
+    check('notification_actor_not_recipient', sql`${t.userId} <> ${t.actorId}`),
+  ],
+);

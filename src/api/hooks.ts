@@ -27,6 +27,26 @@ function useLedgerMutation<K extends keyof Api>(method: K) {
   });
 }
 
+/** What happened lately: a page of notifications with how many are unread. */
+export const notificationsKey = ['notifications'] as const;
+export function useNotifications() {
+  const { session } = useSession();
+  return useQuery({
+    queryKey: [...notificationsKey, session?.userId],
+    queryFn: () => api.getNotifications(),
+    enabled: !!session,
+  });
+}
+
+/** Opening the page is enough of a signal that they've been seen. */
+export function useMarkNotificationsRead() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: () => api.markNotificationsRead(),
+    onSuccess: () => client.invalidateQueries({ queryKey: notificationsKey }),
+  });
+}
+
 export const useAddExpense = () => useLedgerMutation('addExpense');
 export const useDeleteExpense = () => useLedgerMutation('deleteExpense');
 export const useSettleUp = () => useLedgerMutation('settleUp');
