@@ -1,0 +1,42 @@
+Copyright © 2026 TaoHQ. All rights reserved.
+
+This repository and its contents — source code, assets, database schema, copy and design (the
+"Software") — are proprietary and confidential. They are made publicly viewable for inspection and
+evaluation only.
+
+No licence, express or implied, is granted to use, copy, modify, merge, publish, distribute,
+sublicense, sell, host, run or create derivative works of the Software, in whole or in part, for any
+purpose. In particular, you may not:
+
+  1. use the Software in any product or service, commercial or non-commercial;
+  2. deploy, host or run the Software, or any part of it, on any server or device;
+  3. copy or incorporate the Software, or any part of it, into another project, including its
+     source code, assets, copy, design language and database schema;
+  4. redistribute the Software in source or binary form, including as a compiled application,
+     container image, package or fork;
+  5. use the Software, or any part of it, to train, fine-tune or otherwise develop machine-learning
+     models.
+
+Viewing this repository on GitHub, and cloning it locally for personal inspection, is permitted
+solely to evaluate it. All rights not expressly granted are reserved by the copyright holder.
+
+Names and marks. "Sober Spend", the chai-and-coin logo and the raspberry wordmark are marks of
+TaoHQ. No right to use them is granted by this licence.
+
+Contributions. By submitting a pull request, patch or any other contribution, you assign to TaoHQ
+all right, title and interest in that contribution, and agree that it may be used, relicensed or
+distributed without restriction or compensation.
+
+Third-party components. The Software depends on third-party open-source packages, which remain
+under their own licences; those licences apply to those components only, and nothing in this
+licence modifies them.
+
+No warranty. THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED,
+INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND
+NONINFRINGEMENT.
+
+Limitation of liability. IN NO EVENT SHALL THE COPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM, DAMAGES OR
+OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN
+CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+
+Licensing enquiries: https://taohq.org
