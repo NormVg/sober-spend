@@ -107,7 +107,7 @@ function AddPeopleForm({
         keyboardShouldPersistTaps="handled"
         automaticallyAdjustKeyboardInsets
         contentContainerStyle={styles.content}>
-        {candidates.length > 3 ? (
+        {candidates.length > 0 ? (
           <SearchField
             value={query}
             onChangeText={setQuery}

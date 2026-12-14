@@ -6,7 +6,7 @@
       <p class="meta">
         Everyone you’re connected to, straight into {{ group.name }}. No code to scan.
       </p>
-      <AppSearch v-if="candidates.length > 3" v-model="query" placeholder="Search your people" />
+      <AppSearch v-if="candidates.length" v-model="query" placeholder="Search your people" />
       <ul v-if="shown.length" class="people">
         <li v-for="id in shown" :key="id">
           <button
