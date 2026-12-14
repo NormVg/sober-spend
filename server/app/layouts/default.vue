@@ -22,7 +22,7 @@
           <NuxtLink to="/delete-account">Delete your account</NuxtLink>
           <a href="https://taohq.org" rel="noopener">TaoHQ</a>
         </nav>
-        <p class="fine">© {{ year }} TaoHQ. Made for splitting dinners, not friendships.</p>
+        <p class="fine">© {{ year }} TaoHQ. Made for knowing your money, and keeping your friends.</p>
       </div>
       <!-- The wordmark, set to the full width of the column. -->
       <div class="wrap">

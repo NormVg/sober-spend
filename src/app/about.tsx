@@ -19,17 +19,17 @@ export default function AboutScreen() {
           <Logo size={88} />
           <Wordmark size={36} tracking={-1.2} />
         </View>
-        <Text style={styles.lead}>Split bills with friends without the awkward maths.</Text>
-        <Text style={styles.body}>
-          Add what you spent, choose who it was for, and Sober Spend keeps one running balance with
-          each person across every group. When money changes hands, record it and you’re square.
+        <Text style={styles.lead}>
+          Track your spending, and split bills with friends without the awkward maths.
         </Text>
         <Text style={styles.body}>
-          It also keeps track of your own spending, so you can see where a month went.
+          Add what you spend, alone or with friends. Your own month stays in view, day by day, and
+          when you share a bill Sober Spend keeps one running balance with each person across every
+          group.
         </Text>
         <Text style={styles.body}>
-          No ads, no tracking, and your data is never sold. Friends see only what you share with
-          them.
+          When money changes hands, record it and you’re square. No ads, no tracking, and your data
+          is never sold. Friends see only what you share with them.
         </Text>
         <View style={styles.facts}>
           <Fact label="Version" value={Constants.expoConfig?.version ?? '—'} />

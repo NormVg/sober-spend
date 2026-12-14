@@ -10,19 +10,20 @@ export default defineNuxtConfig({
   app: {
     head: {
       htmlAttrs: { lang: 'en' },
-      title: 'Sober Spend — split it with friends',
+      title: 'Sober Spend — track your money, split with friends',
       meta: [
         { name: 'viewport', content: 'width=device-width, initial-scale=1' },
         {
           name: 'description',
           content:
-            'Split bills with friends by scanning a code. One balance per person across every group, and your own monthly tab.',
+            'Track what you spend, month by month. Split bills with friends when you share one, with one balance per person across every group.',
         },
         { name: 'theme-color', content: '#0B0909' },
-        { property: 'og:title', content: 'Sober Spend — split it with friends' },
+        { property: 'og:title', content: 'Sober Spend — track your money, split with friends' },
         {
           property: 'og:description',
-          content: 'Scan a friend’s code, split the bill, see one balance per person.',
+          content:
+            'Track your month, and split bills with friends when you share one. One balance per person across every group.',
         },
         { property: 'og:type', content: 'website' },
         { property: 'og:site_name', content: 'Sober Spend' },
@@ -36,10 +37,11 @@ export default defineNuxtConfig({
             'The Sober Spend logo, a rupee dropping into a cutting chai, over a faint repeating sober.spend watermark',
         },
         { name: 'twitter:card', content: 'summary_large_image' },
-        { name: 'twitter:title', content: 'Sober Spend — split it with friends' },
+        { name: 'twitter:title', content: 'Sober Spend — track your money, split with friends' },
         {
           name: 'twitter:description',
-          content: 'Scan a friend’s code, split the bill, see one balance per person.',
+          content:
+            'Track your month, and split bills with friends when you share one. One balance per person across every group.',
         },
         { name: 'twitter:image', content: 'https://soberspend.taohq.org/og-watermark.png' },
         {

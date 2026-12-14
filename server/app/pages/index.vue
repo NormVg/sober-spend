@@ -3,11 +3,11 @@
     <!-- Hero: the receipt prints; the one line that matters lands under it. -->
     <section class="wrap hero">
       <div class="hero-copy">
-        <p class="label">For friends who split things</p>
-        <h1>Split the bill.<br /><span class="keep">Keep the friends.</span></h1>
+        <p class="label">Your money, in one place</p>
+        <h1>Know your money.<br /><span class="keep">Split it with friends.</span></h1>
         <p class="lede">
-          Scan a friend’s code, add what you paid, and Sober Spend keeps one honest number per
-          person — across every trip, flat and dinner.
+          Your own tab, month by month. When you share a bill, Sober Spend keeps one honest number
+          per person across every trip, flat and dinner.
         </p>
         <div class="ctas">
           <a href="/app" class="btn btn-primary">Open in your browser</a>
@@ -24,7 +24,7 @@
     <section ref="howEl" class="wrap split how" :class="{ in: howIn }">
       <div class="copy">
         <p class="label reveal">How it works</p>
-        <h2 class="reveal" style="--d: 60ms">Scan. Split. Settle.</h2>
+        <h2 class="reveal" style="--d: 60ms">Track. Split. Settle.</h2>
         <ol class="steps">
           <li
             v-for="(step, i) in steps"
@@ -75,12 +75,12 @@
     <!-- One balance per person: point at a friend and their groups fold into one number. -->
     <section ref="peopleEl" class="wrap split" :class="{ in: peopleIn }">
       <div class="copy">
-        <p class="label reveal">People</p>
+        <p class="label reveal">Shared money</p>
         <h2 class="reveal" style="--d: 60ms">One number per person.</h2>
         <p class="reveal" style="--d: 120ms">
-          Riya is up ₹1,130 on the Goa trip and down ₹280 on the flat. You don’t have to do that
-          maths: she owes you ₹850, full stop. Point at a friend and watch their groups fold into
-          one.
+          Split bills without the clutter. Riya is up ₹1,130 on the Goa trip and down ₹280 on the
+          flat. You don’t have to do that maths: she owes you ₹850, full stop. Point at a friend and
+          watch their groups fold into one.
         </p>
       </div>
       <ClientOnly>
@@ -165,10 +165,10 @@
     <section ref="tabEl" class="wrap split" :class="{ in: tabIn }">
       <div class="copy">
         <p class="label reveal">Your tab</p>
-        <h2 class="reveal" style="--d: 60ms">Your own month, too.</h2>
+        <h2 class="reveal" style="--d: 60ms">Your own month, first.</h2>
         <p class="reveal" style="--d: 120ms">
-          Every share you owe and everything you spend alone adds up to one number for the month,
-          day by day, so you can see where it went.
+          Everything you spend, alone or with friends, adds up to one number for the month, day by
+          day, so you can see where it went.
         </p>
         <div class="month-total reveal" style="--d: 180ms">
           <span class="label">December so far</span>
@@ -216,10 +216,11 @@
     <section ref="aiEl" class="wrap split reverse" :class="{ in: aiIn }">
       <div class="copy">
         <p class="label reveal">In your AI app</p>
-        <h2 class="reveal" style="--d: 60ms">Ask Claude who owes you.</h2>
+        <h2 class="reveal" style="--d: 60ms">Ask Claude where your money went.</h2>
         <p class="reveal" style="--d: 120ms">
           Add Sober Spend as a connector in Claude, ChatGPT or any app that speaks MCP. Sign in with
-          Google, choose what it may do, then just ask, or paste a bill and have it split.
+          Google, choose what it may do, then ask about your month, or paste a bill and have it
+          split.
         </p>
         <div class="connector reveal" style="--d: 180ms">
           <span class="label">Connector address</span>
@@ -250,13 +251,13 @@
       <div class="paper chat reveal" style="--d: 100ms">
         <p class="turn">
           <span class="label">You</span>
-          Split ₹2,400 dinner with Aman and Riya.
+          What did I spend on food this month?
         </p>
         <div class="perf" />
         <p class="turn answer">
           <span class="label">Claude · Sober Spend</span>
-          Added “Dinner”, ₹2,400: you, Aman and Riya pay ₹800 each. Riya now owes you
-          <span class="num owed">₹1,650</span>.
+          ₹4,820 across 12 food expenses. Your biggest was the Goa dinner at ₹1,200. Riya still
+          owes you <span class="num owed">₹1,650</span>.
         </p>
       </div>
     </section>
@@ -290,11 +291,14 @@ const howEl = ref<HTMLElement | null>(null);
 const howIn = useInView(howEl);
 const steps = [
   {
-    title: 'Scan their code',
-    body: 'Every person and group has a QR. One scan and you’re connected.',
+    title: 'Add what you spend',
+    body: 'Your own tab, day by day, with every expense tagged by kind.',
   },
-  { title: 'Add what you paid', body: 'Equal or exact. Whatever’s left over fills itself in.' },
-  { title: 'Settle up', body: 'Pay them back however you like, then mark it in two taps.' },
+  {
+    title: 'Split when you’re with friends',
+    body: 'Scan their code, add the bill, and everyone’s share is worked out.',
+  },
+  { title: 'Settle up', body: 'Pay however you like, then record it. One balance per person.' },
 ];
 const SEATS = ['you', 'Aman', 'Riya', 'Kabir', 'Meera', 'Dev'];
 /** The figure reads out "4 ways"; at rest it's split three ways. */
@@ -445,7 +449,7 @@ async function copyAddr() {
   }
 }
 
-useHead({ title: 'Sober Spend — split it with friends' });
+useHead({ title: 'Sober Spend — track your money, split with friends' });
 </script>
 
 <style scoped>

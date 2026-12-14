@@ -5,9 +5,9 @@
     <p class="updated">Last updated 13 December 2026</p>
 
     <p>
-      Sober Spend is an app for splitting expenses with friends and keeping track of your own. This
-      page says what we collect, why, who can see it, and how to delete it. It covers the Sober
-      Spend apps for Android and iOS and the service at soberspend.taohq.org, run by TaoHQ.
+      Sober Spend is a personal money tracker with bill splitting for friends. This page says what
+      we collect, why, who can see it, and how to delete it. It covers the Sober Spend apps for
+      Android and iOS and the service at soberspend.taohq.org, run by TaoHQ.
     </p>
 
     <h2>What we collect</h2>

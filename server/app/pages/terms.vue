@@ -12,8 +12,8 @@
 
     <h2>What Sober Spend is</h2>
     <p>
-      A ledger for splitting expenses with friends and keeping track of your own. It records what
-      you and the people you split with tell it, and works out who owes whom.
+      A personal money tracker with bill splitting for friends. It records what you and the people
+      you split with tell it, and works out who owes whom.
       <strong>It never moves money.</strong> Settling up in Sober Spend only records a payment you
       made some other way. It isn’t a bank, a payment service, or financial advice.
     </p>

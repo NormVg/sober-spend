@@ -1,17 +1,19 @@
 # Sober Spend
 
-Split bills with friends. Personal expense tracking comes second.
+Track your spending. Split bills with friends when you need to.
+
+Your own tab comes first: every expense, day by day, with a month total. When you share a bill, Sober Spend keeps one balance per person across every group.
 
 Everyone has an account, and every account and group has a QR code. Scanning it adds a friend or joins a group, so nobody has to type an email or hunt for a username.
 
 ## Features
 
+- Personal expense tracking with a month-progress home view.
 - QR connect: `soberspend://connect/<CODE>`. Codes starting `U-` add a person, codes starting `G-` join a group.
 - Person-wise balances: the People tab shows one balance per person, combining every shared group and direct expense.
 - Groups, with each member's share of group spend.
 - Equal or exact-amount splits. The remainder is assigned automatically so shares always sum to the total.
 - Settle up.
-- Personal expense tracking with a month-progress home view.
 - One app-wide currency, INR or USD.
 
 ## Stack

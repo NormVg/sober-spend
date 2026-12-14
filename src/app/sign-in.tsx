@@ -45,7 +45,7 @@ export default function SignInScreen() {
             <Logo size={44} />
           </View>
           <Text variant="meta" style={styles.tagline}>
-            Split it with friends. Keep your own tab honest.
+            Track your spending. Split it with friends.
           </Text>
           <Button
             label="Continue with Google"

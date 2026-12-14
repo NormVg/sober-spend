@@ -3,10 +3,10 @@
     <section class="pitch">
       <NuxtLink to="/" class="brand"><AppLogo :size="44" /><AppWordmark /></NuxtLink>
       <div class="words">
-        <h1>Split it with friends. Keep your own tab honest.</h1>
+        <h1>Track your spending. Split it with friends.</h1>
         <p class="lead">
-          One balance per person across every trip, flat and dinner. Add a bill, and everyone sees
-          what they owe.
+          Your own tab, month by month. When you share a bill, one balance per person across every
+          trip, flat and dinner.
         </p>
         <button class="b b-primary b-wide go" type="button" :disabled="busy" @click="go">
           <AppIcon name="google" :size="20" />{{

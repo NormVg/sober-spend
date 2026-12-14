@@ -42,8 +42,8 @@ Docs: https://docs.expo.dev/eas/index.md
 
 ## Product
 
-Sober Spend is a bill-splitting app for friends, with personal expense tracking second.
-Everyone has an account. Each account and group has a QR code (`soberspend://connect/<CODE>`);
+Sober Spend is a personal money tracking app with bill splitting for friends. Your own tab
+comes first; splitting is there when you share something. Everyone has an account. Each account and group has a QR code (`soberspend://connect/<CODE>`);
 scanning it adds a friend (`U-…`) or joins a group (`G-…`). The People tab is person-wise: one
 balance per person combining every shared group and direct expense.
 
