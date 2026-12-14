@@ -43,10 +43,9 @@ export function Watermark() {
 
 const styles = StyleSheet.create({
   wrap: {
-    marginTop: 'auto',
     paddingHorizontal: Spacing.four,
-    paddingTop: Spacing.five,
-    paddingBottom: Spacing.four,
+    paddingTop: Spacing.six,
+    paddingBottom: 0,
     opacity: 0.9,
   },
   word: {

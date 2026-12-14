@@ -8,7 +8,6 @@ import { Hero } from '@/components/hero';
 import { Refresh } from '@/components/refresh';
 import { EmptyState, ErrorState, Loading, Screen } from '@/components/screen';
 import { SectionLabel } from '@/components/section-label';
-import { FAB_CLEARANCE } from '@/components/tab-bar';
 import { Text } from '@/components/text';
 import { TopBar } from '@/components/top-bar';
 import { Watermark } from '@/components/watermark';
@@ -61,13 +60,14 @@ export default function HomeScreen() {
     <Screen>
       {bar}
       <SectionList
+        style={{ flex: 1 }}
         sections={sections}
         keyExtractor={(e) => e.id}
         stickySectionHeadersEnabled={false}
         refreshControl={<Refresh onRefresh={refetch} />}
-        contentContainerStyle={{ paddingBottom: FAB_CLEARANCE, flexGrow: 1 }}
+        contentContainerStyle={{ flexGrow: 1 }}
         ListFooterComponent={<Watermark />}
-        ListFooterComponentStyle={{ marginTop: 'auto' }}
+        ListFooterComponentStyle={{ flex: 1, justifyContent: 'flex-end' }}
         ListHeaderComponent={
           sections.length > 0 ? (
             <Hero

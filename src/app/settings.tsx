@@ -67,6 +67,7 @@ export default function SettingsScreen() {
     <Screen>
       <TopBar back />
       <ScrollView contentContainerStyle={styles.content}>
+        <View>
         <Text variant="title" accessibilityRole="header" style={styles.title}>
           Settings
         </Text>
@@ -172,6 +173,7 @@ export default function SettingsScreen() {
         <Text variant="meta" style={styles.about}>
           Sober Spend {Constants.expoConfig?.version ?? ''}
         </Text>
+        </View>
         <Watermark />
       </ScrollView>
     </Screen>
@@ -240,7 +242,11 @@ function Row({
 }
 
 const styles = StyleSheet.create({
-  content: { paddingHorizontal: Spacing.four, paddingBottom: Spacing.six, flexGrow: 1 },
+  content: {
+    paddingHorizontal: Spacing.four,
+    flexGrow: 1,
+    justifyContent: 'space-between',
+  },
   title: { marginTop: Spacing.two, marginBottom: Spacing.three },
   group: { marginTop: Spacing.four },
   groupLabel: { marginBottom: Spacing.two },

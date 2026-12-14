@@ -14,6 +14,7 @@ export default function AboutScreen() {
     <Screen>
       <TopBar back />
       <ScrollView contentContainerStyle={styles.content}>
+        <View>
         <View style={styles.mark}>
           <Logo size={88} />
           <Wordmark size={36} tracking={-1.2} />
@@ -34,6 +35,7 @@ export default function AboutScreen() {
           <Fact label="Version" value={Constants.expoConfig?.version ?? '—'} />
           <Fact label="Made by" value="TaoHQ" />
         </View>
+        </View>
         <Watermark />
       </ScrollView>
     </Screen>
@@ -52,9 +54,9 @@ function Fact({ label, value }: { label: string; value: string }) {
 const styles = StyleSheet.create({
   content: {
     paddingHorizontal: Spacing.four,
-    paddingBottom: Spacing.six,
     gap: Spacing.three,
     flexGrow: 1,
+    justifyContent: 'space-between',
   },
   mark: { marginTop: Spacing.three, marginBottom: Spacing.two, gap: Spacing.three },
   lead: { fontFamily: Fonts.bold, fontSize: 22, lineHeight: 29, color: Colors.text },

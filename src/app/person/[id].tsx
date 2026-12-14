@@ -146,10 +146,11 @@ export default function PersonScreen() {
     <Screen>
       {bar}
       <FlatList
+        style={{ flex: 1 }}
         data={expenses}
         keyExtractor={(e) => e.id}
         refreshControl={<Refresh onRefresh={refetch} />}
-        contentContainerStyle={{ paddingBottom: Spacing.six, flexGrow: 1 }}
+        contentContainerStyle={{ flexGrow: 1 }}
         ListHeaderComponent={
           <>
             <View style={styles.identity}>
@@ -227,7 +228,7 @@ export default function PersonScreen() {
             <Watermark />
           </>
         }
-        ListFooterComponentStyle={{ marginTop: 'auto' }}
+        ListFooterComponentStyle={{ flex: 1, justifyContent: 'space-between' }}
         ListEmptyComponent={
           <EmptyState
             art={[

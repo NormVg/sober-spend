@@ -10,7 +10,6 @@ import { LedgerRow } from '@/components/ledger-row';
 import { Refresh } from '@/components/refresh';
 import { SearchField } from '@/components/search-field';
 import { EmptyState, ErrorState, Loading, Screen } from '@/components/screen';
-import { FAB_CLEARANCE } from '@/components/tab-bar';
 import { Text } from '@/components/text';
 import { TopBar } from '@/components/top-bar';
 import { Watermark } from '@/components/watermark';
@@ -70,6 +69,7 @@ export default function GroupsScreen() {
     <Screen>
       {bar}
       <FlatList
+        style={{ flex: 1 }}
         data={groups}
         ListHeaderComponent={
           searchOpen ? (
@@ -84,7 +84,7 @@ export default function GroupsScreen() {
         }
         keyExtractor={(g) => g.id}
         refreshControl={<Refresh onRefresh={refetch} />}
-        contentContainerStyle={{ paddingBottom: FAB_CLEARANCE, flexGrow: 1 }}
+        contentContainerStyle={{ flexGrow: 1 }}
         renderItem={({ item, index }) => {
           const { myNet, spentMinor } = groupSummary(ledger, item);
           const words = groupWords(myNet);
@@ -113,26 +113,28 @@ export default function GroupsScreen() {
         }}
         ListFooterComponent={
           <>
-            {ledger.groups.length > 0 && !searching ? (
-              <>
-                <ActionRow
-                  icon="plus"
-                  title="Start a group"
-                  meta="For a trip, a flat, a regular dinner"
-                  onPress={() => router.push('/group/new')}
-                />
-                <ActionRow
-                  icon="scan"
-                  title="Join with a code"
-                  meta="Scan a group’s QR"
-                  onPress={() => router.push('/scan')}
-                />
-              </>
-            ) : null}
+            <View>
+              {ledger.groups.length > 0 && !searching ? (
+                <>
+                  <ActionRow
+                    icon="plus"
+                    title="Start a group"
+                    meta="For a trip, a flat, a regular dinner"
+                    onPress={() => router.push('/group/new')}
+                  />
+                  <ActionRow
+                    icon="scan"
+                    title="Join with a code"
+                    meta="Scan a group’s QR"
+                    onPress={() => router.push('/scan')}
+                  />
+                </>
+              ) : null}
+            </View>
             <Watermark />
           </>
         }
-        ListFooterComponentStyle={{ marginTop: 'auto' }}
+        ListFooterComponentStyle={{ flex: 1, justifyContent: 'space-between' }}
         ListEmptyComponent={
           searching ? (
             <Text variant="meta" style={styles.none}>

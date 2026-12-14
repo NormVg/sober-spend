@@ -89,6 +89,7 @@ export default function ExpenseScreen() {
       <ScrollView
         refreshControl={<Refresh onRefresh={refetch} />}
         contentContainerStyle={styles.content}>
+        <View>
         <Animated.View entering={riseIn(0)}>
           <ExpenseSummary expense={expense} ledger={ledger} />
         </Animated.View>
@@ -106,6 +107,7 @@ export default function ExpenseScreen() {
             />
           </Animated.View>
         )}
+        </View>
         <Watermark />
       </ScrollView>
     </Screen>
@@ -267,8 +269,8 @@ const styles = StyleSheet.create({
   content: {
     paddingHorizontal: Spacing.three,
     paddingTop: Spacing.two,
-    paddingBottom: Spacing.six,
     flexGrow: 1,
+    justifyContent: 'space-between',
   },
   kind: { flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: Spacing.two },
   what: {

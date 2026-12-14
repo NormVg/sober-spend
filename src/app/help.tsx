@@ -60,6 +60,7 @@ export default function HelpScreen() {
     <Screen>
       <TopBar back />
       <ScrollView contentContainerStyle={styles.content}>
+        <View>
         <Text variant="title" accessibilityRole="header" style={styles.title}>
           Help
         </Text>
@@ -89,6 +90,7 @@ export default function HelpScreen() {
           </Text>
           .
         </Text>
+        </View>
         <Watermark />
       </ScrollView>
     </Screen>
@@ -96,7 +98,11 @@ export default function HelpScreen() {
 }
 
 const styles = StyleSheet.create({
-  content: { paddingHorizontal: Spacing.four, paddingBottom: Spacing.six, flexGrow: 1 },
+  content: {
+    paddingHorizontal: Spacing.four,
+    flexGrow: 1,
+    justifyContent: 'space-between',
+  },
   title: { marginTop: Spacing.two, marginBottom: Spacing.three },
   item: {
     paddingVertical: Spacing.three,
