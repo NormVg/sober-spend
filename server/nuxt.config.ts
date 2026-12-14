@@ -26,6 +26,7 @@ export default defineNuxtConfig({
         },
         { property: 'og:type', content: 'website' },
         { property: 'og:site_name', content: 'Sober Spend' },
+        { property: 'og:url', content: 'https://soberspend.taohq.org/' },
         { property: 'og:image', content: 'https://soberspend.taohq.org/og-watermark.png' },
         { property: 'og:image:width', content: '1200' },
         { property: 'og:image:height', content: '630' },
@@ -35,7 +36,17 @@ export default defineNuxtConfig({
             'The Sober Spend logo, a rupee dropping into a cutting chai, over a faint repeating sober.spend watermark',
         },
         { name: 'twitter:card', content: 'summary_large_image' },
+        { name: 'twitter:title', content: 'Sober Spend — split it with friends' },
+        {
+          name: 'twitter:description',
+          content: 'Scan a friend’s code, split the bill, see one balance per person.',
+        },
         { name: 'twitter:image', content: 'https://soberspend.taohq.org/og-watermark.png' },
+        {
+          name: 'twitter:image:alt',
+          content:
+            'The Sober Spend logo, a rupee dropping into a cutting chai, over a faint repeating sober.spend watermark',
+        },
         { name: 'apple-mobile-web-app-title', content: 'Sober Spend' },
       ],
       // Sections start in their pre-animation state only when script runs (no flash without JS).
