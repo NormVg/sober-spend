@@ -67,6 +67,8 @@ export const httpApi: Api = {
   deleteAccount: () => request('DELETE', '/api/me'),
   connect: (code) => request('POST', '/api/connect', { code }),
   createGroup: (input) => request('POST', '/api/groups', input),
+  addGroupMembers: ({ groupId, userIds }) =>
+    request('POST', `/api/groups/${encodeURIComponent(groupId)}/members`, { userIds }),
   addExpense: (input) => request('POST', '/api/expenses', input),
   deleteExpense: (id) => request('DELETE', `/api/expenses/${encodeURIComponent(id)}`),
   settleUp: (input) => request('POST', '/api/settlements', input),

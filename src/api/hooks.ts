@@ -31,6 +31,7 @@ export const useAddExpense = () => useLedgerMutation('addExpense');
 export const useDeleteExpense = () => useLedgerMutation('deleteExpense');
 export const useSettleUp = () => useLedgerMutation('settleUp');
 export const useCreateGroup = () => useLedgerMutation('createGroup');
+export const useAddGroupMembers = () => useLedgerMutation('addGroupMembers');
 export const useConnect = () => useLedgerMutation('connect');
 export const useUpdateProfile = () => useLedgerMutation('updateProfile');
 export const useRemoveFriend = () => useLedgerMutation('removeFriend');

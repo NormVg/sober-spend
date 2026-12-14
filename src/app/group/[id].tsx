@@ -2,6 +2,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { Alert, FlatList, StyleSheet, View } from 'react-native';
 
 import { useLeaveGroup, useLedger } from '@/api';
+import { ActionRow } from '@/components/action-row';
 import { Avatar, personColor } from '@/components/avatar';
 import { Button, IconButton } from '@/components/button';
 import { Hero } from '@/components/hero';
@@ -84,6 +85,11 @@ export default function GroupScreen() {
   const words = groupWords(myNet);
   const members = [...group.memberIds].sort((a, b) => (nets.get(b) ?? 0) - (nets.get(a) ?? 0));
   const lastOne = group.memberIds.length <= 1;
+  // People you're connected to who aren't in the group yet: add them without a code.
+  const connected = new Set(ledger.friendIds);
+  for (const g of ledger.groups)
+    for (const m of g.memberIds) if (m !== ledger.me.id) connected.add(m);
+  const canAdd = [...connected].some((id) => !group.memberIds.includes(id));
   // Balances are person-wise: you can leave once you're square with everyone in the group.
   const openWith = group.memberIds.filter(
     (m) =>
@@ -195,6 +201,17 @@ export default function GroupScreen() {
                 />
               );
             })}
+
+            {canAdd && (
+              <ActionRow
+                icon="plus"
+                title="Add people"
+                meta="Pick from people you already know"
+                onPress={() =>
+                  router.push({ pathname: '/group/add', params: { groupId: group.id } })
+                }
+              />
+            )}
 
             {expenses.length > 0 && (
               <SectionLabel aside={`${expenses.length}`}>Expenses</SectionLabel>

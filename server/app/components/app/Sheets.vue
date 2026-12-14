@@ -23,6 +23,7 @@
           <SheetExpense v-else-if="sheet.name.value === 'expense'" />
           <SheetSettle v-else-if="sheet.name.value === 'settle'" />
           <SheetGroup v-else-if="sheet.name.value === 'group'" />
+          <SheetMembers v-else-if="sheet.name.value === 'members'" />
           <SheetCode v-else-if="sheet.name.value === 'code'" />
           <SheetScan v-else-if="sheet.name.value === 'scan'" />
         </div>
@@ -41,6 +42,7 @@ const TITLES: Record<SheetName, string> = {
   expense: 'Expense',
   settle: 'Settle up',
   group: 'New group',
+  members: 'Add people',
   code: 'Code',
   scan: 'Scan a code',
 };

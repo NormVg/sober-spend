@@ -119,6 +119,7 @@ export default function RootLayout() {
               <Stack.Screen name="expense/[id]" />
               <Stack.Screen name="expense/new" options={sheetOptions} />
               <Stack.Screen name="group/new" options={sheetOptions} />
+              <Stack.Screen name="group/add" options={sheetOptions} />
               <Stack.Screen name="settle" options={sheetOptions} />
               <Stack.Screen name="scan" options={sheetOptions} />
               <Stack.Screen name="qr" options={sheetOptions} />

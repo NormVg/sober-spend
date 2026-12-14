@@ -49,6 +49,8 @@ export interface Api {
   /** Connect by a scanned or typed code: add a friend (U-…) or join a group (G-…). */
   connect(code: string): Promise<ConnectResult>;
   createGroup(input: { name: string; memberIds: UserId[] }): Promise<Group>;
+  /** Adds people you're connected to straight into a group; returns it as it now stands. */
+  addGroupMembers(input: { groupId: GroupId; userIds: UserId[] }): Promise<Group>;
   addExpense(input: NewExpense): Promise<Expense>;
   deleteExpense(id: string): Promise<void>;
   /** Removes a direct friend; refused while money is open between you outside groups. */

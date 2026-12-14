@@ -43,6 +43,10 @@ export const api = {
     }),
   createGroup: (input: { name: string; memberIds: UserId[] }) =>
     call<Group>('POST', '/api/groups', input),
+  addGroupMembers: (input: { groupId: string; userIds: UserId[] }) =>
+    call<Group>('POST', `/api/groups/${encodeURIComponent(input.groupId)}/members`, {
+      userIds: input.userIds,
+    }),
   addExpense: (input: {
     description: string;
     amountMinor: number;
@@ -132,7 +136,7 @@ export function useToast() {
   return { message, show };
 }
 
-export type SheetName = 'add' | 'expense' | 'settle' | 'group' | 'code' | 'scan';
+export type SheetName = 'add' | 'expense' | 'settle' | 'group' | 'members' | 'code' | 'scan';
 
 /**
  * Sheets (add an expense, settle, a code…) open over the page as dialogs, named in the URL

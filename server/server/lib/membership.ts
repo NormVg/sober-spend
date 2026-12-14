@@ -1,12 +1,14 @@
 import { and, eq } from 'drizzle-orm';
 
 import { pairBalance } from '#domain/balances';
+import type { Group } from '#domain/types';
 
 import { db } from '../db/client';
 import { friendship, group, groupMember } from '../db/schema';
 import { apiError } from './errors';
-import { orderedPair } from './graph';
-import { loadLedger } from './ledger';
+import { connectedTo, orderedPair } from './graph';
+import { groupWithMembers, loadLedger } from './ledger';
+import { MAX_PEOPLE } from './limits';
 
 /**
  * Ending a connection. Nothing ends while money is open between you and anyone it involves.
@@ -51,6 +53,35 @@ export async function leaveGroup(
       .delete(groupMember)
       .where(and(eq(groupMember.groupId, g.id), eq(groupMember.userId, me)));
   return { name: g.name, deleted };
+}
+
+/**
+ * Adds people straight into a group, no code to scan. The person adding must be in the group,
+ * and everyone added must be connected to them (a friend, or someone they share a group with),
+ * so nobody can pull a stranger in.
+ */
+export async function addGroupMembers(
+  me: string,
+  groupId: string,
+  userIds: string[],
+): Promise<Group> {
+  const ledger = await loadLedger(me);
+  const g = ledger.groups.find((x) => x.id === groupId);
+  if (!g) throw apiError('not_found', 'You’re not in that group any more.');
+
+  const wanted = [...new Set(userIds)].filter((id) => id !== me);
+  const connected = await connectedTo(db, me);
+  const strangers = wanted.filter((id) => !connected.has(id));
+  if (strangers.length > 0)
+    throw apiError('forbidden', 'You can only add people you’re connected to.');
+
+  const adding = wanted.filter((id) => !g.memberIds.includes(id));
+  if (adding.length === 0) return g;
+  if (g.memberIds.length + adding.length > MAX_PEOPLE)
+    throw apiError('invalid', `A group can have up to ${MAX_PEOPLE} people.`);
+
+  await db.insert(groupMember).values(adding.map((userId) => ({ groupId: g.id, userId })));
+  return (await groupWithMembers(g.id))!;
 }
 
 function pairWhere(a: string, b: string) {

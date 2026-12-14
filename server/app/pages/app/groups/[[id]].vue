@@ -136,6 +136,13 @@
                 <b :class="net(id) ? 't-text' : 't-settled'">{{ money(Math.abs(net(id))) }}</b>
               </component>
             </div>
+            <button
+              v-if="canAdd"
+              class="b b-quiet add-people"
+              type="button"
+              @click="sheet.open('members', { group: open.id })">
+              <AppIcon name="plus" :size="18" /> Add people you know
+            </button>
 
             <p class="small-caps section">Expenses · {{ summary.expenses.length }}</p>
             <AppExpenses
@@ -225,6 +232,16 @@ const shown = computed(() =>
   ),
 );
 const lastOne = computed(() => (open.value?.memberIds.length ?? 0) <= 1);
+// People you're connected to who aren't in the group yet: add them without a code.
+const canAdd = computed(() => {
+  const l = ledger.value;
+  const g = open.value;
+  if (!l || !g) return false;
+  const connected = new Set(l.friendIds);
+  for (const other of l.groups)
+    for (const id of other.memberIds) if (id !== l.me.id) connected.add(id);
+  return [...connected].some((id) => !g.memberIds.includes(id));
+});
 // Balances are person-wise: you can leave once you're square with everyone in the group.
 const openWith = computed(() =>
   open.value && ledger.value
@@ -253,6 +270,9 @@ useHead({ title: () => found.value?.name ?? 'Groups' });
 }
 .none {
   padding: 12px 4px;
+}
+.add-people {
+  margin-top: 12px;
 }
 .list-label {
   margin: 0 0 8px;
