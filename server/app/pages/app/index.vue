@@ -91,7 +91,7 @@
               </span>
             </NuxtLink>
             <NuxtLink v-if="people.length > 5" to="/app/people" class="b b-ghost more"
-              >All {{ people.length }} people</NuxtLink
+              >All {{ peopleCount(people.length) }}</NuxtLink
             >
           </section>
         </aside>

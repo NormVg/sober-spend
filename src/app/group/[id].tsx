@@ -22,6 +22,7 @@ import { ExpenseRow } from '@/features/ledger/expense-row';
 import { useCurrency } from '@/features/settings/currency';
 import { formatMoney } from '@/lib/money';
 import { goBack } from '@/lib/navigation';
+import { peopleCount } from '@/lib/plural';
 
 export default function GroupScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -144,8 +145,8 @@ export default function GroupScreen() {
             <View style={styles.heading}>
               <Text variant="title">{group.name}</Text>
               <Text variant="meta">
-                {group.memberIds.length} people · {formatMoney(spentMinor, currency.code)} spent
-                together
+                {peopleCount(group.memberIds.length)} · {formatMoney(spentMinor, currency.code)}{' '}
+                spent together
               </Text>
             </View>
             <Hero

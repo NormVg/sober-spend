@@ -1,5 +1,5 @@
 <template>
-  <span class="stack" :aria-label="`${names.length} people`">
+  <span class="stack" :aria-label="peopleCount(names.length)">
     <AppAvatar
       v-for="(n, i) in names.slice(0, 4)"
       :key="i"

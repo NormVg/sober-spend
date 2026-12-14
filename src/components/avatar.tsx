@@ -4,6 +4,7 @@ import { StyleSheet, View } from 'react-native';
 
 import { Colors, Fonts } from '@/constants/theme';
 import { tint } from '@/features/ledger/categories';
+import { peopleCount } from '@/lib/plural';
 
 import { Text } from './text';
 
@@ -83,7 +84,7 @@ export function AvatarStack({
   const shown = names.slice(0, 3);
   const more = names.length - shown.length;
   return (
-    <View style={stack.row} accessibilityLabel={`${names.length} people`}>
+    <View style={stack.row} accessibilityLabel={peopleCount(names.length)}>
       {shown.map((n, i) => (
         <View key={`${n}-${i}`} style={[stack.ring, { marginLeft: i === 0 ? 0 : -size * 0.32 }]}>
           <Avatar name={n} image={images[i]} size={size} />

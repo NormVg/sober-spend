@@ -76,7 +76,7 @@ export default function GroupsScreen() {
             <SearchField
               value={query}
               onChangeText={setQuery}
-              placeholder="Search groups or people in them"
+              placeholder="Search groups or people"
               autoFocus
               onCancel={() => setSearchOpen(false)}
             />

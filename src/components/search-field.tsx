@@ -16,6 +16,7 @@ export function SearchField({
   placeholder,
   inset = true,
   raised = false,
+  bare = false,
   autoFocus = false,
   onCancel,
 }: {
@@ -26,6 +27,8 @@ export function SearchField({
   inset?: boolean;
   /** On a surface (inside a card): one step lighter so it still reads as a field. */
   raised?: boolean;
+  /** The first row of a card: no fill, no margins, a hairline under it. */
+  bare?: boolean;
   autoFocus?: boolean;
   /** Shows "Cancel" beside the field: it clears the search and closes it. */
   onCancel?: () => void;
@@ -34,8 +37,9 @@ export function SearchField({
     <View
       style={[
         styles.wrap,
-        !onCancel && inset && styles.inset,
+        !onCancel && inset && !bare && styles.inset,
         raised && styles.raised,
+        bare && styles.bare,
         onCancel && styles.grow,
       ]}>
       <Icon name="search" size={18} color={Colors.muted} />
@@ -104,6 +108,14 @@ const styles = StyleSheet.create({
   cancel: { minHeight: 44, justifyContent: 'center' },
   cancelText: { fontFamily: Fonts.semibold, fontSize: 16, color: Colors.blush },
   raised: { backgroundColor: Colors.surfaceHigh, margin: Spacing.two, marginBottom: 0 },
+  bare: {
+    backgroundColor: 'transparent',
+    borderRadius: 0,
+    paddingHorizontal: Spacing.three,
+    minHeight: 48,
+    borderBottomWidth: StyleSheet.hairlineWidth * 2,
+    borderBottomColor: Colors.hairline,
+  },
   input: {
     flex: 1,
     color: Colors.text,

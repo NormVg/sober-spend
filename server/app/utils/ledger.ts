@@ -100,6 +100,9 @@ export function groupWords(minor: number): { phrase: string; tone: Tone } {
 export const nameOf = (ledger: Ledger, id: UserId) =>
   id === ledger.me.id ? 'You' : (ledger.users[id]?.name ?? 'Someone');
 
+/** "1 person", "2 people" — a count that reads as words, never "1 people". */
+export const peopleCount = (n: number) => `${n} ${n === 1 ? 'person' : 'people'}`;
+
 /** Where an expense sits, from my side: its group, or who it was with. */
 export function whereOf(expense: Expense, ledger: Ledger) {
   const me = ledger.me.id;

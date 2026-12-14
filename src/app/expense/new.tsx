@@ -25,6 +25,7 @@ import { useCurrency } from '@/features/settings/currency';
 import { lastGroupSetting, useLastGroupId } from '@/features/settings/last-group';
 import { formatDigits, formatMoney, parseMinor } from '@/lib/money';
 import { goBack } from '@/lib/navigation';
+import { joinNames } from '@/lib/plural';
 import { SearchField } from '@/components/search-field';
 import { matchesQuery } from '@/lib/search';
 
@@ -71,11 +72,8 @@ function ExpenseForm({ ledger }: { ledger: Ledger }) {
   const [mode, setMode] = useState<'equal' | 'exact'>('equal');
   const [exact, setExact] = useState<Record<UserId, string>>({});
   const [pickingGroup, setPickingGroup] = useState(false);
-  // One group sits beside the other options: the one in play, else the one you used last.
-  const [quickGroupId, setQuickGroupId] = useState<string | null>(
-    params.groupId ?? lastGroupId ?? ledger.groups[0]?.id ?? null,
-  );
-  const quickGroup = ledger.groups.find((g) => g.id === quickGroupId) ?? null;
+  const selectedGroup =
+    scope.kind === 'group' ? (ledger.groups.find((g) => g.id === scope.id) ?? null) : null;
 
   // A group made from the picker comes back as the last-used group: select it.
   const [seenLastGroupId, setSeenLastGroupId] = useState(lastGroupId);
@@ -94,7 +92,6 @@ function ExpenseForm({ ledger }: { ledger: Ledger }) {
 
   function chooseScope(next: Scope) {
     setScope(next);
-    if (next.kind === 'group') setQuickGroupId(next.id);
     setParticipants(defaultParticipants(next, ledger));
     setPaidBy(me);
     setExact({});
@@ -176,11 +173,10 @@ function ExpenseForm({ ledger }: { ledger: Ledger }) {
                 />
               )}
               <GroupChip
-                group={quickGroup}
-                selected={scope.kind === 'group' && scope.id === quickGroup?.id}
+                name={selectedGroup?.name ?? null}
+                selected={scope.kind === 'group'}
                 open={pickingGroup}
-                onSelect={() => quickGroup && chooseScope({ kind: 'group', id: quickGroup.id })}
-                onToggle={() => setPickingGroup((open) => !open)}
+                onPress={() => setPickingGroup((open) => !open)}
               />
             </View>
             {pickingGroup && (
@@ -427,50 +423,35 @@ function SplitPeople({
 }
 
 /**
- * The group option as one split pill: the name selects your usual group, the chevron opens
- * every group. Without a group yet, the whole pill opens the list.
+ * The group option: one pill that opens the list, wearing the chosen group's name.
+ * Closed it reads "Group"; open, the chevron turns over.
  */
 function GroupChip({
-  group,
+  name,
   selected,
   open,
-  onSelect,
-  onToggle,
+  onPress,
 }: {
-  group: Ledger['groups'][number] | null;
+  name: string | null;
   selected: boolean;
   open: boolean;
-  onSelect: () => void;
-  onToggle: () => void;
+  onPress: () => void;
 }) {
   const fg = selected ? Colors.onBlush : Colors.text;
   return (
-    <View style={[styles.groupChip, { backgroundColor: selected ? Colors.blush : Colors.surface }]}>
-      <PressableScale
-        onPress={group ? onSelect : onToggle}
-        accessibilityRole="checkbox"
-        accessibilityState={{ checked: selected }}
-        accessibilityLabel={group ? group.name : 'Choose a group'}
-        style={styles.groupName}>
-        <Text style={[styles.groupLabel, { color: fg }]} numberOfLines={1}>
-          {group ? group.name : 'Group'}
-        </Text>
-      </PressableScale>
-      <View
-        style={[
-          styles.groupDivider,
-          { backgroundColor: selected ? 'rgba(11,9,9,0.18)' : Colors.hairline },
-        ]}
-      />
-      <PressableScale
-        onPress={onToggle}
-        accessibilityRole="button"
-        accessibilityLabel={open ? 'Close group list' : 'Choose another group'}
-        hitSlop={4}
-        style={styles.groupToggle}>
-        <Icon name={open ? 'close' : 'down'} size={16} color={fg} />
-      </PressableScale>
-    </View>
+    <PressableScale
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityState={{ expanded: open, selected }}
+      accessibilityLabel={name ? `${name}, choose a group` : 'Choose a group'}
+      style={[styles.groupChip, selected && styles.groupChipOn]}>
+      <Text style={[styles.groupLabel, { color: fg }]} numberOfLines={1}>
+        {name ?? 'Group'}
+      </Text>
+      <View style={{ transform: [{ rotate: open ? '180deg' : '0deg' }] }}>
+        <Icon name="down" size={16} color={fg} />
+      </View>
+    </PressableScale>
   );
 }
 
@@ -486,6 +467,11 @@ function GroupPicker({
 }) {
   const nameOf = (id: UserId) =>
     id === ledger.me.id ? ledger.me.name : (ledger.users[id]?.name ?? '?');
+  /** Members as words, you first, so two groups with one name still read apart. */
+  const membersOf = (g: Ledger['groups'][number]) => {
+    const others = g.memberIds.filter((id) => id !== ledger.me.id).map(nameOf);
+    return g.memberIds.includes(ledger.me.id) ? ['You', ...others] : others;
+  };
   const [query, setQuery] = useState('');
   const shown = ledger.groups.filter(
     (g) =>
@@ -497,8 +483,8 @@ function GroupPicker({
         <SearchField
           value={query}
           onChangeText={setQuery}
-          placeholder="Search groups or people in them"
-          raised
+          placeholder="Search groups or people"
+          bare
         />
       ) : null}
       {shown.length === 0 ? (
@@ -508,13 +494,15 @@ function GroupPicker({
       ) : null}
       {shown.map((g, i) => {
         const selected = g.id === selectedId;
+        const members = membersOf(g);
+        const who = members.length === 1 ? 'Just you' : joinNames(members);
         return (
           <PressableScale
             key={g.id}
             onPress={() => onPick(g.id)}
             accessibilityRole="radio"
             accessibilityState={{ selected }}
-            accessibilityLabel={g.name}
+            accessibilityLabel={`${g.name}, ${who}`}
             style={[styles.pickRow, i > 0 && styles.pickDivider]}>
             <AvatarStack
               names={g.memberIds.map(nameOf)}
@@ -523,7 +511,9 @@ function GroupPicker({
             />
             <View style={styles.pickWords}>
               <Text variant="bodyStrong">{g.name}</Text>
-              <Text variant="meta">{g.memberIds.length} people</Text>
+              <Text variant="meta" numberOfLines={1}>
+                {who}
+              </Text>
             </View>
             {selected && <Icon name="check" size={18} color={Colors.blush} />}
           </PressableScale>
@@ -574,21 +564,23 @@ const styles = StyleSheet.create({
     flexShrink: 1,
     flexDirection: 'row',
     alignItems: 'center',
+    gap: 6,
     minHeight: 40,
+    paddingLeft: 14,
+    paddingRight: 12,
     borderRadius: Radius.pill,
     borderCurve: 'continuous',
+    backgroundColor: Colors.surface,
   },
-  groupName: {
-    flexShrink: 1,
-    paddingLeft: 14,
-    paddingRight: 10,
-    minHeight: 40,
-    justifyContent: 'center',
-  },
+  groupChipOn: { backgroundColor: Colors.blush },
   groupLabel: { fontFamily: Fonts.semibold, fontSize: 15, letterSpacing: -0.1 },
-  groupDivider: { width: 1, height: 18 },
-  groupToggle: { paddingLeft: 8, paddingRight: 12, minHeight: 40, justifyContent: 'center' },
-  picker: { backgroundColor: Colors.surface, borderRadius: Radius.md, borderCurve: 'continuous' },
+  picker: {
+    marginTop: Spacing.two,
+    backgroundColor: Colors.surface,
+    borderRadius: Radius.md,
+    borderCurve: 'continuous',
+    overflow: 'hidden',
+  },
   pickRow: {
     flexDirection: 'row',
     alignItems: 'center',

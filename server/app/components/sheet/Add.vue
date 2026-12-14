@@ -33,7 +33,7 @@
           v-if="ledger.groups.length > 2"
           v-model="groupQuery"
           class="group-search"
-          placeholder="Search groups or people in them" />
+          placeholder="Search groups or people" />
         <button
           v-for="g in shownGroups"
           :key="g.id"

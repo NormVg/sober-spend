@@ -32,7 +32,7 @@
             v-if="ledger.groups.length > 1"
             v-model="query"
             class="list-search"
-            placeholder="Search groups or people in them" />
+            placeholder="Search groups or people" />
           <p v-if="!shown.length" class="meta none">No group matches “{{ query.trim() }}”.</p>
           <NuxtLink
             v-for="(g, i) in shown"
@@ -80,7 +80,8 @@
           <article v-else-if="open && summary" :key="open.id" class="group rise">
             <h2>{{ open.name }}</h2>
             <p class="meta">
-              {{ open.memberIds.length }} people · {{ money(summary.spentMinor) }} spent together
+              {{ peopleCount(open.memberIds.length) }} · {{ money(summary.spentMinor) }} spent
+              together
             </p>
             <div class="balance">
               <div>
