@@ -19,6 +19,7 @@ import { showToast } from '@/components/toast';
 import { Text } from '@/components/text';
 import { Colors, Fonts, Radius, Spacing } from '@/constants/theme';
 import { splitWithFixed, type SplitResult } from '@/domain/balances';
+import { evaluateAmount } from '@/domain/amount';
 import { CATEGORIES, type Category, type Ledger, type UserId, expenseName } from '@/domain/types';
 import { CATEGORY_META } from '@/features/ledger/categories';
 import { useCurrency } from '@/features/settings/currency';
@@ -85,7 +86,7 @@ function ExpenseForm({ ledger }: { ledger: Ledger }) {
     }
   }
 
-  const amountMinor = parseMinor(amount);
+  const amountMinor = evaluateAmount(amount);
   const candidates = candidatesFor(scope, ledger);
   const nameOf = (id: UserId) => (id === me ? 'You' : (ledger.users[id]?.name ?? 'Someone'));
   const money = (minor: number) => formatMoney(minor, currency.code);

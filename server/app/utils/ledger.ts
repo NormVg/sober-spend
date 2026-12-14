@@ -18,6 +18,7 @@ export type {
   UserId,
 } from '#domain/types';
 export { pairBalance, shareOf, splitWithFixed, spentBy, monthRange } from '#domain/balances';
+export { evaluateAmount, isSum } from '#domain/amount';
 export type { SplitResult } from '#domain/balances';
 export {
   firstName,

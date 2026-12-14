@@ -226,7 +226,7 @@ function toggle(id: UserId) {
     paidBy.value = ledger.value!.me.id;
 }
 
-const amountMinor = computed(() => parseMinor(amount.value));
+const amountMinor = computed(() => evaluateAmount(amount.value));
 const exactMode = computed(
   () => scope.value.kind !== 'personal' && participants.value.length >= 2 && mode.value === 'exact',
 );
