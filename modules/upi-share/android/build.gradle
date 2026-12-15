@@ -1,0 +1,15 @@
+plugins {
+  id 'com.android.library'
+  id 'expo-module-gradle-plugin'
+}
+
+group = 'expo.modules.upishare'
+version = '0.1.0'
+
+android {
+  namespace "expo.modules.upishare"
+}
+
+dependencies {
+  implementation 'androidx.core:core-ktx:1.13.1'
+}

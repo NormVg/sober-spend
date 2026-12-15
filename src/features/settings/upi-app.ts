@@ -16,3 +16,13 @@ export const upiAppSetting = createPersistedValue<UpiAppId>(
 );
 
 export const useUpiApp = () => usePersistedValue(upiAppSetting);
+
+/** An installed Android UPI app chosen to receive the payment QR image directly. */
+export type UpiAppPackageRef = { packageName: string; label: string };
+
+export const upiAppPackageSetting = createPersistedValue<UpiAppPackageRef | null>(
+  'settings:upi-app-package:v1',
+  null,
+);
+
+export const useUpiAppPackage = () => usePersistedValue(upiAppPackageSetting);

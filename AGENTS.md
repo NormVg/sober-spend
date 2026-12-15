@@ -48,7 +48,9 @@ scanning it adds a friend (`U-…`) or joins a group (`G-…`). The People tab i
 balance per person combining every shared group and direct expense. Scanning a shop's or a
 person's payment QR opens the expense form prefilled (split it like any expense) and, after it
 saves, hands it to the chosen UPI app; no UPI app reports back, so the row is what the person
-confirms, and deleting it is the correction.
+confirms, and deleting it is the correction. On Android the handoff is a generated QR PNG sent
+straight into one installed UPI app (local module `modules/upi-share`, `ACTION_SEND image/png` +
+`setPackage`), because UPI apps refuse third-party `upi://` payment links; iOS keeps the deep link.
 
 ## Project structure
 
@@ -61,7 +63,10 @@ src/domain/           pure business logic, no React/Expo imports: types.ts, bala
 src/api/              backend boundary. types.ts = the `Api` contract, http.ts = the server client,
                       hooks.ts = React Query hooks
 server/               the backend (Nuxt 4 + Better Auth + Drizzle/Postgres), its own pnpm project
-src/features/<x>/     feature code that isn't a route: session, settings, ledger (selectors, rows), connect
+src/features/<x>/     feature code that isn't a route: session, settings, ledger (selectors, rows), connect,
+                      upi (native QR-share wrapper)
+modules/upi-share/    local Android Expo module: lists installed UPI apps, sends a payment QR PNG
+                      to one of them (needs `./plugins/withUpiQueries` for <queries>; rebuild to use)
 src/components/       reusable presentational UI (Text, Numeral, LedgerRow, Tile, Hero, TabBar, Pass, Icon, Button, Chip, Segmented, EmptyState…)
 src/constants/theme.ts  design tokens — the only place colors, fonts, spacing, radii are defined
 src/lib/              small pure helpers: money, dates, ids, qr-payload, kv-store, query-client

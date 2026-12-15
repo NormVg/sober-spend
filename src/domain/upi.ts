@@ -192,3 +192,32 @@ export function upiAppUri(
   if (!app || app.id === 'any' || query === -1) return link;
   return `${app.scheme}?${link.slice(query + 1)}`;
 }
+
+/**
+ * The payment link encoded into the QR image handed to a UPI app on Android.
+ *
+ * Unlike `handoffUri`, the amount *is* set here — for the person and shop alike —
+ * because this string will sit inside a QR code that the UPI app scans itself,
+ * exactly like a printed counter code carrying `am=`. A signed code is the one
+ * exception: it is returned as scanned, so its signature stays valid and the
+ * person types the amount in the UPI app instead.
+ */
+export function qrSharePayload(payment: UpiPayment, amountMinor: number | null = null): string {
+  // Android intent matching is case-sensitive on schemes; QRs may print UPI://.
+  const raw = payment.raw.replace(/^[a-z]+:/i, (scheme) => scheme.toLowerCase());
+  const queryIndex = raw.indexOf('?');
+  if (queryIndex === -1) return raw;
+
+  const pairs = raw
+    .slice(queryIndex + 1)
+    .split('&')
+    .filter(Boolean);
+  const keyOf = (pair: string) => decode(pair.split('=')[0] ?? '').toLowerCase();
+
+  if (pairs.some((pair) => keyOf(pair) === 'sign' || keyOf(pair) === 'orgid')) return raw;
+
+  const kept = pairs.filter((pair) => keyOf(pair) !== 'am');
+  if (amountMinor && amountMinor > 0) kept.push(`am=${minorToRupees(amountMinor)}`);
+  if (!kept.some((pair) => keyOf(pair) === 'cu')) kept.push('cu=INR');
+  return `${raw.slice(0, queryIndex)}?${kept.join('&')}`;
+}

@@ -1,0 +1,14 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+  <application>
+    <!-- Serves the generated QR PNG to the UPI app as a content:// URI -->
+    <provider
+      android:name="expo.modules.upishare.UpiShareFileProvider"
+      android:authorities="${applicationId}.upishare"
+      android:exported="false"
+      android:grantUriPermissions="true">
+      <meta-data
+        android:name="android.support.FILE_PROVIDER_PATHS"
+        android:resource="@xml/upishare_paths" />
+    </provider>
+  </application>
+</manifest>

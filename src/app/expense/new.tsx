@@ -1,6 +1,7 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Alert, Linking, Platform, ScrollView, StyleSheet, TextInput, View } from 'react-native';
+import QRCodeSvg from 'react-native-qrcode-svg';
 import Animated, { FadeOut } from 'react-native-reanimated';
 
 import { useAddExpense, useEditExpense, useLedger } from '@/api';
@@ -31,13 +32,20 @@ import {
 import { CATEGORY_META } from '@/features/ledger/categories';
 import { useCurrency } from '@/features/settings/currency';
 import { lastGroupSetting, useLastGroupId } from '@/features/settings/last-group';
-import { useUpiApp } from '@/features/settings/upi-app';
+import { useUpiApp, useUpiAppPackage } from '@/features/settings/upi-app';
+import {
+  isUpiShareAvailable,
+  KNOWN_UPI_PACKAGE_IDS,
+  shareQrToUpiApp,
+} from '@/features/upi/upi-share';
 import {
   mccToCategory,
   parseUpiPayload,
   payeeName,
+  qrSharePayload,
   upiAppLabel,
   upiAppUri,
+  type UpiAppId,
   type UpiPayment,
 } from '@/domain/upi';
 import { formatDigits, formatMoney, parseMinor } from '@/lib/money';
@@ -47,6 +55,11 @@ import { SearchField } from '@/components/search-field';
 import { matchesQuery } from '@/lib/search';
 
 type Scope = { kind: 'personal' } | { kind: 'friends' } | { kind: 'group'; id: string };
+
+/** The slice of the QR component ref used to render the payment QR as a PNG. */
+type QrImageRef = {
+  toDataURL: (callback: (base64: string) => void) => void;
+};
 
 export default function NewExpenseScreen() {
   const params = useLocalSearchParams<{ expenseId?: string; code?: string }>();
@@ -91,6 +104,8 @@ function ExpenseForm({
   const edit = useEditExpense();
   const lastGroupId = useLastGroupId();
   const upiApp = useUpiApp();
+  const installedApp = useUpiAppPackage();
+  const qrRef = useRef<QrImageRef | null>(null);
   const me = ledger.me.id;
   // Set once the row is saved and the chosen UPI app wouldn't open, so a second tap can't
   // record the expense twice; the footer then only opens the app.
@@ -203,8 +218,56 @@ function ExpenseForm({
         )
       : false;
 
-  /** Opens the chosen UPI app with this payment. The row is already saved when this runs. */
+  // What “Pay with” shows: the installed app chosen for the QR image on Android,
+  // otherwise the deep-link app from the picker.
+  const androidShare = Platform.OS === 'android' && isUpiShareAvailable;
+  const payAppId: UpiAppId =
+    androidShare && installedApp
+      ? (KNOWN_UPI_PACKAGE_IDS[installedApp.packageName] ?? 'any')
+      : upiApp;
+  const payAppLabelText = androidShare && installedApp ? installedApp.label : upiAppLabel(upiApp);
+
+  /**
+   * Android first tries the QR-image workaround: UPI apps refuse third-party
+   * `upi://` payment links, but accept a QR PNG sent straight to them and read
+   * it like a scanned code. iOS (and builds without the native module) keep
+   * the deep-link handoff. The row is already saved when this runs.
+   */
   const handOff = async (code: UpiPayment, minor: number, announce: boolean) => {
+    if (Platform.OS === 'android' && isUpiShareAvailable) {
+      if (!installedApp) {
+        setRecorded(true);
+        Alert.alert(
+          'Choose a payment app',
+          'Pick the UPI app on this phone under “Pay with”, then tap Open — the expense is already in your tab.',
+        );
+        return;
+      }
+      const sent = await new Promise<boolean>((resolve) => {
+        if (!qrRef.current) {
+          resolve(false);
+          return;
+        }
+        qrRef.current.toDataURL((base64) => {
+          shareQrToUpiApp(base64, installedApp.packageName)
+            .then(() => resolve(true))
+            .catch(() => resolve(false));
+        });
+      });
+      if (!sent) {
+        // That app won't take a QR image. Nothing is lost: stay so another can be picked.
+        setRecorded(true);
+        Alert.alert(
+          `${installedApp.label} didn’t open`,
+          'It can’t receive a QR from Sober Spend. Pick another app under “Pay with” and tap Open — the expense is already in your tab.',
+        );
+        return;
+      }
+      goBack();
+      if (announce) showToast(`Added ${expenseName(description, category)} · ${money(minor)}`);
+      return;
+    }
+
     try {
       await Linking.openURL(upiAppUri(upiApp, code, minor));
     } catch {
@@ -367,25 +430,29 @@ function ExpenseForm({
               <PressableScale
                 onPress={() => router.push('/payment-app')}
                 accessibilityRole="button"
-                accessibilityLabel={`Payment app: ${upiAppLabel(upiApp)}. Change app.`}
+                accessibilityLabel={`Payment app: ${payAppLabelText}. Change app.`}
                 style={styles.appChoice}>
                 <View style={styles.appChoiceMark}>
-                  {upiApp === 'gpay' ? (
+                  {payAppId === 'gpay' ? (
                     <Icon name="google" size={22} color={Colors.text} />
-                  ) : upiApp === 'any' ? (
+                  ) : payAppId === 'any' ? (
                     <Icon name="wallet" size={21} color={Colors.text} />
                   ) : (
-                    <Text variant="bodyStrong">{upiApp === 'phonepe' ? 'Pe' : 'P'}</Text>
+                    <Text variant="bodyStrong">{payAppId === 'phonepe' ? 'Pe' : 'P'}</Text>
                   )}
                 </View>
                 <View style={styles.appChoiceWords}>
-                  <Text variant="bodyStrong">{upiAppLabel(upiApp)}</Text>
+                  <Text variant="bodyStrong">{payAppLabelText}</Text>
                   <Text variant="meta" color="faint">
-                    {upiApp === 'any'
-                      ? Platform.OS === 'ios'
-                        ? 'May open another app on iPhone'
-                        : 'Choose from available UPI apps'
-                      : 'Opens this app directly'}
+                    {androidShare
+                      ? installedApp
+                        ? 'Sends the payment QR to this app'
+                        : 'Choose from apps on this phone'
+                      : payAppId === 'any'
+                        ? Platform.OS === 'ios'
+                          ? 'May open another app on iPhone'
+                          : 'Choose from available UPI apps'
+                        : 'Opens this app directly'}
                   </Text>
                 </View>
                 <Text variant="meta" color="muted">
@@ -416,6 +483,22 @@ function ExpenseForm({
               ))}
             </View>
           </View>
+
+          {/* Off-screen QR rendered to the PNG handed to the chosen UPI app on Android. */}
+          {payCode && androidShare ? (
+            <View style={styles.hiddenQr} pointerEvents="none">
+              <QRCodeSvg
+                value={qrSharePayload(payCode, amountMinor)}
+                size={700}
+                quietZone={40}
+                backgroundColor="#ffffff"
+                color="#000000"
+                getRef={(c: unknown) => {
+                  qrRef.current = c as QrImageRef | null;
+                }}
+              />
+            </View>
+          ) : null}
         </View>
       </ScrollView>
       <StickyFooter>
@@ -423,7 +506,13 @@ function ExpenseForm({
           recorded ? (
             <>
               <Button
-                label={upiApp === 'any' ? 'Open UPI app' : `Open ${upiAppLabel(upiApp)}`}
+                label={
+                  androidShare && installedApp
+                    ? `Open ${installedApp.label}`
+                    : upiApp === 'any'
+                      ? 'Open UPI app'
+                      : `Open ${upiAppLabel(upiApp)}`
+                }
                 onPress={() => amountMinor && void handOff(payCode, amountMinor, false)}
                 disabled={!amountMinor}
               />
@@ -789,6 +878,7 @@ const styles = StyleSheet.create({
   },
   appChoiceMark: { width: 30, alignItems: 'center', justifyContent: 'center' },
   appChoiceWords: { flex: 1, gap: 2 },
+  hiddenQr: { position: 'absolute', left: -9999, top: 0, opacity: 0 },
   payTo: { paddingHorizontal: Spacing.four, paddingTop: Spacing.two },
   note: {
     padding: Spacing.three,

@@ -20,9 +20,7 @@
       },
       "predictiveBackGestureEnabled": false,
       "package": "org.taohq.sober.spend",
-      "permissions": [
-        "android.permission.CAMERA"
-      ]
+      "permissions": ["android.permission.CAMERA"]
     },
     "web": {
       "output": "single",
@@ -38,6 +36,7 @@
           "imageWidth": 120
         }
       ],
+      "./plugins/withUpiQueries",
       "expo-sqlite",
       "expo-font",
       [

@@ -3,6 +3,7 @@ import {
   mccToCategory,
   parseUpiPayload,
   payeeName,
+  qrSharePayload,
   UPI_APPS,
   upiAppLabel,
   upiAppUri,
@@ -145,6 +146,32 @@ describe('upiAppUri', () => {
 
   it('names every app in the picker', () => {
     for (const app of UPI_APPS) expect(upiAppLabel(app.id)).toBe(app.label);
+  });
+});
+
+describe('qrSharePayload', () => {
+  it('sets the typed amount for a person, unlike the deep link', () => {
+    expect(qrSharePayload(parseUpiPayload(PERSON)!, 85000)).toBe(`${PERSON}&am=850.00`);
+  });
+
+  it('replaces an amount the code already carried', () => {
+    expect(qrSharePayload(parseUpiPayload(`${SHOP}&am=120.00`)!, 90000)).toBe(`${SHOP}&am=900.00`);
+  });
+
+  it('leaves a signed code exactly as scanned', () => {
+    const signed = 'upi://pay?pa=shop@okhdfc&mc=5411&sign=abcdef&orgid=159761';
+    expect(qrSharePayload(parseUpiPayload(signed)!, 90000)).toBe(signed);
+  });
+
+  it('lowercases an uppercase scheme, as printed QRs sometimes shout', () => {
+    const loud = 'UPI://pay?pa=shop@okhdfc&mc=5411';
+    expect(qrSharePayload(parseUpiPayload(loud)!, 500)).toBe(
+      'upi://pay?pa=shop@okhdfc&mc=5411&am=5.00&cu=INR',
+    );
+  });
+
+  it('drops the amount when none was typed', () => {
+    expect(qrSharePayload(parseUpiPayload(`${PERSON}&am=850.00`)!)).toBe(PERSON);
   });
 });
 
