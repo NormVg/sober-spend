@@ -2,7 +2,7 @@
   "expo": {
     "name": "Sober Spend",
     "slug": "sober-spend",
-    "version": "1.0.1",
+    "version": "1.0.2",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "soberspend",
@@ -20,7 +20,9 @@
       },
       "predictiveBackGestureEnabled": false,
       "package": "org.taohq.sober.spend",
-      "permissions": ["android.permission.CAMERA"]
+      "permissions": [
+        "android.permission.CAMERA"
+      ]
     },
     "web": {
       "output": "single",
