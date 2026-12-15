@@ -69,9 +69,8 @@ export default defineNuxtConfig({
       ],
     },
   },
-  // The marketing pages are static; the API under /api stays dynamic.
+  // Legal pages are static; the homepage stays server-rendered so its APK link follows new releases.
   routeRules: {
-    '/': { prerender: true },
     '/privacy': { prerender: true },
     '/delete-account': { prerender: true },
     '/terms': { prerender: true },
