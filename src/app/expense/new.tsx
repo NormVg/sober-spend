@@ -1,6 +1,6 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { Alert, ScrollView, StyleSheet, TextInput, View } from 'react-native';
+import { Alert, Linking, Platform, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 import Animated, { FadeOut } from 'react-native-reanimated';
 
 import { useAddExpense, useEditExpense, useLedger } from '@/api';
@@ -31,6 +31,15 @@ import {
 import { CATEGORY_META } from '@/features/ledger/categories';
 import { useCurrency } from '@/features/settings/currency';
 import { lastGroupSetting, useLastGroupId } from '@/features/settings/last-group';
+import { useUpiApp } from '@/features/settings/upi-app';
+import {
+  mccToCategory,
+  parseUpiPayload,
+  payeeName,
+  upiAppLabel,
+  upiAppUri,
+  type UpiPayment,
+} from '@/domain/upi';
 import { formatDigits, formatMoney, parseMinor } from '@/lib/money';
 import { goBack } from '@/lib/navigation';
 import { joinNames } from '@/lib/plural';
@@ -40,35 +49,52 @@ import { matchesQuery } from '@/lib/search';
 type Scope = { kind: 'personal' } | { kind: 'friends' } | { kind: 'group'; id: string };
 
 export default function NewExpenseScreen() {
-  const params = useLocalSearchParams<{ expenseId?: string }>();
+  const params = useLocalSearchParams<{ expenseId?: string; code?: string }>();
   const { data: ledger, error, isPending, refetch } = useLedger();
   // The sheet is the form for both: with an expense's id it opens on that expense, ready to change.
   const editing =
     params.expenseId && ledger
       ? (ledger.expenses.find((e) => e.id === params.expenseId) ?? null)
       : null;
+  // A scanned payment code prefills the form and adds the handoff to a UPI app; splitting,
+  // shares and everything else in the form stay exactly as they are for any expense.
+  const payment = !params.expenseId && params.code ? parseUpiPayload(params.code) : null;
 
   return (
     <View style={styles.sheet}>
-      <SheetHeader title={params.expenseId ? 'Edit expense' : 'New expense'} />
+      <SheetHeader
+        title={params.expenseId ? 'Edit expense' : payment ? 'Pay & record' : 'New expense'}
+      />
       {isPending ? (
         <Loading />
       ) : error ? (
         <ErrorState error={error} onRetry={() => void refetch()} />
       ) : (
-        <ExpenseForm ledger={ledger} editing={editing} />
+        <ExpenseForm ledger={ledger} editing={editing} payment={payment} />
       )}
     </View>
   );
 }
 
-function ExpenseForm({ ledger, editing }: { ledger: Ledger; editing: Expense | null }) {
+function ExpenseForm({
+  ledger,
+  editing,
+  payment,
+}: {
+  ledger: Ledger;
+  editing: Expense | null;
+  payment: UpiPayment | null;
+}) {
   const params = useLocalSearchParams<{ groupId?: string; friendId?: string }>();
   const currency = useCurrency();
   const add = useAddExpense();
   const edit = useEditExpense();
   const lastGroupId = useLastGroupId();
+  const upiApp = useUpiApp();
   const me = ledger.me.id;
+  // Set once the row is saved and the chosen UPI app wouldn't open, so a second tap can't
+  // record the expense twice; the footer then only opens the app.
+  const [recorded, setRecorded] = useState(false);
 
   const initialScope: Scope = editing
     ? editing.groupId
@@ -82,9 +108,19 @@ function ExpenseForm({ ledger, editing }: { ledger: Ledger; editing: Expense | n
         ? { kind: 'friends' }
         : { kind: 'personal' };
 
-  const [amount, setAmount] = useState(editing ? String(editing.amountMinor / 100) : '');
-  const [description, setDescription] = useState(editing?.description ?? '');
-  const [category, setCategory] = useState<Category>(editing?.category ?? 'food');
+  const [amount, setAmount] = useState(
+    editing
+      ? String(editing.amountMinor / 100)
+      : payment?.amountMinor
+        ? String(payment.amountMinor / 100)
+        : '',
+  );
+  const [description, setDescription] = useState(
+    editing?.description ?? (payment ? payeeName(payment).slice(0, 60) : ''),
+  );
+  const [category, setCategory] = useState<Category>(
+    editing?.category ?? (payment ? (mccToCategory(payment.mcc) ?? 'other') : 'food'),
+  );
   const [scope, setScope] = useState<Scope>(initialScope);
   const [participants, setParticipants] = useState<UserId[]>(() =>
     editing
@@ -151,7 +187,40 @@ function ExpenseForm({ ledger, editing }: { ledger: Ledger; editing: Expense | n
 
   const canSave = !!amountMinor && participants.length > 0 && !!split?.ok;
 
-  const save = () => {
+  // A scanned payment is live only while adding a new expense; editing one never opens an app.
+  const payCode = editing ? null : payment;
+  const payee = payCode ? payeeName(payCode) : '';
+  // The same shop twice in a day is ordinary; the same amount twice is worth pointing out.
+  // It's only a hint — the second coffee still goes in if they say so.
+  const duplicate =
+    payCode && payee && amountMinor
+      ? ledger.expenses.some(
+          (e) =>
+            e.paidBy === me &&
+            e.amountMinor === amountMinor &&
+            new Date(e.createdAt).toDateString() === new Date().toDateString() &&
+            samePayee(e.description, payee),
+        )
+      : false;
+
+  /** Opens the chosen UPI app with this payment. The row is already saved when this runs. */
+  const handOff = async (code: UpiPayment, minor: number, announce: boolean) => {
+    try {
+      await Linking.openURL(upiAppUri(upiApp, code, minor));
+    } catch {
+      // The app isn't here. Nothing is lost: stay so another app can be picked.
+      setRecorded(true);
+      Alert.alert(
+        upiApp === 'any' ? 'No UPI app opened' : `${upiAppLabel(upiApp)} didn’t open`,
+        'It may not be on this phone. Pick another app under “Pay with” and tap Open — the expense is already in your tab.',
+      );
+      return;
+    }
+    goBack();
+    if (announce) showToast(`Added ${expenseName(description, category)} · ${money(minor)}`);
+  };
+
+  const save = (thenPay: boolean) => {
     if (!amountMinor) return;
     const input = {
       description,
@@ -179,6 +248,11 @@ function ExpenseForm({ ledger, editing }: { ledger: Ledger; editing: Expense | n
     add.mutate(input, {
       onSuccess: () => {
         if (scope.kind === 'group') lastGroupSetting.set(scope.id);
+        if (thenPay && payCode) {
+          // Recorded first: whether or not the app opens, the spend belongs in the tab.
+          void handOff(payCode, amountMinor, true);
+          return;
+        }
         goBack();
         showToast(`Added ${expenseName(description, category)} · ${money(amountMinor)}`);
       },
@@ -192,7 +266,15 @@ function ExpenseForm({ ledger, editing }: { ledger: Ledger; editing: Expense | n
         keyboardShouldPersistTaps="handled"
         automaticallyAdjustKeyboardInsets
         contentContainerStyle={styles.content}>
-        <AmountInput value={amount} onChangeText={setAmount} autoFocus />
+        {payCode ? (
+          <View style={styles.payTo}>
+            <Text variant="meta" color="faint">
+              {payCode.pa}
+              {payCode.note ? ` · “${payCode.note}”` : ''}
+            </Text>
+          </View>
+        ) : null}
+        <AmountInput value={amount} onChangeText={setAmount} autoFocus={!payment?.amountMinor} />
 
         <View style={styles.body}>
           <Field
@@ -203,6 +285,14 @@ function ExpenseForm({ ledger, editing }: { ledger: Ledger; editing: Expense | n
             maxLength={60}
             returnKeyType="done"
           />
+          {duplicate && amountMinor ? (
+            <View style={styles.note}>
+              <Text variant="meta" color="muted">
+                {money(amountMinor)} for {payee} is already in your tab today. This would be a
+                second one.
+              </Text>
+            </View>
+          ) : null}
 
           <View style={styles.block}>
             <Text variant="label">Split</Text>
@@ -271,6 +361,46 @@ function ExpenseForm({ ledger, editing }: { ledger: Ledger; editing: Expense | n
             </>
           )}
 
+          {payCode ? (
+            <View style={styles.block}>
+              <Text variant="label">Pay with</Text>
+              <PressableScale
+                onPress={() => router.push('/payment-app')}
+                accessibilityRole="button"
+                accessibilityLabel={`Payment app: ${upiAppLabel(upiApp)}. Change app.`}
+                style={styles.appChoice}>
+                <View style={styles.appChoiceMark}>
+                  {upiApp === 'gpay' ? (
+                    <Icon name="google" size={22} color={Colors.text} />
+                  ) : upiApp === 'any' ? (
+                    <Icon name="wallet" size={21} color={Colors.text} />
+                  ) : (
+                    <Text variant="bodyStrong">{upiApp === 'phonepe' ? 'Pe' : 'P'}</Text>
+                  )}
+                </View>
+                <View style={styles.appChoiceWords}>
+                  <Text variant="bodyStrong">{upiAppLabel(upiApp)}</Text>
+                  <Text variant="meta" color="faint">
+                    {upiApp === 'any'
+                      ? Platform.OS === 'ios'
+                        ? 'May open another app on iPhone'
+                        : 'Choose from available UPI apps'
+                      : 'Opens this app directly'}
+                  </Text>
+                </View>
+                <Text variant="meta" color="muted">
+                  Change
+                </Text>
+                <Icon name="forward" size={16} color={Colors.faint} />
+              </PressableScale>
+              <Text variant="meta" color="faint">
+                {recorded
+                  ? 'Saved to your tab. Choose an app above, then tap Open.'
+                  : 'The expense saves first. Then your chosen app opens.'}
+              </Text>
+            </View>
+          ) : null}
+
           <View style={styles.block}>
             <Text variant="label">Kind</Text>
             <View style={styles.chips}>
@@ -289,15 +419,51 @@ function ExpenseForm({ ledger, editing }: { ledger: Ledger; editing: Expense | n
         </View>
       </ScrollView>
       <StickyFooter>
-        <Button
-          label={editing ? 'Save changes' : 'Add expense'}
-          onPress={save}
-          disabled={!canSave}
-          loading={add.isPending || edit.isPending}
-        />
+        {payCode ? (
+          recorded ? (
+            <>
+              <Button
+                label={upiApp === 'any' ? 'Open UPI app' : `Open ${upiAppLabel(upiApp)}`}
+                onPress={() => amountMinor && void handOff(payCode, amountMinor, false)}
+                disabled={!amountMinor}
+              />
+              <Button label="Done" variant="secondary" onPress={() => goBack()} />
+            </>
+          ) : (
+            <>
+              <Button
+                label={amountMinor ? `Pay ${money(amountMinor)}` : 'Pay'}
+                onPress={() => save(true)}
+                disabled={!canSave}
+                loading={add.isPending}
+              />
+              <Button
+                label="Just record it"
+                variant="secondary"
+                onPress={() => save(false)}
+                disabled={!canSave || add.isPending}
+              />
+            </>
+          )
+        ) : (
+          <Button
+            label={editing ? 'Save changes' : 'Add expense'}
+            onPress={() => save(false)}
+            disabled={!canSave}
+            loading={add.isPending || edit.isPending}
+          />
+        )}
       </StickyFooter>
     </>
   );
+}
+
+/** "Riya Sharma" and "Riya" are the same person here: one name inside the other. */
+function samePayee(a: string, b: string): boolean {
+  const x = a.toLowerCase().replace(/[^a-z0-9]/g, '');
+  const y = b.toLowerCase().replace(/[^a-z0-9]/g, '');
+  if (y.length < 3) return false;
+  return x.includes(y) || y.includes(x);
 }
 
 /** "0", "" and "250.5" → 0, undefined, 25050. Empty means "work it out for me". */
@@ -610,6 +776,26 @@ const styles = StyleSheet.create({
   content: { paddingBottom: Spacing.four },
   body: { padding: Spacing.four, gap: Spacing.four },
   block: { gap: Spacing.two },
+  payWithHeading: { gap: Spacing.one, marginBottom: Spacing.one },
+  appChoice: {
+    minHeight: 68,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.three,
+    paddingHorizontal: Spacing.three,
+    borderRadius: Radius.md,
+    borderCurve: 'continuous',
+    backgroundColor: Colors.surface,
+  },
+  appChoiceMark: { width: 30, alignItems: 'center', justifyContent: 'center' },
+  appChoiceWords: { flex: 1, gap: 2 },
+  payTo: { paddingHorizontal: Spacing.four, paddingTop: Spacing.two },
+  note: {
+    padding: Spacing.three,
+    borderRadius: Radius.md,
+    borderCurve: 'continuous',
+    backgroundColor: Colors.surface,
+  },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.two },
   splitRow: { flexDirection: 'row', gap: Spacing.two },
   groupChip: {

@@ -26,6 +26,23 @@ const rotatingSecrets = process.env.BETTER_AUTH_SECRETS?.split(',')
 
 /** The AI connector's address: tokens AI apps get are bound to it (and only work there). */
 export const MCP_RESOURCE = `${(process.env.BETTER_AUTH_URL ?? 'http://localhost:3100').replace(/\/$/, '')}/mcp`;
+
+/**
+ * Where a signed-in person may be sent back to.
+ * - `soberspend://` — the app itself, in a development build or from the stores.
+ * - `exp://…` — Expo Go, which runs the app from a packager on the local network. Its callback
+ *   URL carries that address, so only private ranges are trusted: a public host would let a
+ *   crafted sign-in link hand the session cookie to somewhere else. 172.16/12 is listed in full
+ *   because its range is not a single prefix.
+ */
+const CALLBACK_ORIGINS = [
+  'soberspend://',
+  'exp://localhost:*',
+  'exp://127.0.0.1:*',
+  'exp://192.168.*:*',
+  'exp://10.*:*',
+  ...Array.from({ length: 16 }, (_, i) => `exp://172.${16 + i}.*:*`),
+];
 /** What an AI app may ask for. Read covers balances and history; write adds, settles, deletes. */
 export const LEDGER_SCOPES = ['ledger:read', 'ledger:write'] as const;
 
@@ -97,7 +114,7 @@ export const auth = betterAuth({
     // Current MCP clients identify themselves by a metadata document at an https URL.
     cimd({ fetchClientMetadataResource, metadataProfile: 'mcp-2026-07-28' }),
   ],
-  trustedOrigins: ['soberspend://'],
+  trustedOrigins: CALLBACK_ORIGINS,
   session: {
     expiresIn: 60 * 60 * 24 * 60, // 60 days: a phone app shouldn't ask you to sign in often
     updateAge: 60 * 60 * 24, // refreshed at most once a day

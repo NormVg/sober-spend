@@ -119,6 +119,7 @@ export default function RootLayout() {
               <Stack.Screen name="notifications" />
               <Stack.Screen name="expense/[id]" />
               <Stack.Screen name="expense/new" options={sheetOptions} />
+              <Stack.Screen name="payment-app" options={sheetOptions} />
               <Stack.Screen name="group/new" options={sheetOptions} />
               <Stack.Screen name="group/add" options={sheetOptions} />
               <Stack.Screen name="settle" options={sheetOptions} />

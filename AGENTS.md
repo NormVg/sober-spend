@@ -45,14 +45,19 @@ Docs: https://docs.expo.dev/eas/index.md
 Sober Spend is a personal money tracking app with bill splitting for friends. Your own tab
 comes first; splitting is there when you share something. Everyone has an account. Each account and group has a QR code (`soberspend://connect/<CODE>`);
 scanning it adds a friend (`U-…`) or joins a group (`G-…`). The People tab is person-wise: one
-balance per person combining every shared group and direct expense.
+balance per person combining every shared group and direct expense. Scanning a shop's or a
+person's payment QR opens the expense form prefilled (split it like any expense) and, after it
+saves, hands it to the chosen UPI app; no UPI app reports back, so the row is what the person
+confirms, and deleting it is the correction.
 
 ## Project structure
 
 ```
 src/app/              routes only (Expo Router). (tabs)/ = Tab, People, Groups, You (custom tab bar).
-                      Sheets (presentation: fullScreenModal): expense/new, group/new, settle, scan, qr, connect/[code]
-src/domain/           pure business logic, no React/Expo imports: types.ts, balances.ts (+ __tests__)
+                      Sheets (presentation: fullScreenModal): expense/new, group/new, settle, scan,
+                      payment-app, qr, connect/[code]
+src/domain/           pure business logic, no React/Expo imports: types.ts, balances.ts, upi.ts
+                      (+ __tests__)
 src/api/              backend boundary. types.ts = the `Api` contract, http.ts = the server client,
                       hooks.ts = React Query hooks
 server/               the backend (Nuxt 4 + Better Auth + Drizzle/Postgres), its own pnpm project

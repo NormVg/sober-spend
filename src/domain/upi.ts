@@ -1,0 +1,194 @@
+/**
+ * Payment QR codes, and the link that hands one to a UPI app.
+ *
+ * Two shapes, and they must not be treated alike:
+ * - A **shop's** QR (a counter standee, an online checkout) may be signed. Rewriting one makes
+ *   the app decline the payment, so it is handed over with every parameter it was scanned with.
+ * - A **person's** QR is only their address, so it is rebuilt clean — and without an amount,
+ *   because a person-to-person link that presets one is treated as a scam by some apps.
+ *
+ * Nothing here can tell whether a payment happened: no UPI app reports back. The expense is
+ * what the person confirms, not what the bank says.
+ */
+import type { Category } from './types';
+
+/** The schemes a payment QR may arrive with. Anything else isn't a payment. */
+const PAY_LINK = /^(?:upi|tez|ppe|phonepe|paytmmp):\/\/(?:upi\/)?pay(?=[?/]|$)/i;
+
+/** A VPA is `name@bank`. Both halves are constrained, so a mistyped one is refused outright. */
+const VPA = /^[a-z0-9._-]{2,256}@[a-z][a-z0-9.-]{1,64}$/i;
+
+export type UpiPayment = {
+  /** Payee address, lowercased. */
+  pa: string;
+  /** Payee name, as the QR wrote it. */
+  pn: string | null;
+  /** Amount in minor units, when the QR carried one. Printed counter codes usually don't. */
+  amountMinor: number | null;
+  /** Merchant category code, when it's a shop's code. */
+  mcc: string | null;
+  /** What the QR says it's for, when it says anything. */
+  note: string | null;
+  /** A shop's code, or a signed one: hand it over exactly as scanned. */
+  merchant: boolean;
+  /** The scanned string, trimmed. */
+  raw: string;
+};
+
+function decode(value: string): string {
+  try {
+    return decodeURIComponent(value.replace(/\+/g, ' '));
+  } catch {
+    return value;
+  }
+}
+
+/** "850.00" (as a UPI code writes it) → 85000. Null when it isn't a positive amount. */
+function rupeesToMinor(amount: string | undefined): number | null {
+  if (!amount) return null;
+  const value = Number.parseFloat(amount.replace(/[^0-9.]/g, ''));
+  if (!Number.isFinite(value) || value <= 0) return null;
+  const minor = Math.round(value * 100);
+  return minor > 0 ? minor : null;
+}
+
+function minorToRupees(minor: number): string {
+  return (minor / 100).toFixed(2);
+}
+
+/** Reads a scanned payment code. Null when the string isn't a valid UPI payment. */
+export function parseUpiPayload(raw: string): UpiPayment | null {
+  const trimmed = raw.trim();
+  if (!PAY_LINK.test(trimmed)) return null;
+
+  const query = trimmed.indexOf('?');
+  if (query === -1) return null;
+
+  const params = new Map<string, string>();
+  for (const pair of trimmed.slice(query + 1).split('&')) {
+    const equals = pair.indexOf('=');
+    if (equals <= 0) continue;
+    const key = decode(pair.slice(0, equals)).toLowerCase();
+    // Codes sometimes repeat a key; the first one is the one to trust.
+    if (!params.has(key)) params.set(key, decode(pair.slice(equals + 1)).trim());
+  }
+
+  const pa = params.get('pa')?.toLowerCase() ?? '';
+  if (!VPA.test(pa)) return null;
+
+  const mcc = params.get('mc')?.trim() ?? '';
+  const signed = params.has('sign') || params.has('orgid');
+
+  return {
+    pa,
+    pn: params.get('pn') || null,
+    amountMinor: rupeesToMinor(params.get('am')),
+    mcc: /^[0-9]{4}$/.test(mcc) ? mcc : null,
+    note: params.get('tn') || null,
+    merchant: signed || (!!mcc && !/^0+$/.test(mcc)),
+    raw: trimmed,
+  };
+}
+
+/** Who gets paid, as words: the name on the code, or the first half of the address. */
+export function payeeName(payment: UpiPayment): string {
+  return payment.pn?.trim() || payment.pa.split('@')[0] || payment.pa;
+}
+
+/**
+ * The link to open a UPI app with. The system offers whichever apps are installed — there is no
+ * way to ask which those are, and no answer comes back once the person pays.
+ *
+ * `amountMinor` is what to put in the app when it's safe to fill it in:
+ * - a shop's unsigned code gets it, so a printed standee opens with the amount ready;
+ * - a signed code is never touched;
+ * - a person's code only keeps the amount it came with, never one typed here.
+ */
+export function handoffUri(payment: UpiPayment, amountMinor: number | null = null): string {
+  const amount = amountMinor && amountMinor > 0 ? amountMinor : payment.amountMinor;
+
+  if (payment.merchant) {
+    // Every parameter stays as scanned: a shop's code is validated against `sign`/`orgid`.
+    // Only the scheme is normalised, so any installed app can take it rather than one brand.
+    const query = payment.raw.slice(payment.raw.indexOf('?'));
+    const alreadyHasAmount = /[?&]am=/.test(query);
+    const marked = /[?&](sign|orgid)=/i.test(query);
+    const filled =
+      amount && !alreadyHasAmount && !marked ? `${query}&am=${minorToRupees(amount)}` : query;
+    return `upi://pay${filled}`;
+  }
+
+  const params = [
+    `pa=${encodeURIComponent(payment.pa).replace(/%40/g, '@')}`,
+    `pn=${encodeURIComponent(payeeName(payment))}`,
+    'cu=INR',
+  ];
+  // Only what the code itself asked for: never a number typed on our side.
+  if (payment.amountMinor) params.push(`am=${minorToRupees(payment.amountMinor)}`);
+  if (payment.note) params.push(`tn=${encodeURIComponent(payment.note)}`);
+  return `upi://pay?${params.join('&')}`;
+}
+
+/** Merchant category codes for the kinds of shop people actually pay. */
+const MCC_CATEGORY: Record<string, Category> = {
+  '5812': 'food', // restaurants
+  '5813': 'food', // bars
+  '5814': 'food', // fast food
+  '5462': 'food', // bakeries
+  '5411': 'food', // grocery
+  '4111': 'travel', // transport
+  '4121': 'travel', // taxis
+  '4131': 'travel', // buses
+  '4011': 'travel', // railways
+  '4511': 'travel', // airlines
+  '7011': 'stay', // hotels
+  '7832': 'fun', // cinema
+  '7922': 'fun', // entertainment
+  '7995': 'fun', // betting
+  '4899': 'bills', // cable and telecom
+  '4900': 'bills', // utilities
+  '5311': 'shopping', // department stores
+  '5651': 'shopping', // clothing
+  '5732': 'shopping', // electronics
+  '5999': 'shopping', // other retail
+};
+
+/** The kind of expense a code points at, or null when it says nothing useful. */
+export function mccToCategory(mcc: string | null): Category | null {
+  if (!mcc) return null;
+  return MCC_CATEGORY[mcc] ?? null;
+}
+
+export type UpiAppId = 'gpay' | 'phonepe' | 'paytm' | 'any';
+
+/**
+ * Apps that answer their own scheme, so a payment can be aimed at one. `any` leaves it to the
+ * phone: Android shows its chooser, while iOS hands `upi://` to whichever app claimed it
+ * (often WhatsApp), which is why it isn't the default there.
+ */
+export const UPI_APPS: readonly { id: UpiAppId; label: string; scheme: string }[] = [
+  { id: 'gpay', label: 'Google Pay', scheme: 'tez://upi/pay' },
+  { id: 'phonepe', label: 'PhonePe', scheme: 'phonepe://pay' },
+  { id: 'paytm', label: 'Paytm', scheme: 'paytmmp://pay' },
+  { id: 'any', label: 'Any UPI app', scheme: 'upi://pay' },
+];
+
+export function upiAppLabel(id: UpiAppId): string {
+  return UPI_APPS.find((app) => app.id === id)?.label ?? 'UPI app';
+}
+
+/**
+ * The link aimed at one app: the same parameters `handoffUri` builds, behind that app's own
+ * scheme. The reserved characters stay encoded; only the scheme and the `?` are ours.
+ */
+export function upiAppUri(
+  id: UpiAppId,
+  payment: UpiPayment,
+  amountMinor: number | null = null,
+): string {
+  const link = handoffUri(payment, amountMinor);
+  const app = UPI_APPS.find((a) => a.id === id);
+  const query = link.indexOf('?');
+  if (!app || app.id === 'any' || query === -1) return link;
+  return `${app.scheme}?${link.slice(query + 1)}`;
+}

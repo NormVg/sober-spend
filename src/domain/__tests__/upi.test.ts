@@ -1,0 +1,165 @@
+import {
+  handoffUri,
+  mccToCategory,
+  parseUpiPayload,
+  payeeName,
+  UPI_APPS,
+  upiAppLabel,
+  upiAppUri,
+} from '../upi';
+
+/** A shop's printed standee: static, so no amount. */
+const SHOP = 'upi://pay?pa=chaayos@okhdfc&pn=Chaayos&mc=5812&cu=INR';
+/** A person: address and name, nothing else. */
+const PERSON = 'upi://pay?pa=riya@okhdfc&pn=Riya%20Sharma&cu=INR';
+
+describe('parseUpiPayload', () => {
+  it('reads a shop’s code', () => {
+    const p = parseUpiPayload(SHOP);
+    expect(p?.pa).toBe('chaayos@okhdfc');
+    expect(p?.pn).toBe('Chaayos');
+    expect(p?.mcc).toBe('5812');
+    expect(p?.merchant).toBe(true);
+    expect(p?.amountMinor).toBeNull();
+  });
+
+  it('reads a person’s code', () => {
+    const p = parseUpiPayload(PERSON);
+    expect(p?.merchant).toBe(false);
+    expect(p?.pn).toBe('Riya Sharma');
+  });
+
+  it('treats mc=0000 as a person, not a shop', () => {
+    expect(parseUpiPayload('upi://pay?pa=ab@bank&mc=0000')?.merchant).toBe(false);
+  });
+
+  it('treats any signed code as a shop', () => {
+    expect(parseUpiPayload('upi://pay?pa=ab@bank&sign=abc')?.merchant).toBe(true);
+    expect(parseUpiPayload('upi://pay?pa=ab@bank&orgid=159761')?.merchant).toBe(true);
+  });
+
+  it('reads an amount as minor units', () => {
+    expect(parseUpiPayload(`${PERSON}&am=850.50`)?.amountMinor).toBe(85050);
+  });
+
+  it('ignores an amount of zero', () => {
+    expect(parseUpiPayload(`${PERSON}&am=0`)?.amountMinor).toBeNull();
+  });
+
+  it('reads the other apps’ schemes', () => {
+    expect(parseUpiPayload('tez://upi/pay?pa=ab@bank')?.pa).toBe('ab@bank');
+    expect(parseUpiPayload('phonepe://pay?pa=ab@bank')?.pa).toBe('ab@bank');
+    expect(parseUpiPayload('UPI://PAY?PA=AB@BANK')?.pa).toBe('ab@bank');
+  });
+
+  it('keeps the first of a repeated key', () => {
+    expect(parseUpiPayload('upi://pay?pa=ab@bank&am=10&am=99')?.amountMinor).toBe(1000);
+  });
+
+  it('refuses what isn’t a payment', () => {
+    expect(parseUpiPayload('https://soberspend.taohq.org/app/connect/U-7KQ2MX')).toBeNull();
+    expect(parseUpiPayload('soberspend://connect/U-7KQ2MX')).toBeNull();
+    expect(parseUpiPayload('upi://pay?id=123')).toBeNull();
+    expect(parseUpiPayload('upi://pay?pa=not-an-address')).toBeNull();
+    expect(parseUpiPayload('upi://pay')).toBeNull();
+    expect(parseUpiPayload('')).toBeNull();
+  });
+});
+
+describe('payeeName', () => {
+  it('uses the name when there is one', () => {
+    expect(payeeName(parseUpiPayload(PERSON)!)).toBe('Riya Sharma');
+  });
+
+  it('falls back to the address', () => {
+    expect(payeeName(parseUpiPayload('upi://pay?pa=riya@okhdfc')!)).toBe('riya');
+  });
+});
+
+describe('handoffUri', () => {
+  it('hands a shop’s signed code over untouched', () => {
+    const signed = 'upi://pay?pa=shop@okhdfc&mc=5411&sign=abcdef&orgid=159761';
+    const p = parseUpiPayload(signed)!;
+    expect(handoffUri(p, 90000)).toBe(signed);
+  });
+
+  it('fills the amount into an unsigned shop code that had none', () => {
+    expect(handoffUri(parseUpiPayload(SHOP)!, 90000)).toBe(`${SHOP}&am=900.00`);
+  });
+
+  it('leaves a shop’s own amount alone', () => {
+    const withAmount = `${SHOP}&am=120.00`;
+    expect(handoffUri(parseUpiPayload(withAmount)!, 90000)).toBe(withAmount);
+  });
+
+  it('normalises a shop’s scheme so any app can take it', () => {
+    const tez = 'tez://upi/pay?pa=shop@okhdfc&mc=5411';
+    expect(handoffUri(parseUpiPayload(tez)!)).toBe('upi://pay?pa=shop@okhdfc&mc=5411');
+  });
+
+  it('builds a person’s link clean, without an amount typed here', () => {
+    expect(handoffUri(parseUpiPayload(PERSON)!, 85000)).toBe(
+      'upi://pay?pa=riya@okhdfc&pn=Riya%20Sharma&cu=INR',
+    );
+  });
+
+  it('keeps an amount the person’s own code asked for', () => {
+    expect(handoffUri(parseUpiPayload(`${PERSON}&am=850.00`)!)).toBe(
+      'upi://pay?pa=riya@okhdfc&pn=Riya%20Sharma&cu=INR&am=850.00',
+    );
+  });
+
+  it('leaves the @ in a VPA readable', () => {
+    expect(handoffUri(parseUpiPayload(PERSON)!)).toContain('pa=riya@okhdfc');
+  });
+});
+
+describe('upiAppUri', () => {
+  it('puts the same parameters behind one app’s own scheme', () => {
+    const p = parseUpiPayload(SHOP)!;
+    expect(upiAppUri('gpay', p, 90000)).toBe(
+      'tez://upi/pay?pa=chaayos@okhdfc&pn=Chaayos&mc=5812&cu=INR&am=900.00',
+    );
+    expect(upiAppUri('phonepe', p, 90000)).toMatch(/^phonepe:\/\/pay\?pa=chaayos@okhdfc&/);
+    expect(upiAppUri('paytm', p, 90000)).toMatch(/^paytmmp:\/\/pay\?pa=chaayos@okhdfc&/);
+  });
+
+  it('leaves “any” as the link the phone resolves', () => {
+    const p = parseUpiPayload(PERSON)!;
+    expect(upiAppUri('any', p, 85000)).toBe(handoffUri(p, 85000));
+  });
+
+  it('keeps a person’s link free of a typed amount behind every scheme', () => {
+    const p = parseUpiPayload(PERSON)!;
+    expect(upiAppUri('gpay', p, 85000)).toBe(
+      'tez://upi/pay?pa=riya@okhdfc&pn=Riya%20Sharma&cu=INR',
+    );
+  });
+
+  it('keeps a signed shop code’s parameters untouched', () => {
+    const signed = 'upi://pay?pa=shop@okhdfc&mc=5411&sign=abcdef&orgid=159761';
+    expect(upiAppUri('phonepe', parseUpiPayload(signed)!, 90000)).toBe(
+      'phonepe://pay?pa=shop@okhdfc&mc=5411&sign=abcdef&orgid=159761',
+    );
+  });
+
+  it('names every app in the picker', () => {
+    for (const app of UPI_APPS) expect(upiAppLabel(app.id)).toBe(app.label);
+  });
+});
+
+describe('mccToCategory', () => {
+  it('knows the everyday kinds of shop', () => {
+    expect(mccToCategory('5812')).toBe('food');
+    expect(mccToCategory('5411')).toBe('food');
+    expect(mccToCategory('4121')).toBe('travel');
+    expect(mccToCategory('7011')).toBe('stay');
+    expect(mccToCategory('4900')).toBe('bills');
+    expect(mccToCategory('5651')).toBe('shopping');
+  });
+
+  it('says nothing when it doesn’t know', () => {
+    expect(mccToCategory('1234')).toBeNull();
+    expect(mccToCategory(null)).toBeNull();
+  });
+});

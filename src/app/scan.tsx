@@ -1,4 +1,5 @@
 import { CameraView, useCameraPermissions } from 'expo-camera';
+import { router } from 'expo-router';
 import { useRef, useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 
@@ -7,9 +8,14 @@ import { Field } from '@/components/field';
 import { SheetHeader } from '@/components/sheet-header';
 import { Text } from '@/components/text';
 import { Colors, Radius, Spacing } from '@/constants/theme';
+import { parseUpiPayload } from '@/domain/upi';
 import { useConnectFlow } from '@/features/connect/use-connect-flow';
 
-/** Scan a friend's or group's QR — or type the code under it. */
+/**
+ * Scan a friend's or group's code, or any payment code. A payment opens the expense form
+ * prefilled (split it if it's shared) and from there hands off to a UPI app; a friend's or
+ * group's code connects, exactly as before.
+ */
 export default function ScanScreen() {
   const [permission, requestPermission] = useCameraPermissions();
   const [code, setCode] = useState('');
@@ -17,13 +23,33 @@ export default function ScanScreen() {
   const { run, isPending } = useConnectFlow();
   const handled = useRef(false);
 
+  /**
+   * A payment code opens the expense form with it filled in; anything else is read as a
+   * friend's or a group's code.
+   */
+  const open = (text: string) => {
+    if (parseUpiPayload(text)) {
+      router.replace({ pathname: '/expense/new', params: { code: text } });
+      return true;
+    }
+    return false;
+  };
+
   const onScanned = ({ data }: { data: string }) => {
     if (handled.current || isPending) return;
     handled.current = true;
+    if (open(data)) return;
     run(data, (m) => {
       setMessage(m);
       setTimeout(() => (handled.current = false), 1500);
     });
+  };
+
+  // Typed or pasted: the same two things, read the same way.
+  const onSubmit = () => {
+    const text = code.trim();
+    if (!text || open(text)) return;
+    run(text, setMessage);
   };
 
   return (
@@ -45,8 +71,8 @@ export default function ScanScreen() {
             <View style={styles.permission}>
               <Text variant="meta" style={styles.center}>
                 {permission?.canAskAgain === false
-                  ? 'Camera access is off. Turn it on in Settings, or type the code below.'
-                  : 'Point your camera at a friend’s or a group’s code.'}
+                  ? 'Camera access is off. Turn it on in Settings, or paste the code below.'
+                  : 'Let the camera read the code.'}
               </Text>
               {permission?.canAskAgain !== false && (
                 <Button label="Allow camera" variant="secondary" onPress={requestPermission} />
@@ -56,30 +82,29 @@ export default function ScanScreen() {
           <View pointerEvents="none" style={styles.frame} />
         </View>
 
+        <Text variant="meta" color="faint" style={styles.center}>
+          A friend’s code, or any payment QR.
+        </Text>
+
         <Field
-          label="Or type the code"
+          label="Or paste a code"
           value={code}
           onChangeText={(t) => {
             setCode(t);
             setMessage(null);
           }}
           placeholder="U-7KQ2MX"
-          autoCapitalize="characters"
+          autoCapitalize="none"
           autoCorrect={false}
           returnKeyType="go"
-          onSubmitEditing={() => run(code, setMessage)}
+          onSubmitEditing={onSubmit}
         />
         {message && (
           <Text variant="meta" color="owe">
             {message}
           </Text>
         )}
-        <Button
-          label="Connect"
-          onPress={() => run(code, setMessage)}
-          disabled={!code.trim()}
-          loading={isPending}
-        />
+        <Button label="Continue" onPress={onSubmit} disabled={!code.trim()} loading={isPending} />
       </ScrollView>
     </View>
   );
