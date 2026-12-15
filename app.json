@@ -2,7 +2,7 @@
   "expo": {
     "name": "Sober Spend",
     "slug": "sober-spend",
-    "version": "1.0.0",
+    "version": "1.0.1",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "soberspend",
@@ -20,7 +20,9 @@
       },
       "predictiveBackGestureEnabled": false,
       "package": "org.taohq.sober.spend",
-      "permissions": ["android.permission.CAMERA"]
+      "permissions": [
+        "android.permission.CAMERA"
+      ]
     },
     "web": {
       "output": "single",
@@ -41,7 +43,7 @@
       [
         "expo-camera",
         {
-          "cameraPermission": "Sober Spend uses the camera to scan friends\u2019 and groups\u2019 QR codes.",
+          "cameraPermission": "Sober Spend uses the camera to scan friends’ and groups’ QR codes.",
           "microphonePermission": false,
           "recordAudioAndroid": false
         }
