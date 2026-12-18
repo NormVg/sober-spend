@@ -145,7 +145,16 @@ const ART_POSITIONS = [
   { left: 108, top: 18, transform: [{ rotate: '8deg' }] },
 ] as const;
 
-export function ErrorState({ error, onRetry }: { error: Error; onRetry: () => void }) {
+export function ErrorState({
+  error,
+  onRetry,
+  title = 'Couldn’t load your tab',
+}: {
+  error: Error;
+  onRetry: () => void;
+  /** What failed to load, when it isn't the tab itself. */
+  title?: string;
+}) {
   return (
     <EmptyState
       art={[
@@ -153,7 +162,7 @@ export function ErrorState({ error, onRetry }: { error: Error; onRetry: () => vo
         { icon: 'wallet', color: Colors.danger },
         { icon: 'reset', color: Colors.muted },
       ]}
-      title="Couldn’t load your tab"
+      title={title}
       body={error.message}
       primary={{ label: 'Try again', icon: 'reset', onPress: onRetry }}
     />

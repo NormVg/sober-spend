@@ -49,6 +49,7 @@ export default function WishlistScreen() {
       <Screen>
         {bar}
         <ErrorState
+          title="Couldn’t load your wishlist"
           error={failure ?? new Error('Something went wrong. Try again.')}
           onRetry={() => {
             void refetch();
