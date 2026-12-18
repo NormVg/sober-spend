@@ -23,6 +23,8 @@ export const user = pgTable('user', {
     .$onUpdate(() => /* @__PURE__ */ new Date())
     .notNull(),
   code: text('code').unique(),
+  /** The UPI ID friends pay you at, if you've added one. */
+  upiId: text('upi_id'),
 });
 
 export const session = pgTable(

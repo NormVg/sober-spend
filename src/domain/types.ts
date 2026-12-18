@@ -13,6 +13,8 @@ export type User = {
   code: string;
   /** Profile photo (from their Google account), if they have one. */
   image?: string | null;
+  /** The UPI ID friends pay them at, if they've added one. Older servers leave it out. */
+  upiId?: string | null;
 };
 
 export type Group = {

@@ -23,6 +23,31 @@
         </section>
 
         <section>
+          <p class="small-caps">UPI ID</p>
+          <form class="name-row" @submit.prevent="saveUpi">
+            <input
+              v-model="upi"
+              class="input"
+              maxlength="100"
+              placeholder="name@bank"
+              autocapitalize="none"
+              autocomplete="off"
+              spellcheck="false"
+              aria-label="UPI ID" />
+            <button class="b b-quiet" type="submit" :disabled="!upiChanged || savingUpi">
+              {{ savingUpi ? 'Saving…' : 'Save' }}
+            </button>
+          </form>
+          <p class="meta" :class="{ 'meta-problem': upiInvalid }">
+            {{
+              upiInvalid
+                ? 'That doesn’t look like a UPI ID. It looks like name@bank — find it in your UPI app’s profile.'
+                : 'Optional. Friends can pay you here from Settle up in the phone app. Leave it empty to remove it.'
+            }}
+          </p>
+        </section>
+
+        <section>
           <p class="small-caps">Currency</p>
           <AppSegmented
             :model-value="code"
@@ -100,7 +125,9 @@
 </template>
 
 <script setup lang="ts">
-/** You: your pass, your name, the currency, connecting an AI app, and the account. */
+import { normalizeUpiId } from '#domain/upi';
+
+/** You: your pass, your name, your UPI ID, the currency, connecting an AI app, and the account. */
 definePageMeta({ layout: 'ledger', middleware: 'session' });
 useHead({ title: 'You' });
 const store = useLedger();
@@ -129,6 +156,33 @@ const nameChanged = computed(
 );
 const saving = ref(false);
 const problem = ref<string | null>(null);
+const upi = ref('');
+watch(
+  () => ledger.value?.me.upiId,
+  (v) => (upi.value = v ?? ''),
+  { immediate: true },
+);
+const upiTyped = computed(() => upi.value.trim());
+const upiId = computed(() => (upiTyped.value ? normalizeUpiId(upiTyped.value) : null));
+const upiInvalid = computed(() => !!upiTyped.value && !upiId.value);
+const upiChanged = computed(
+  () => !upiInvalid.value && (upiId.value ?? '') !== (ledger.value?.me.upiId ?? ''),
+);
+const savingUpi = ref(false);
+async function saveUpi() {
+  if (!upiChanged.value || savingUpi.value) return;
+  savingUpi.value = true;
+  problem.value = null;
+  try {
+    await store.mutate(() => api.updateProfile({ upiId: upiId.value }));
+    toast.show(upiId.value ? 'UPI ID saved' : 'UPI ID removed');
+  } catch (e) {
+    problem.value = e instanceof Error ? e.message : 'Couldn’t save your UPI ID. Try again.';
+  } finally {
+    savingUpi.value = false;
+  }
+}
+
 async function saveName() {
   if (!nameChanged.value || saving.value) return;
   saving.value = true;
@@ -202,6 +256,9 @@ section {
 section .small-caps,
 section .meta {
   margin: 0;
+}
+section .meta-problem {
+  color: var(--owe);
 }
 .name-row {
   display: flex;

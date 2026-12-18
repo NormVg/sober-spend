@@ -11,27 +11,48 @@ import { StickyFooter } from '@/components/sticky-footer';
 import { Text } from '@/components/text';
 import { showToast } from '@/components/toast';
 import { Colors, Spacing } from '@/constants/theme';
+import { normalizeUpiId } from '@/domain/upi';
 import { goBack } from '@/lib/navigation';
 
-/** Edit profile: the name friends see on splits and on your code, beside your photo. */
+/**
+ * Edit profile: the name friends see on splits and on your code, beside your photo, and the
+ * UPI ID they pay you at when they settle up.
+ */
 export default function ProfileScreen() {
   const { data: ledger } = useLedger();
   const update = useUpdateProfile();
   const current = ledger?.me.name ?? '';
+  const currentUpi = ledger?.me.upiId ?? '';
   const [name, setName] = useState(current);
+  const [upi, setUpi] = useState(currentUpi);
   const trimmed = name.trim();
+  const upiTyped = upi.trim();
+  const upiId = upiTyped ? normalizeUpiId(upiTyped) : null;
+  const upiInvalid = !!upiTyped && !upiId;
 
-  const save = () =>
+  const nameChanged = !!trimmed && trimmed !== current;
+  const upiChanged = (upiId ?? '') !== currentUpi && !upiInvalid;
+  const canSave = !!trimmed && !upiInvalid && (nameChanged || upiChanged);
+
+  const save = () => {
+    if (!canSave) return;
     update.mutate(
-      { name: trimmed },
+      { ...(nameChanged && { name: trimmed }), ...(upiChanged && { upiId }) },
       {
-        onSuccess: (me) => {
+        onSuccess: () => {
           goBack();
-          showToast(`Name changed to ${me.name}`);
+          showToast(
+            upiChanged && !nameChanged
+              ? upiId
+                ? 'UPI ID saved'
+                : 'UPI ID removed'
+              : 'Profile saved',
+          );
         },
-        onError: (e) => showError('Couldn’t save your name', e.message),
+        onError: (e) => showError('Couldn’t save your profile', e.message),
       },
     );
+  };
 
   return (
     <View style={styles.sheet}>
@@ -56,22 +77,32 @@ export default function ProfileScreen() {
           autoFocus
           autoCapitalize="words"
           maxLength={40}
-          returnKeyType="done"
-          onSubmitEditing={() => {
-            if (trimmed && trimmed !== current) save();
-          }}
+          returnKeyType="next"
         />
         <Text variant="meta">
           Friends see this name on expenses, balances and your code. Your Google name isn’t changed.
         </Text>
+
+        <Field
+          label="UPI ID"
+          value={upi}
+          onChangeText={setUpi}
+          placeholder="name@bank"
+          autoCapitalize="none"
+          autoCorrect={false}
+          keyboardType="email-address"
+          maxLength={100}
+          returnKeyType="done"
+          onSubmitEditing={save}
+        />
+        <Text variant="meta" color={upiInvalid ? 'owe' : undefined}>
+          {upiInvalid
+            ? 'That doesn’t look like a UPI ID. It looks like name@bank — find it in your UPI app’s profile.'
+            : 'Optional. Friends you split with can pay you here from Settle up, and it shows on your code. Leave it empty to remove it.'}
+        </Text>
       </ScrollView>
       <StickyFooter>
-        <Button
-          label="Save"
-          onPress={save}
-          disabled={!trimmed || trimmed === current}
-          loading={update.isPending}
-        />
+        <Button label="Save" onPress={save} disabled={!canSave} loading={update.isPending} />
       </StickyFooter>
     </View>
   );

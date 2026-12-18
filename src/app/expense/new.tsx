@@ -1,14 +1,13 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { useRef, useState } from 'react';
-import { Linking, Platform, ScrollView, StyleSheet, TextInput, View } from 'react-native';
-import QRCodeSvg from 'react-native-qrcode-svg';
+import { useState } from 'react';
+import { ScrollView, StyleSheet, TextInput, View } from 'react-native';
 import Animated, { FadeOut } from 'react-native-reanimated';
 
 import { useAddExpense, useEditExpense, useLedger } from '@/api';
 import { AmountInput } from '@/components/amount-input';
 import { AvatarStack } from '@/components/avatar';
 import { Button } from '@/components/button';
-import { showDialog, showError } from '@/components/dialog';
+import { showError } from '@/components/dialog';
 import { Chip } from '@/components/chip';
 import { Field } from '@/components/field';
 import { Icon } from '@/components/icon';
@@ -31,25 +30,10 @@ import {
   expenseName,
 } from '@/domain/types';
 import { CATEGORY_META } from '@/features/ledger/categories';
+import { PayWith, useUpiHandoff } from '@/features/upi/upi-handoff';
 import { useCurrency } from '@/features/settings/currency';
 import { lastGroupSetting, useLastGroupId } from '@/features/settings/last-group';
-import { useUpiApp, useUpiAppPackage } from '@/features/settings/upi-app';
-import {
-  isUpiShareAvailable,
-  openUpiApp,
-  KNOWN_UPI_PACKAGE_IDS,
-  shareQrToUpiApp,
-} from '@/features/upi/upi-share';
-import {
-  mccToCategory,
-  parseUpiPayload,
-  payeeName,
-  qrSharePayload,
-  upiAppLabel,
-  upiAppUri,
-  type UpiAppId,
-  type UpiPayment,
-} from '@/domain/upi';
+import { mccToCategory, parseUpiPayload, payeeName, type UpiPayment } from '@/domain/upi';
 import { formatDigits, formatMoney, parseMinor } from '@/lib/money';
 import { goBack } from '@/lib/navigation';
 import { joinNames } from '@/lib/plural';
@@ -57,11 +41,6 @@ import { SearchField } from '@/components/search-field';
 import { matchesQuery } from '@/lib/search';
 
 type Scope = { kind: 'personal' } | { kind: 'friends' } | { kind: 'group'; id: string };
-
-/** The slice of the QR component ref used to render the payment QR as a PNG. */
-type QrImageRef = {
-  toDataURL: (callback: (base64: string) => void) => void;
-};
 
 export default function NewExpenseScreen() {
   const params = useLocalSearchParams<{ expenseId?: string; code?: string }>();
@@ -105,9 +84,6 @@ function ExpenseForm({
   const add = useAddExpense();
   const edit = useEditExpense();
   const lastGroupId = useLastGroupId();
-  const upiApp = useUpiApp();
-  const installedApp = useUpiAppPackage();
-  const qrRef = useRef<QrImageRef | null>(null);
   const me = ledger.me.id;
   // Set once the row is saved and the chosen UPI app wouldn't open, so a second tap can't
   // record the expense twice; the footer then only opens the app.
@@ -220,92 +196,12 @@ function ExpenseForm({
         )
       : false;
 
-  // What “Pay with” shows: the installed app chosen for the QR image on Android,
-  // otherwise the deep-link app from the picker.
-  const androidShare = Platform.OS === 'android' && isUpiShareAvailable;
-  const payAppId: UpiAppId =
-    androidShare && installedApp
-      ? (KNOWN_UPI_PACKAGE_IDS[installedApp.packageName] ?? 'any')
-      : upiApp;
-  const payAppLabelText = androidShare && installedApp ? installedApp.label : upiAppLabel(upiApp);
+  const handoff = useUpiHandoff(payCode, amountMinor ?? 0, 'Your expense is saved.');
 
-  /**
-   * Android first tries the QR-image workaround: UPI apps refuse third-party
-   * `upi://` payment links, but accept a QR PNG sent straight to them and read
-   * it like a scanned code. iOS (and builds without the native module) keep
-   * the deep-link handoff. The row is already saved when this runs.
-   */
-  const handOff = async (code: UpiPayment, minor: number, announce: boolean) => {
-    if (Platform.OS === 'android' && isUpiShareAvailable) {
-      if (!installedApp) {
-        setRecorded(true);
-        showDialog({
-          title: 'Choose a payment app',
-          message: 'Your expense is saved. Choose an app under Pay with, then tap Open to pay.',
-          actions: [
-            { label: 'Choose app', kind: 'primary', onPress: () => router.push('/payment-app') },
-            { label: 'Later', kind: 'cancel' },
-          ],
-        });
-        return;
-      }
-      const sent = await new Promise<boolean>((resolve) => {
-        if (!qrRef.current) {
-          resolve(false);
-          return;
-        }
-        qrRef.current.toDataURL((base64) => {
-          shareQrToUpiApp(base64, installedApp.packageName)
-            .then(() => resolve(true))
-            .catch(() => resolve(false));
-        });
-      });
-      if (!sent) {
-        // That app won't take a QR image (BHIM, for one). The expense is saved, so the
-        // person scans the code in the app themselves; open it for them.
-        const { label, packageName } = installedApp;
-        const finish = () => {
-          goBack();
-          if (announce) showToast(`Added ${expenseName(description, category)} · ${money(minor)}`);
-        };
-        showDialog({
-          title: `Scan in ${label} to pay`,
-          message: `${label} doesn’t accept payment codes from other apps. Your expense is saved — open ${label} and scan the same code there.`,
-          actions: [
-            {
-              label: `Open ${label}`,
-              kind: 'primary',
-              onPress: () => {
-                void openUpiApp(packageName).then((opened) => {
-                  if (!opened) {
-                    showError(
-                      `Couldn’t open ${label}`,
-                      `Open ${label} from your home screen and scan the code there.`,
-                    );
-                  }
-                  finish();
-                });
-              },
-            },
-            { label: 'Not now', kind: 'cancel', onPress: finish },
-          ],
-        });
-        return;
-      }
-      goBack();
-      if (announce) showToast(`Added ${expenseName(description, category)} · ${money(minor)}`);
-      return;
-    }
-
-    try {
-      await Linking.openURL(upiAppUri(upiApp, code, minor));
-    } catch {
-      // The app isn't here. Nothing is lost: stay so another app can be picked.
+  /** Sends the payment to the chosen UPI app. The expense is already saved when this runs. */
+  const handOff = async (minor: number, announce: boolean) => {
+    if ((await handoff.handOff()) === 'stay') {
       setRecorded(true);
-      showError(
-        upiApp === 'any' ? 'No UPI app found' : `${upiAppLabel(upiApp)} isn’t installed`,
-        'Your expense is saved. Choose another app under Pay with, then tap Open to pay.',
-      );
       return;
     }
     goBack();
@@ -342,7 +238,7 @@ function ExpenseForm({
         if (scope.kind === 'group') lastGroupSetting.set(scope.id);
         if (thenPay && payCode) {
           // Recorded first: whether or not the app opens, the spend belongs in the tab.
-          void handOff(payCode, amountMinor, true);
+          void handOff(amountMinor, true);
           return;
         }
         goBack();
@@ -454,44 +350,14 @@ function ExpenseForm({
           )}
 
           {payCode ? (
-            <View style={styles.block}>
-              <Text variant="label">Pay with</Text>
-              <PressableScale
-                onPress={() => router.push('/payment-app')}
-                accessibilityRole="button"
-                accessibilityLabel={`Payment app: ${payAppLabelText}. Change app.`}
-                style={styles.appChoice}>
-                <View style={styles.appChoiceMark}>
-                  {payAppId === 'gpay' ? (
-                    <Icon name="google" size={20} color={Colors.text} />
-                  ) : payAppId === 'any' ? (
-                    <Icon name="wallet" size={20} color={Colors.text} />
-                  ) : (
-                    <Text variant="bodyStrong">{payAppId === 'phonepe' ? 'Pe' : 'P'}</Text>
-                  )}
-                </View>
-                <View style={styles.appChoiceWords}>
-                  <Text variant="bodyStrong" numberOfLines={1}>
-                    {androidShare && !installedApp ? 'Choose a payment app' : payAppLabelText}
-                  </Text>
-                  <Text variant="meta" color="faint" numberOfLines={1}>
-                    {androidShare
-                      ? installedApp
-                        ? 'Gets the payment QR'
-                        : 'From the apps on this phone'
-                      : payAppId === 'any'
-                        ? 'Opens a UPI app'
-                        : 'Opens the app'}
-                  </Text>
-                </View>
-                <Icon name="forward" size={16} color={Colors.faint} />
-              </PressableScale>
-              <Text variant="meta" color="faint">
-                {recorded
+            <PayWith
+              handoff={handoff}
+              note={
+                recorded
                   ? 'Saved to your tab. Choose an app above, then tap Open.'
-                  : 'The expense saves first. Then your chosen app opens.'}
-              </Text>
-            </View>
+                  : 'The expense saves first. Then your chosen app opens.'
+              }
+            />
           ) : null}
 
           <View style={styles.block}>
@@ -510,21 +376,7 @@ function ExpenseForm({
             </View>
           </View>
 
-          {/* Off-screen QR rendered to the PNG handed to the chosen UPI app on Android. */}
-          {payCode && androidShare ? (
-            <View style={styles.hiddenQr} pointerEvents="none">
-              <QRCodeSvg
-                value={qrSharePayload(payCode, amountMinor)}
-                size={700}
-                quietZone={40}
-                backgroundColor="#ffffff"
-                color="#000000"
-                getRef={(c: unknown) => {
-                  qrRef.current = c as QrImageRef | null;
-                }}
-              />
-            </View>
-          ) : null}
+          {handoff.qr}
         </View>
       </ScrollView>
       <StickyFooter>
@@ -532,14 +384,8 @@ function ExpenseForm({
           recorded ? (
             <>
               <Button
-                label={
-                  androidShare && installedApp
-                    ? `Open ${installedApp.label}`
-                    : upiApp === 'any'
-                      ? 'Open UPI app'
-                      : `Open ${upiAppLabel(upiApp)}`
-                }
-                onPress={() => amountMinor && void handOff(payCode, amountMinor, false)}
+                label={handoff.openLabel}
+                onPress={() => amountMinor && void handOff(amountMinor, false)}
                 disabled={!amountMinor}
               />
               <Button label="Done" variant="secondary" onPress={() => goBack()} />

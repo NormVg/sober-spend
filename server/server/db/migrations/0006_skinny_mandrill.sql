@@ -1,0 +1,1 @@
+ALTER TABLE "user" ADD COLUMN "upi_id" text;

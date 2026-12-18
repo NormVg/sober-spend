@@ -1,3 +1,4 @@
+import * as Clipboard from 'expo-clipboard';
 import { router, useLocalSearchParams } from 'expo-router';
 import { FlatList, StyleSheet, View } from 'react-native';
 
@@ -6,6 +7,8 @@ import { useLedger, useRemoveFriend } from '@/api';
 import { Avatar, personColor } from '@/components/avatar';
 import { Button, IconButton } from '@/components/button';
 import { Hero } from '@/components/hero';
+import { Icon } from '@/components/icon';
+import { PressableScale } from '@/components/motion';
 import { LedgerRow } from '@/components/ledger-row';
 import { EmptyState, ErrorState, Loading, Screen } from '@/components/screen';
 import { SectionLabel } from '@/components/section-label';
@@ -161,6 +164,22 @@ export default function PersonScreen() {
                 {user.name}
               </Text>
             </View>
+            {user.upiId ? (
+              <PressableScale
+                scaleTo={0.98}
+                onPress={async () => {
+                  await Clipboard.setStringAsync(user.upiId ?? '');
+                  showToast('UPI ID copied');
+                }}
+                accessibilityRole="button"
+                accessibilityLabel={`UPI ID ${user.upiId}. Copy.`}
+                style={styles.upi}>
+                <Text variant="meta" color="muted" numberOfLines={1} style={styles.upiText}>
+                  UPI · {user.upiId}
+                </Text>
+                <Icon name="copy" size={14} color={Colors.faint} />
+              </PressableScale>
+            ) : null}
             <Hero
               label={headline}
               minor={Math.abs(balanceMinor)}
@@ -262,6 +281,14 @@ const styles = StyleSheet.create({
     paddingBottom: Spacing.two,
   },
   name: { flex: 1 },
+  upi: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.two,
+    minHeight: 44,
+    paddingHorizontal: Spacing.four,
+  },
+  upiText: { flexShrink: 1 },
   actions: { flexDirection: 'row', gap: Spacing.two, padding: Spacing.four },
   action: { flex: 1 },
   danger: { paddingHorizontal: Spacing.four, paddingTop: Spacing.five },

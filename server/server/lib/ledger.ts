@@ -14,8 +14,15 @@ export function toUser(row: {
   name: string;
   code: string | null;
   image?: string | null;
+  upiId?: string | null;
 }): User {
-  return { id: row.id, name: row.name, code: row.code ?? '', image: row.image ?? null };
+  return {
+    id: row.id,
+    name: row.name,
+    code: row.code ?? '',
+    image: row.image ?? null,
+    upiId: row.upiId ?? null,
+  };
 }
 
 export async function groupWithMembers(id: string): Promise<Group | null> {
@@ -109,7 +116,13 @@ export async function loadLedger(me: string): Promise<Ledger> {
     visible.add(s.toId);
   }
   const userRows = await db
-    .select({ id: user.id, name: user.name, code: user.code, image: user.image })
+    .select({
+      id: user.id,
+      name: user.name,
+      code: user.code,
+      image: user.image,
+      upiId: user.upiId,
+    })
     .from(user)
     .where(inArray(user.id, [...visible]));
   const users: Record<string, User> = {};

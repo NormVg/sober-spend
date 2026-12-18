@@ -16,8 +16,10 @@ import { Text } from '@/components/text';
 import { Colors, Spacing } from '@/constants/theme';
 import { balanceAfterSettlement, pairBalance } from '@/domain/balances';
 import type { Ledger, User } from '@/domain/types';
+import { friendPayment } from '@/domain/upi';
 import { firstName } from '@/domain/views';
 import { useCurrency } from '@/features/settings/currency';
+import { PayWith, useUpiHandoff } from '@/features/upi/upi-handoff';
 import { formatMoney, parseMinor } from '@/lib/money';
 import { goBack } from '@/lib/navigation';
 
@@ -68,6 +70,15 @@ function SettleForm({ ledger, friend }: { ledger: Ledger; friend: User }) {
   const amountMinor = parseMinor(amount) ?? 0;
   const after = balanceAfterSettlement(balance, amountMinor, direction);
 
+  // You're paying, they've saved a UPI ID, and the money is rupees: pay them from here.
+  const upiId = friend.upiId ?? null;
+  const canPay = direction === 'i_paid' && !!upiId && currency.code === 'INR';
+  const payment =
+    canPay && upiId && amountMinor ? friendPayment(upiId, friend.name, amountMinor) : null;
+  const handoff = useUpiHandoff(payment, amountMinor, 'The payment is recorded.');
+  // Recorded, but the UPI app didn't open: the footer only opens it now, so it isn't recorded twice.
+  const [recorded, setRecorded] = useState(false);
+
   const describe = (b: number) =>
     b === 0
       ? 'Settled up'
@@ -75,18 +86,35 @@ function SettleForm({ ledger, friend }: { ledger: Ledger; friend: User }) {
         ? `${name} owes you ${money(b)}`
         : `You owe ${name} ${money(-b)}`;
 
-  const save = () => {
+  const recordedToast = () =>
+    showToast(
+      direction === 'i_paid'
+        ? `Recorded: you paid ${name} ${money(amountMinor)}`
+        : `Recorded: ${name} paid you ${money(amountMinor)}`,
+    );
+
+  const pay = async () => {
+    if ((await handoff.handOff()) === 'stay') {
+      setRecorded(true);
+      return;
+    }
+    goBack();
+    recordedToast();
+  };
+
+  const save = (thenPay: boolean) => {
     if (!amountMinor) return;
     settle.mutate(
       { withUserId: friend.id, amountMinor, direction },
       {
         onSuccess: () => {
+          if (thenPay && payment) {
+            // Recorded first: whether or not the app opens, the payment belongs in the tab.
+            void pay();
+            return;
+          }
           goBack();
-          showToast(
-            direction === 'i_paid'
-              ? `Recorded: you paid ${name} ${money(amountMinor)}`
-              : `Recorded: ${name} paid you ${money(amountMinor)}`,
-          );
+          recordedToast();
         },
         onError: (e) => showError('Couldn’t record the payment', e.message),
       },
@@ -126,6 +154,17 @@ function SettleForm({ ledger, friend }: { ledger: Ledger; friend: User }) {
           }}
         />
 
+        {canPay ? (
+          <PayWith
+            handoff={handoff}
+            note={
+              recorded
+                ? 'Recorded. Choose an app above, then tap Open.'
+                : `Pays ${name}’s UPI ID, ${upiId}. Recorded first, then your app opens.`
+            }
+          />
+        ) : null}
+
         {balance !== 0 && amountMinor !== owedNow ? (
           <View style={styles.fullRow}>
             <Chip
@@ -139,18 +178,45 @@ function SettleForm({ ledger, friend }: { ledger: Ledger; friend: User }) {
             Paid part of it? Tap the amount to change it.
           </Text>
         )}
+        {handoff.qr}
       </ScrollView>
       <StickyFooter>
-        <Text variant="meta" style={styles.footNote}>
-          This only records it. Pay by cash, UPI or bank as usual.
-        </Text>
-        <Button
-          label={amountMinor ? `Record ${money(amountMinor)}` : 'Enter an amount'}
-          icon="check"
-          onPress={save}
-          disabled={!amountMinor}
-          loading={settle.isPending}
-        />
+        {canPay ? (
+          recorded ? (
+            <>
+              <Button label={handoff.openLabel} onPress={() => void pay()} />
+              <Button label="Done" variant="secondary" onPress={() => goBack()} />
+            </>
+          ) : (
+            <>
+              <Button
+                label={amountMinor ? `Pay ${money(amountMinor)}` : 'Enter an amount'}
+                onPress={() => save(true)}
+                disabled={!amountMinor}
+                loading={settle.isPending}
+              />
+              <Button
+                label="Just record it"
+                variant="secondary"
+                onPress={() => save(false)}
+                disabled={!amountMinor || settle.isPending}
+              />
+            </>
+          )
+        ) : (
+          <>
+            <Text variant="meta" style={styles.footNote}>
+              This only records it. Pay by cash, UPI or bank as usual.
+            </Text>
+            <Button
+              label={amountMinor ? `Record ${money(amountMinor)}` : 'Enter an amount'}
+              icon="check"
+              onPress={() => save(false)}
+              disabled={!amountMinor}
+              loading={settle.isPending}
+            />
+          </>
+        )}
       </StickyFooter>
     </>
   );

@@ -16,11 +16,14 @@ export function Pass({
   eyebrow,
   name,
   code,
+  upiId,
   onPressCode,
 }: {
   eyebrow: string;
   name: string;
   code: string;
+  /** Shown under the name, so the person holding the pass can be paid. */
+  upiId?: string | null;
   onPressCode?: () => void;
 }) {
   return (
@@ -30,6 +33,11 @@ export function Pass({
         <Text style={styles.name} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6}>
           {name}
         </Text>
+        {upiId ? (
+          <Text style={styles.upi} numberOfLines={1} accessibilityLabel={`UPI ID ${upiId}`}>
+            UPI · {upiId}
+          </Text>
+        ) : null}
         <View style={styles.qr}>
           <QRCode value={encodeConnectPayload(code)} size={208} fg={Colors.ink} bg={Colors.blush} />
         </View>
@@ -71,6 +79,13 @@ const styles = StyleSheet.create({
     lineHeight: 44,
     letterSpacing: -1.4,
     color: Colors.ink,
+  },
+  upi: {
+    fontFamily: Fonts.semibold,
+    fontSize: 14,
+    lineHeight: 18,
+    color: Colors.ink,
+    opacity: 0.7,
   },
   qr: { alignSelf: 'center', marginTop: Spacing.three },
   tear: { height: NOTCH, flexDirection: 'row', alignItems: 'center' },

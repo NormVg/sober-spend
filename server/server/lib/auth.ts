@@ -123,6 +123,8 @@ export const auth = betterAuth({
     additionalFields: {
       /** Public friend code (U-…), encoded in the user's QR. Assigned by the server. */
       code: { type: 'string', required: false, input: false, unique: true },
+      /** UPI ID friends pay you at. Optional; set in the app (PATCH /api/me), never at sign-in. */
+      upiId: { type: 'string', required: false, input: false },
     },
   },
   databaseHooks: {

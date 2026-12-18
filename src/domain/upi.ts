@@ -56,6 +56,37 @@ function minorToRupees(minor: number): string {
   return (minor / 100).toFixed(2);
 }
 
+/**
+ * A UPI ID as typed into a profile, made tidy: trimmed and lowercased. Null when it isn't one
+ * (`name@bank`), so a typo is refused instead of saved.
+ */
+export function normalizeUpiId(value: string): string | null {
+  const id = value.trim().toLowerCase();
+  return VPA.test(id) ? id : null;
+}
+
+/**
+ * Paying a friend straight to the UPI ID they saved, as if their QR had been scanned with the
+ * amount on it. Built like any other code, so the same hand-off to a UPI app works for it.
+ */
+export function friendPayment(upiId: string, name: string, amountMinor: number): UpiPayment {
+  const params = [
+    `pa=${encodeURIComponent(upiId).replace(/%40/g, '@')}`,
+    `pn=${encodeURIComponent(name)}`,
+    `am=${minorToRupees(amountMinor)}`,
+    'cu=INR',
+  ];
+  return {
+    pa: upiId,
+    pn: name,
+    amountMinor,
+    mcc: null,
+    note: null,
+    merchant: false,
+    raw: `upi://pay?${params.join('&')}`,
+  };
+}
+
 /** Reads a scanned payment code. Null when the string isn't a valid UPI payment. */
 export function parseUpiPayload(raw: string): UpiPayment | null {
   const trimmed = raw.trim();

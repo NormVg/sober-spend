@@ -77,6 +77,7 @@ export default function YouScreen() {
               eyebrow="Scan to split with"
               name={me.name}
               code={me.code}
+              upiId={me.upiId}
               onPressCode={async () => {
                 await Clipboard.setStringAsync(me.code);
                 showToast('Code copied');

@@ -45,6 +45,17 @@ export async function openUpiApp(packageName: string): Promise<boolean> {
   }
 }
 
+/**
+ * Apps that can't pay from a QR image sent to them, so it isn't sent: BHIM refuses it, and
+ * WhatsApp takes it as a chat attachment, which looks like success but pays nobody. For these,
+ * the person opens the app and scans the code there.
+ */
+export const QR_IMAGE_UNSUPPORTED: ReadonlySet<string> = new Set([
+  'in.org.npci.upiapp', // BHIM
+  'com.whatsapp',
+  'com.whatsapp.w4b', // WhatsApp Business
+]);
+
 /** Packages whose picker icon/label we already know, keyed by package name. */
 export const KNOWN_UPI_PACKAGE_IDS: Readonly<Record<string, UpiAppId>> = {
   'com.google.android.apps.nbu.paisa.user': 'gpay',

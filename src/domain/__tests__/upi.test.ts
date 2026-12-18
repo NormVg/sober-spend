@@ -4,6 +4,8 @@ import {
   parseUpiPayload,
   payeeName,
   qrSharePayload,
+  normalizeUpiId,
+  friendPayment,
   UPI_APPS,
   upiAppLabel,
   upiAppUri,
@@ -192,5 +194,33 @@ describe('mccToCategory', () => {
   it('says nothing when it doesn’t know', () => {
     expect(mccToCategory('1234')).toBeNull();
     expect(mccToCategory(null)).toBeNull();
+  });
+});
+
+describe('normalizeUpiId', () => {
+  it('tidies a UPI ID', () => {
+    expect(normalizeUpiId('  Riya.Sharma@OkHDFC ')).toBe('riya.sharma@okhdfc');
+  });
+
+  it('refuses what isn’t one', () => {
+    expect(normalizeUpiId('riya')).toBeNull();
+    expect(normalizeUpiId('riya@')).toBeNull();
+    expect(normalizeUpiId('@okhdfc')).toBeNull();
+    expect(normalizeUpiId('')).toBeNull();
+  });
+});
+
+describe('friendPayment', () => {
+  it('pays a friend’s UPI ID with the amount on it', () => {
+    const p = friendPayment('riya@okhdfc', 'Riya Sharma', 60000);
+    expect(p.raw).toBe('upi://pay?pa=riya@okhdfc&pn=Riya%20Sharma&am=600.00&cu=INR');
+    expect(p.merchant).toBe(false);
+    expect(parseUpiPayload(p.raw)?.amountMinor).toBe(60000);
+  });
+
+  it('opens a named app with the amount filled in', () => {
+    expect(upiAppUri('gpay', friendPayment('riya@okhdfc', 'Riya', 60000))).toBe(
+      'tez://upi/pay?pa=riya@okhdfc&pn=Riya&cu=INR&am=600.00',
+    );
   });
 });
