@@ -140,6 +140,24 @@
               </component>
             </template>
 
+            <template v-if="payments.length">
+              <p class="small-caps section">Money given · {{ payments.length }}</p>
+              <div v-for="pay in payments" :key="pay.id" class="line source">
+                <span class="words">
+                  <span class="title">{{ paymentWords(pay, ledger).title }}</span>
+                  <span class="meta">{{
+                    [pay.note, formatDay(pay.createdAt)].filter(Boolean).join(' · ')
+                  }}</span>
+                </span>
+                <span class="end">
+                  <b>{{ money(pay.amountMinor) }}</b>
+                  <span class="meta" :class="`t-${paymentWords(pay, ledger).tone}`">{{
+                    paymentWords(pay, ledger).note
+                  }}</span>
+                </span>
+              </div>
+            </template>
+
             <p class="small-caps section">Together · {{ together.length }}</p>
             <AppExpenses v-if="together.length" :expenses="together" :ledger="ledger" flat />
             <AppEmpty
@@ -211,6 +229,17 @@ const sources = computed(() =>
 const together = computed(() =>
   open.value && ledger.value ? sharedExpenses(ledger.value, open.value.user.id) : [],
 );
+// Money given between you two (paid back, lent), newest first.
+const payments = computed(() => {
+  const l = ledger.value;
+  const them = open.value?.user.id;
+  if (!l || !them) return [];
+  return l.settlements
+    .filter(
+      (s) => (s.fromId === them && s.toId === l.me.id) || (s.fromId === l.me.id && s.toId === them),
+    )
+    .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+});
 const query = ref('');
 const shown = computed(() => people.value.filter((p) => matchesQuery(p.user.name, query.value)));
 const toast = useToast();

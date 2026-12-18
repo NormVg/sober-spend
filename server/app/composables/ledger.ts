@@ -1,4 +1,5 @@
-import type { Expense, Group, Ledger, Settlement, User, UserId } from '#domain/types';
+import { dayOf } from '#domain/subscriptions';
+import type { Expense, Group, Ledger, Settlement, Subscription, User, UserId } from '#domain/types';
 
 /** An error from the server, with its message written for the person reading it. */
 export class ApiError extends Error {
@@ -34,9 +35,16 @@ async function call<T>(method: 'GET' | 'POST' | 'PATCH' | 'DELETE', path: string
   }
 }
 
+/** What a subscription is made of when adding or changing one. */
+type SubscriptionFields = Pick<
+  Subscription,
+  'name' | 'amountMinor' | 'category' | 'every' | 'nextOn' | 'auto' | 'groupId'
+> & { anchorDay?: number };
+
 /** The server's API (server/api/*): the same contract the phone app uses (src/api/types.ts). */
 export const api = {
-  ledger: () => call<Ledger>('GET', '/api/ledger'),
+  // This browser's date, so subscription renewals are caught up on the person's calendar.
+  ledger: () => call<Ledger>('GET', `/api/ledger?today=${dayOf(new Date())}`),
   connect: (code: string) =>
     call<{ kind: 'friend'; user: User } | { kind: 'group'; group: Group }>('POST', '/api/connect', {
       code,
@@ -61,7 +69,23 @@ export const api = {
     withUserId: UserId;
     amountMinor: number;
     direction: 'i_paid' | 'they_paid';
+    note?: string | null;
   }) => call<Settlement>('POST', '/api/settlements', input),
+  expenseToPayment: (id: string) =>
+    call<Settlement>('POST', `/api/expenses/${encodeURIComponent(id)}/to-payment`),
+  addSubscription: (input: SubscriptionFields) =>
+    call<Subscription>('POST', '/api/subscriptions', input),
+  editSubscription: (id: string, input: Partial<SubscriptionFields> & { paused?: boolean }) =>
+    call<Subscription>('PATCH', `/api/subscriptions/${encodeURIComponent(id)}`, input),
+  deleteSubscription: (id: string) =>
+    call<void>('DELETE', `/api/subscriptions/${encodeURIComponent(id)}`),
+  recordSubscription: (id: string) =>
+    call<Subscription>(
+      'POST',
+      `/api/subscriptions/${encodeURIComponent(id)}/record?today=${dayOf(new Date())}`,
+    ),
+  skipSubscription: (id: string) =>
+    call<Subscription>('POST', `/api/subscriptions/${encodeURIComponent(id)}/skip`),
   updateProfile: (input: {
     name?: string;
     upiId?: string | null;
@@ -140,7 +164,8 @@ export function useToast() {
   return { message, show };
 }
 
-export type SheetName = 'add' | 'expense' | 'settle' | 'group' | 'members' | 'code' | 'scan';
+export type SheetName =
+  'add' | 'expense' | 'settle' | 'group' | 'members' | 'code' | 'scan' | 'subscription';
 
 /**
  * Sheets (add an expense, settle, a code…) open over the page as dialogs, named in the URL
@@ -161,7 +186,7 @@ export function useSheet() {
   function close() {
     if (history.state?.sheet) router.back();
     else {
-      const { sheet: _s, expense: _e, group: _g, friend: _f, ...rest } = route.query;
+      const { sheet: _s, expense: _e, group: _g, friend: _f, sub: _sub, ...rest } = route.query;
       void router.replace({ query: rest });
     }
   }
