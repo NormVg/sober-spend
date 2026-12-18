@@ -1,5 +1,4 @@
-import { CameraView, scanFromURLAsync, useCameraPermissions } from 'expo-camera';
-import { launchImageLibraryAsync } from 'expo-image-picker';
+import { CameraView, useCameraPermissions } from 'expo-camera';
 import { router } from 'expo-router';
 import { useRef, useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
@@ -11,6 +10,7 @@ import { Text } from '@/components/text';
 import { Colors, Radius, Spacing } from '@/constants/theme';
 import { parseUpiPayload } from '@/domain/upi';
 import { useConnectFlow } from '@/features/connect/use-connect-flow';
+import { canScanFromPhoto, scanQrFromPhoto } from '@/features/scan/photo-qr';
 
 /**
  * Scan a friend's or group's code, or any payment code. A payment opens the expense form
@@ -52,11 +52,9 @@ export default function ScanScreen() {
     setMessage(null);
     setReading(true);
     try {
-      const picked = await launchImageLibraryAsync({ mediaTypes: ['images'], quality: 1 });
-      const uri = picked.canceled ? null : picked.assets[0]?.uri;
-      if (!uri) return;
-      const found = await scanFromURLAsync(uri, ['qr']);
-      const text = (found.find((f) => parseUpiPayload(f.data)) ?? found[0])?.data;
+      const found = await scanQrFromPhoto();
+      if (!found) return;
+      const text = found.find((data) => parseUpiPayload(data)) ?? found[0];
       if (!text) {
         setMessage('No QR code in that photo. Try one where the code fills more of the picture.');
         return;
@@ -114,15 +112,17 @@ export default function ScanScreen() {
         <Text variant="meta" color="faint" style={styles.center}>
           A friend’s code, or any payment QR.
         </Text>
-        <Button
-          label="Scan from photos"
-          variant="secondary"
-          icon="photos"
-          onPress={fromPhotos}
-          loading={reading}
-          loadingLabel="Reading photo…"
-          disabled={isPending}
-        />
+        {canScanFromPhoto ? (
+          <Button
+            label="Scan from photos"
+            variant="secondary"
+            icon="photos"
+            onPress={fromPhotos}
+            loading={reading}
+            loadingLabel="Reading photo…"
+            disabled={isPending}
+          />
+        ) : null}
 
         <Field
           label="Or paste a code"
