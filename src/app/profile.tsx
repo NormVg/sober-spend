@@ -5,13 +5,16 @@ import { showError } from '@/components/dialog';
 import { useLedger, useUpdateProfile } from '@/api';
 import { Avatar } from '@/components/avatar';
 import { Button } from '@/components/button';
+import { Icon } from '@/components/icon';
+import { PressableScale } from '@/components/motion';
 import { Field } from '@/components/field';
 import { SheetHeader } from '@/components/sheet-header';
 import { StickyFooter } from '@/components/sticky-footer';
 import { Text } from '@/components/text';
 import { showToast } from '@/components/toast';
 import { Colors, Spacing } from '@/constants/theme';
-import { normalizeUpiId } from '@/domain/upi';
+import { normalizeUpiId, parseUpiPayload } from '@/domain/upi';
+import { canScanFromPhoto, scanQrFromPhoto } from '@/features/scan/photo-qr';
 import { goBack } from '@/lib/navigation';
 
 /**
@@ -33,6 +36,30 @@ export default function ProfileScreen() {
   const nameChanged = !!trimmed && trimmed !== current;
   const upiChanged = (upiId ?? '') !== currentUpi && !upiInvalid;
   const canSave = !!trimmed && !upiInvalid && (nameChanged || upiChanged);
+
+  // Your own payment QR (from your UPI app) carries your UPI ID: read it instead of typing it.
+  const [reading, setReading] = useState(false);
+  const fillFromQr = async () => {
+    setReading(true);
+    try {
+      const codes = await scanQrFromPhoto();
+      if (!codes) return;
+      const payment = codes.map((c) => parseUpiPayload(c)).find((p) => p != null);
+      if (!payment) {
+        showError(
+          'No UPI QR in that photo',
+          'Choose a screenshot of your own payment QR — your UPI app shows it under your profile or “Receive money”.',
+        );
+        return;
+      }
+      setUpi(payment.pa);
+      showToast('UPI ID filled in — tap Save');
+    } catch (e) {
+      showError('Couldn’t read that photo', e instanceof Error ? e.message : undefined);
+    } finally {
+      setReading(false);
+    }
+  };
 
   const save = () => {
     if (!canSave) return;
@@ -94,11 +121,24 @@ export default function ProfileScreen() {
           maxLength={100}
           returnKeyType="done"
           onSubmitEditing={save}
+          trailing={
+            canScanFromPhoto ? (
+              <PressableScale
+                onPress={() => void fillFromQr()}
+                disabled={reading}
+                accessibilityRole="button"
+                accessibilityLabel="Fill in from a QR photo"
+                hitSlop={4}
+                style={[styles.qrButton, reading && styles.qrButtonBusy]}>
+                <Icon name="photos" size={20} color={Colors.text} />
+              </PressableScale>
+            ) : undefined
+          }
         />
         <Text variant="meta" color={upiInvalid ? 'owe' : undefined}>
           {upiInvalid
             ? 'That doesn’t look like a UPI ID. It looks like name@bank — find it in your UPI app’s profile.'
-            : 'Optional. Friends you split with can pay you here from Settle up, and it shows on your code. Leave it empty to remove it.'}
+            : 'Optional. Type it, or tap the photo button to read it from your payment QR. Friends can pay you here from Settle up.'}
         </Text>
       </ScrollView>
       <StickyFooter>
@@ -113,4 +153,14 @@ const styles = StyleSheet.create({
   content: { padding: Spacing.four, gap: Spacing.three },
   photo: { alignItems: 'center', gap: Spacing.three, paddingVertical: Spacing.three },
   center: { textAlign: 'center' },
+  qrButton: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    borderCurve: 'continuous',
+    backgroundColor: Colors.surfaceHigh,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  qrButtonBusy: { opacity: 0.5 },
 });
