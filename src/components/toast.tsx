@@ -5,7 +5,7 @@ import { create } from 'zustand';
 
 import { Colors, Fonts, Radius, Spacing } from '@/constants/theme';
 
-import { Icon } from './icon';
+import { DrawnCheck } from './micro';
 import { Text } from './text';
 import { nativeOnly } from './motion';
 
@@ -36,7 +36,7 @@ export function ToastHost() {
           accessibilityLiveRegion="polite"
           accessibilityRole="alert">
           <View style={styles.tick}>
-            <Icon name="check" size={14} color={Colors.blush} />
+            <DrawnCheck size={14} playKey={toast.id} delay={140} />
           </View>
           <Text style={styles.message} numberOfLines={1}>
             {toast.message}

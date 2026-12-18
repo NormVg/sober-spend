@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import Animated from 'react-native-reanimated';
 import { ScrollView, StyleSheet, View } from 'react-native';
 
 import { showError } from '@/components/dialog';
@@ -8,10 +9,13 @@ import { Button } from '@/components/button';
 import { Icon } from '@/components/icon';
 import { PressableScale } from '@/components/motion';
 import { Field } from '@/components/field';
+import { useNudge } from '@/components/micro';
 import { SheetHeader } from '@/components/sheet-header';
 import { StickyFooter } from '@/components/sticky-footer';
 import { Text } from '@/components/text';
 import { showToast } from '@/components/toast';
+import { feel } from '@/lib/feel';
+import { play } from '@/lib/sound';
 import { Colors, Spacing } from '@/constants/theme';
 import { normalizeUpiId, parseUpiPayload } from '@/domain/upi';
 import { canScanFromPhoto, scanQrFromPhoto } from '@/features/scan/photo-qr';
@@ -80,7 +84,18 @@ export default function ProfileScreen() {
     }
   };
 
+  // "Not quite": the field the problem is in nudges, with a soft buzz and sound.
+  const [upiNudge, nudgeUpi] = useNudge();
+  const [budgetNudge, nudgeBudget] = useNudge();
+  const notQuite = (nudge: () => void) => {
+    nudge();
+    feel.notQuite();
+    play('notQuite');
+  };
+
   const save = () => {
+    if (upiInvalid) return notQuite(nudgeUpi);
+    if (budgetInvalid) return notQuite(nudgeBudget);
     if (!canSave) return;
     // One request with only what changed. Name what was saved when it's one thing.
     const changes = [nameChanged, upiChanged, budgetChanged].filter(Boolean).length;
@@ -103,6 +118,7 @@ export default function ProfileScreen() {
       {
         onSuccess: () => {
           goBack();
+          play('saved');
           showToast(saved);
         },
         onError: (e) => showError('Couldn’t save your profile', e.message),
@@ -139,47 +155,51 @@ export default function ProfileScreen() {
           Friends see this name on expenses, balances and your code. Your Google name isn’t changed.
         </Text>
 
-        <Field
-          label="UPI ID"
-          value={upi}
-          onChangeText={setUpi}
-          placeholder="name@bank"
-          autoCapitalize="none"
-          autoCorrect={false}
-          keyboardType="email-address"
-          maxLength={100}
-          returnKeyType="done"
-          onSubmitEditing={save}
-          trailing={
-            canScanFromPhoto ? (
-              <PressableScale
-                onPress={() => void fillFromQr()}
-                disabled={reading}
-                accessibilityRole="button"
-                accessibilityLabel="Fill in from a QR photo"
-                hitSlop={4}
-                style={[styles.qrButton, reading && styles.qrButtonBusy]}>
-                <Icon name="photos" size={20} color={Colors.text} />
-              </PressableScale>
-            ) : undefined
-          }
-        />
+        <Animated.View style={upiNudge}>
+          <Field
+            label="UPI ID"
+            value={upi}
+            onChangeText={setUpi}
+            placeholder="name@bank"
+            autoCapitalize="none"
+            autoCorrect={false}
+            keyboardType="email-address"
+            maxLength={100}
+            returnKeyType="done"
+            onSubmitEditing={save}
+            trailing={
+              canScanFromPhoto ? (
+                <PressableScale
+                  onPress={() => void fillFromQr()}
+                  disabled={reading}
+                  accessibilityRole="button"
+                  accessibilityLabel="Fill in from a QR photo"
+                  hitSlop={4}
+                  style={[styles.qrButton, reading && styles.qrButtonBusy]}>
+                  <Icon name="photos" size={20} color={Colors.text} />
+                </PressableScale>
+              ) : undefined
+            }
+          />
+        </Animated.View>
         <Text variant="meta" color={upiInvalid ? 'owe' : undefined}>
           {upiInvalid
             ? 'A UPI ID looks like name@bank. Find yours in your UPI app’s profile.'
             : 'Optional. Type it, or read it from a photo of your payment QR. Friends can then pay you from Settle up.'}
         </Text>
 
-        <Field
-          label={`Monthly budget (${currency.symbol})`}
-          value={budgetText}
-          onChangeText={setBudgetText}
-          placeholder="20,000"
-          keyboardType="decimal-pad"
-          maxLength={14}
-          returnKeyType="done"
-          onSubmitEditing={save}
-        />
+        <Animated.View style={budgetNudge}>
+          <Field
+            label={`Monthly budget (${currency.symbol})`}
+            value={budgetText}
+            onChangeText={setBudgetText}
+            placeholder="20,000"
+            keyboardType="decimal-pad"
+            maxLength={14}
+            returnKeyType="done"
+            onSubmitEditing={save}
+          />
+        </Animated.View>
         <Text variant="meta" color={budgetInvalid ? 'owe' : undefined}>
           {budgetInvalid
             ? `Enter an amount from ${currency.symbol}1 to ${currency.symbol}${formatDigits(MAX_BUDGET_MINOR, currency.code)}, or leave it empty.`
@@ -187,7 +207,13 @@ export default function ProfileScreen() {
         </Text>
       </ScrollView>
       <StickyFooter>
-        <Button label="Save" onPress={save} disabled={!canSave} loading={update.isPending} />
+        {/* A wrong field keeps Save tappable, so pressing it shows where the problem is. */}
+        <Button
+          label="Save"
+          onPress={save}
+          disabled={!canSave && !upiInvalid && !budgetInvalid}
+          loading={update.isPending}
+        />
       </StickyFooter>
     </View>
   );

@@ -1,5 +1,6 @@
 import { StyleSheet, View } from 'react-native';
 
+import { feel } from '@/lib/feel';
 import { Colors, Fonts, Radius } from '@/constants/theme';
 import { tint } from '@/features/ledger/categories';
 
@@ -45,7 +46,10 @@ export function Chip({
   return (
     <PressableScale
       scaleTo={0.97}
-      onPress={onPress}
+      onPress={() => {
+        feel.select();
+        onPress();
+      }}
       accessibilityRole={opens ? 'button' : role}
       accessibilityLabel={accessibilityLabel ?? label}
       accessibilityState={

@@ -2,7 +2,7 @@ import Constants from 'expo-constants';
 import * as Clipboard from 'expo-clipboard';
 import { router } from 'expo-router';
 import type { ReactNode } from 'react';
-import { Linking, ScrollView, StyleSheet, View } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
 
 import { confirmAction, showError } from '@/components/dialog';
 import { useLedger } from '@/api';
@@ -24,10 +24,6 @@ import {
   type CurrencyCode,
 } from '@/features/settings/currency';
 import { openPage } from '@/features/settings/links';
-import { API_URL } from '@/lib/config';
-
-/** The AI connector's address: what Claude, ChatGPT and other MCP apps connect to. */
-const MCP_URL = `${API_URL}/mcp`;
 
 /**
  * Settings, in plain groups: who you are, how money shows, AI apps, your account, and the app.
@@ -109,36 +105,12 @@ export default function SettingsScreen() {
             </View>
           </Group>
 
-          <Group
-            label="AI apps"
-            note="Connect Claude or ChatGPT, sign in with Google, then ask “who owes me?” or paste a bill to split.">
+          <Group label="AI apps">
             <Row
-              icon="copy"
-              title="Copy connector address"
-              action
-              meta={MCP_URL.replace(/^https:\/\//, '')}
-              onPress={async () => {
-                await Clipboard.setStringAsync(MCP_URL);
-                showToast('Address copied');
-              }}
-            />
-            <Row
-              icon="plus"
-              title="Add to Claude"
-              action
-              meta="Opens Claude with Sober Spend filled in"
-              onPress={() => void Linking.openURL(`${API_URL}/claude`)}
-            />
-            <Row
-              icon="plus"
-              title="Add to ChatGPT"
-              action
-              meta="Copies the address, then opens ChatGPT’s connectors"
-              onPress={async () => {
-                await Clipboard.setStringAsync(MCP_URL);
-                showToast('Address copied: paste it in ChatGPT');
-                void Linking.openURL(`${API_URL}/chatgpt`);
-              }}
+              icon="tab"
+              title="Claude and ChatGPT"
+              meta="Ask about your tab in your own words"
+              onPress={() => router.push('/ai')}
             />
           </Group>
 

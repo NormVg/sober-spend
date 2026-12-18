@@ -1,4 +1,3 @@
-import * as Haptics from 'expo-haptics';
 import { router } from 'expo-router';
 import type { TabListProps, TabTriggerSlotProps } from 'expo-router/ui';
 import { createContext, use, useEffect, useRef, useState } from 'react';
@@ -11,6 +10,7 @@ import Animated, {
 } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { feel } from '@/lib/feel';
 import { Colors, Fonts, Radius, RuleWeight, Spacing } from '@/constants/theme';
 import { useDesktop } from '@/lib/use-desktop';
 
@@ -110,7 +110,7 @@ export function TabButton({
       {...rest}
       onLayout={(e) => setLayout({ x: e.nativeEvent.layout.x, width: e.nativeEvent.layout.width })}
       onPress={(e) => {
-        if (!isFocused) Haptics.selectionAsync().catch(() => {});
+        if (!isFocused) feel.select();
         onPress?.(e);
       }}
       accessibilityRole="tab"
@@ -143,7 +143,7 @@ export function ScanButton() {
       <PressableScale
         scaleTo={0.94}
         onPress={() => {
-          Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => {});
+          feel.tap();
           router.push('/scan');
         }}
         accessibilityRole="button"

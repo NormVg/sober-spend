@@ -1,4 +1,4 @@
-import * as Haptics from 'expo-haptics';
+import { feel } from '@/lib/feel';
 import { useState } from 'react';
 
 /**
@@ -9,7 +9,7 @@ export function useRefresh(refetch: () => Promise<unknown>, minimumMs = 650) {
   const [refreshing, setRefreshing] = useState(false);
   const onRefresh = () => {
     setRefreshing(true);
-    Haptics.selectionAsync().catch(() => {});
+    feel.select();
     const started = Date.now();
     refetch()
       .catch((e: unknown) => console.warn('Refresh failed', e))

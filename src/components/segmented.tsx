@@ -1,8 +1,8 @@
-import * as Haptics from 'expo-haptics';
 import { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 
+import { feel } from '@/lib/feel';
 import { Colors, Fonts, Radius } from '@/constants/theme';
 
 import { Curves } from './motion';
@@ -48,7 +48,7 @@ export function Segmented<T extends string>({
           <Pressable
             key={o.value}
             onPress={() => {
-              if (!active) Haptics.selectionAsync().catch(() => {});
+              if (!active) feel.select();
               onChange(o.value);
             }}
             accessibilityRole="radio"

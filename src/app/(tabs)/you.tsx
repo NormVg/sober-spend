@@ -97,9 +97,15 @@ export default function YouScreen() {
 
           <View style={styles.settings}>
             <ActionRow
+              icon="tab"
+              title="Ask Claude or ChatGPT"
+              meta="“Who owes me?” “Split this bill.” In your own words"
+              onPress={() => router.push('/ai')}
+            />
+            <ActionRow
               icon="settings"
               title="Settings"
-              meta="Currency, AI apps, help, sign out"
+              meta="Currency, help, sign out"
               onPress={() => router.push('/settings')}
             />
           </View>

@@ -1,4 +1,3 @@
-import * as Haptics from 'expo-haptics';
 import {
   ActivityIndicator,
   Pressable,
@@ -8,6 +7,7 @@ import {
   type ViewStyle,
 } from 'react-native';
 
+import { feel } from '@/lib/feel';
 import { Colors, Fonts, Radius, Spacing } from '@/constants/theme';
 
 import { Icon, type IconName } from './icon';
@@ -27,8 +27,10 @@ type Props = {
   style?: StyleProp<ViewStyle>;
 };
 
-export function tapFeedback() {
-  Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
+/** A press that starts something; a firm one for the red, final actions. */
+export function tapFeedback(variant?: string) {
+  if (variant === 'danger') feel.final();
+  else feel.tap();
 }
 
 const FG = {
@@ -57,7 +59,7 @@ export function Button({
     <PressableScale
       scaleTo={0.97}
       onPress={() => {
-        tapFeedback();
+        tapFeedback(variant);
         onPress();
       }}
       disabled={inactive}

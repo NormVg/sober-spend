@@ -11,6 +11,7 @@ import { useCurrency } from '@/features/settings/currency';
 import { CategoryMark } from './category-mark';
 import { Icon } from './icon';
 import { Curves, PressableScale } from './motion';
+import { PulseOnce } from './micro';
 import { Text } from './text';
 
 const BAR = 6;
@@ -91,7 +92,12 @@ export function MonthBar({
           <View style={[styles.tick, { left: `${status.expectedFraction * 100}%` }]} />
         ) : null}
         {bar.budgetAt !== null ? (
-          <View style={[styles.tick, styles.overTick, { left: `${bar.budgetAt * 100}%` }]} />
+          // Noticed, not shouted: the mark where the budget ran out breathes once, then rests.
+          <View style={[styles.tickAt, { left: `${bar.budgetAt * 100}%` }]}>
+            <PulseOnce>
+              <View style={[styles.tick, styles.overTick, styles.inPlace]} />
+            </PulseOnce>
+          </View>
         ) : null}
       </View>
 
@@ -188,6 +194,8 @@ const styles = StyleSheet.create({
     backgroundColor: Colors.text,
   },
   // Where the budget ran out, once spending went past it.
+  tickAt: { position: 'absolute' },
+  inPlace: { position: 'relative' },
   overTick: { backgroundColor: Colors.owe, width: 3, marginLeft: -1.5 },
   legend: { flexDirection: 'row', gap: Spacing.three },
   legendItem: { flexShrink: 1 },
