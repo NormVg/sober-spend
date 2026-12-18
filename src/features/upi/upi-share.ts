@@ -1,3 +1,5 @@
+import { requireOptionalNativeModule } from 'expo';
+
 import type { UpiAppId } from '@/domain/upi';
 import UpiShareNative, { type InstalledUpiApp } from '../../../modules/upi-share';
 
@@ -22,6 +24,25 @@ export function shareQrToUpiApp(pngBase64: string, packageName: string): Promise
   if (!UpiShareNative)
     return Promise.reject(new Error('QR sharing is only available in the Android build.'));
   return UpiShareNative.shareQrToApp(pngBase64, packageName);
+}
+
+// Native code, so a build made before it was added hasn't got it; then nothing is opened.
+const canOpenApps = requireOptionalNativeModule('ExpoIntentLauncher') != null;
+
+/**
+ * Opens an installed app by package name, as if from the home screen. For apps that won't
+ * take the QR image (BHIM, for one): the person scans the code in the app themselves.
+ * False when it couldn't be opened.
+ */
+export async function openUpiApp(packageName: string): Promise<boolean> {
+  if (!canOpenApps) return false;
+  try {
+    const { openApplication } = await import('expo-intent-launcher');
+    openApplication(packageName);
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 /** Packages whose picker icon/label we already know, keyed by package name. */

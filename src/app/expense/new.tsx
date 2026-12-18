@@ -35,6 +35,7 @@ import { lastGroupSetting, useLastGroupId } from '@/features/settings/last-group
 import { useUpiApp, useUpiAppPackage } from '@/features/settings/upi-app';
 import {
   isUpiShareAvailable,
+  openUpiApp,
   KNOWN_UPI_PACKAGE_IDS,
   shareQrToUpiApp,
 } from '@/features/upi/upi-share';
@@ -255,11 +256,31 @@ function ExpenseForm({
         });
       });
       if (!sent) {
-        // That app won't take a QR image. Nothing is lost: stay so another can be picked.
-        setRecorded(true);
+        // That app won't take a QR image (BHIM, for one). The expense is saved, so the
+        // person scans the code in the app themselves; open it for them.
+        const { label, packageName } = installedApp;
         Alert.alert(
-          `${installedApp.label} didn’t open`,
-          'It can’t receive a QR from Sober Spend. Pick another app under “Pay with” and tap Open — the expense is already in your tab.',
+          `Scan the code in ${label}`,
+          `${label} can’t take a QR from Sober Spend. The expense is saved — scan the code again in ${label} to pay.`,
+          [
+            {
+              text: `Open ${label}`,
+              onPress: () => {
+                void openUpiApp(packageName).then((opened) => {
+                  if (!opened) {
+                    Alert.alert(
+                      `Couldn’t open ${label}`,
+                      `Open ${label} yourself and scan the code there.`,
+                    );
+                  }
+                  goBack();
+                  if (announce)
+                    showToast(`Added ${expenseName(description, category)} · ${money(minor)}`);
+                });
+              },
+            },
+          ],
+          { cancelable: false },
         );
         return;
       }
