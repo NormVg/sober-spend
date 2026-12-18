@@ -33,6 +33,7 @@ import {
   Users,
   X,
   Bell,
+  Repeat,
 } from 'reicon-react-native';
 
 import { Colors } from '@/constants/theme';
@@ -61,6 +62,7 @@ const ICONS = {
   removePerson: UserRemove,
   leave: Logout,
   bell: Bell,
+  repeat: Repeat,
   edit: Edit,
   settings: Gear,
   camera: Camera,
