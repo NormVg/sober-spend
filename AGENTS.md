@@ -169,6 +169,10 @@ A ledger in the dark: calm, precise, professional. Dark only; identical on iOS a
 
 ## Production rules
 
+- **How to change code (`coding-guidelines` skill):** use it for every feature, fix and review.
+  State assumptions before coding. Write the least code that does the job. Change only the lines the
+  task needs, and remove only what your change made unused. Define how you will prove it works (a
+  test, a check, a simulator look), then prove it.
 - **Writing for machines (`asd-ste100` skill):** text that an AI or a program reads without a person to
   ask follows Simplified Technical English. **Strict** mode: AI connector tool descriptions and
   server instructions (`server/server/lib/mcp-tools.ts`), agent briefs, and code comments that
