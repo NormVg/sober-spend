@@ -5,7 +5,7 @@ import { ScrollView, SectionList, StyleSheet, View } from 'react-native';
 import { useLedger } from '@/api';
 import { Button } from '@/components/button';
 import { Chip } from '@/components/chip';
-import { RangeCalendar, rangeWords } from '@/components/range-calendar';
+import { RangeCalendarModal, rangeWords } from '@/components/range-calendar';
 import { Refresh } from '@/components/refresh';
 import { EmptyState, ErrorState, Loading } from '@/components/screen';
 import { SearchField } from '@/components/search-field';
@@ -157,17 +157,17 @@ export default function ExpensesScreen() {
           onPress={() => setPicking((p) => !p)}
         />
       </ScrollView>
-      {picking ? (
-        <RangeCalendar
-          initial={range === 'custom' ? custom : presetRange(range, now)}
-          max={now}
-          onApply={(r) => {
-            setCustom(r);
-            setRange('custom');
-            setPicking(false);
-          }}
-        />
-      ) : null}
+      <RangeCalendarModal
+        visible={picking}
+        initial={range === 'custom' ? custom : presetRange(range, now)}
+        max={now}
+        onClose={() => setPicking(false)}
+        onApply={(r) => {
+          setCustom(r);
+          setRange('custom');
+          setPicking(false);
+        }}
+      />
 
       <ScrollView
         horizontal

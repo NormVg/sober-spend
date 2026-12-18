@@ -1,11 +1,14 @@
 import { useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Modal, Pressable, StyleSheet, View } from 'react-native';
+import Animated, { Easing, FadeInDown } from 'react-native-reanimated';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Colors, Fonts, Radius, Spacing } from '@/constants/theme';
 import { startOfDay, type DayRange } from '@/domain/expense-query';
 
 import { Button } from './button';
 import { Icon } from './icon';
+import { nativeOnly } from './motion';
 import { Text } from './text';
 
 const WEEKDAYS = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
@@ -29,6 +32,74 @@ export function rangeWords(range: DayRange): string {
 }
 
 /**
+ * The range picker in a modal: a dimmed backdrop, the calendar in a card rising from the bottom
+ * (like the dialogs), "Choose dates" and a close button on top. Tapping outside closes it.
+ * Rendered only while open, so each open starts from `initial`.
+ */
+export function RangeCalendarModal({
+  visible,
+  initial,
+  max,
+  onApply,
+  onClose,
+}: {
+  visible: boolean;
+  initial: DayRange;
+  max: Date;
+  onApply: (range: { from: Date; to: Date }) => void;
+  onClose: () => void;
+}) {
+  const insets = useSafeAreaInsets();
+  return (
+    <Modal
+      transparent
+      visible={visible}
+      animationType="fade"
+      statusBarTranslucent
+      navigationBarTranslucent
+      onRequestClose={onClose}>
+      <View style={styles.backdrop}>
+        <Pressable
+          style={StyleSheet.absoluteFill}
+          onPress={onClose}
+          accessibilityRole="button"
+          accessibilityLabel="Close"
+        />
+        {visible ? (
+          <Animated.View
+            entering={nativeOnly(
+              FadeInDown.duration(260)
+                .easing(Easing.bezier(0.22, 1, 0.36, 1))
+                .withInitialValues({ transform: [{ translateY: 16 }] }),
+            )}
+            accessibilityViewIsModal
+            style={[styles.sheet, { marginBottom: insets.bottom + Spacing.three }]}>
+            <View style={styles.sheetHead}>
+              <Text variant="heading" accessibilityRole="header">
+                Choose dates
+              </Text>
+              <Pressable
+                onPress={onClose}
+                accessibilityRole="button"
+                accessibilityLabel="Close"
+                hitSlop={4}
+                style={styles.stepHit}>
+                {({ pressed }) => (
+                  <View style={[styles.stepWell, pressed && styles.pressed]}>
+                    <Icon name="close" size={18} color={Colors.text} />
+                  </View>
+                )}
+              </Pressable>
+            </View>
+            <RangeCalendar initial={initial} max={max} onApply={onApply} bare />
+          </Animated.View>
+        ) : null}
+      </View>
+    </Modal>
+  );
+}
+
+/**
  * A precise from–to picker: one month at a time, tap the first day, then the last. A second tap
  * before the first starts again from there, so "from" is never after "to". Days after `max`
  * (today) are faint and can't be picked. Chosen days are blush.
@@ -37,10 +108,13 @@ export function RangeCalendar({
   initial,
   max,
   onApply,
+  bare = false,
 }: {
   initial: DayRange;
   max: Date;
   onApply: (range: { from: Date; to: Date }) => void;
+  /** Inside a card already (the modal): no card of its own. */
+  bare?: boolean;
 }) {
   const last = startOfDay(max);
   const [from, setFrom] = useState<Date | null>(initial.from);
@@ -78,7 +152,7 @@ export function RangeCalendar({
   });
 
   return (
-    <View style={styles.card}>
+    <View style={bare ? styles.bare : styles.card}>
       <View style={styles.head}>
         <Step
           icon="back"
@@ -153,7 +227,7 @@ export function RangeCalendar({
       </Text>
       <Button
         label={from && !to ? `Show ${shortDay(from)}` : 'Show these days'}
-        variant="secondary"
+        variant={bare ? 'primary' : 'secondary'}
         disabled={!from}
         onPress={() => {
           if (from) onApply({ from, to: to ?? from });
@@ -202,6 +276,26 @@ const styles = StyleSheet.create({
     borderCurve: 'continuous',
     backgroundColor: Colors.surface,
   },
+  bare: { gap: Spacing.three },
+  backdrop: {
+    flex: 1,
+    justifyContent: 'flex-end',
+    alignItems: 'center',
+    paddingHorizontal: Spacing.three,
+    backgroundColor: 'rgba(5, 3, 4, 0.72)',
+  },
+  sheet: {
+    width: '100%',
+    maxWidth: 440,
+    gap: Spacing.three,
+    padding: Spacing.four,
+    borderRadius: Radius.lg,
+    borderCurve: 'continuous',
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: Colors.hairline,
+    backgroundColor: Colors.surface,
+  },
+  sheetHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   head: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   grid: { flexDirection: 'row', flexWrap: 'wrap' },
   cell: { width: `${100 / 7}%`, height: 44, alignItems: 'center', justifyContent: 'center' },
