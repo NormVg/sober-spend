@@ -3,20 +3,22 @@ import { Pressable, SectionList, StyleSheet, View } from 'react-native';
 
 import { useLedger, useNotifications } from '@/api';
 import { BalancePill } from '@/components/balance-pill';
-import { BudgetMeter, SetBudgetRow } from '@/components/budget-meter';
 import { IconButton } from '@/components/button';
-import { CategoryStrip } from '@/components/category-bars';
 import { Hero } from '@/components/hero';
+import { ActionRow } from '@/components/action-row';
 import { Icon } from '@/components/icon';
+import { MonthBar } from '@/components/month-bar';
 import { Refresh } from '@/components/refresh';
 import { EmptyState, ErrorState, Loading, Screen } from '@/components/screen';
 import { SectionLabel } from '@/components/section-label';
 import { Text } from '@/components/text';
 import { TopBar } from '@/components/top-bar';
 import { Watermark } from '@/components/watermark';
-import { Colors } from '@/constants/theme';
+import { Colors, Spacing } from '@/constants/theme';
 import { monthRange, shareOf, spentBy } from '@/domain/balances';
+import { queryExpenses } from '@/domain/expense-query';
 import { budgetStatus, spendingByCategory } from '@/domain/insights';
+import { monthEndLabel } from '@/features/budget/words';
 import { CATEGORY_META } from '@/features/ledger/categories';
 import { peopleBalances, totals } from '@/features/ledger/derive';
 import { ExpenseRow } from '@/features/ledger/expense-row';
@@ -24,9 +26,13 @@ import { useCurrency } from '@/features/settings/currency';
 import { groupByDay, monthName, monthProgress } from '@/lib/dates';
 import { formatMoney } from '@/lib/money';
 
+/** Home shows this month's latest expenses, up to this many; the rest are in All expenses. */
+const HOME_ROWS = 30;
+
 /**
- * Home: the running tab. Your share of this month's spending is the one loud number;
- * below it every expense, day by day, each tagged by kind and saying what it means for you.
+ * Home: the running tab. Your share of this month's spending is the one loud number, then
+ * the month in one bar, then this month's expenses day by day (the latest few dozen; the
+ * full history is one tap away), each tagged by kind and saying what it means for you.
  */
 export default function HomeScreen() {
   const currency = useCurrency();
@@ -39,7 +45,11 @@ export default function HomeScreen() {
       right={
         <>
           <Bell unread={notifications?.unread ?? 0} />
-          <IconButton icon="scan" label="Scan a code" onPress={() => router.push('/scan')} />
+          <IconButton
+            icon="plus"
+            label="Add an expense"
+            onPress={() => router.push('/expense/new')}
+          />
         </>
       }
     />
@@ -66,9 +76,17 @@ export default function HomeScreen() {
   const progress = monthProgress();
   const budget = ledger.me.monthlyBudgetMinor ?? null;
   const byKind = spendingByCategory(me, ledger.expenses, month);
-  const openInsights = () => router.push('/insights');
   const { net } = totals(peopleBalances(ledger));
-  const sections = groupByDay(ledger.expenses, (e) => e.createdAt);
+  // Never the whole ledger: this month's latest rows, and a way to the rest.
+  const recent = queryExpenses(
+    me,
+    ledger.expenses,
+    { range: { from: month.from, to: null } },
+    HOME_ROWS,
+  );
+  const sections = groupByDay(recent.items, (e) => e.createdAt);
+  const any = ledger.expenses.length > 0;
+  const more = ledger.expenses.length > recent.items.length;
   let row = 0;
 
   return (
@@ -81,10 +99,22 @@ export default function HomeScreen() {
         stickySectionHeadersEnabled={false}
         refreshControl={<Refresh onRefresh={refetch} />}
         contentContainerStyle={{ flexGrow: 1 }}
-        ListFooterComponent={<Watermark />}
+        ListFooterComponent={
+          <>
+            {any ? (
+              <ActionRow
+                icon="tab"
+                title={more ? `See all ${ledger.expenses.length} expenses` : 'See all expenses'}
+                meta="Search, and filter by date, kind or person"
+                onPress={() => router.push('/expenses')}
+              />
+            ) : null}
+            <Watermark />
+          </>
+        }
         ListFooterComponentStyle={{ flex: 1, justifyContent: 'flex-end' }}
         ListHeaderComponent={
-          sections.length > 0 ? (
+          any ? (
             <View>
               <Hero
                 label={`${monthName()} so far`}
@@ -98,16 +128,14 @@ export default function HomeScreen() {
                   </>
                 }
               />
-              {budget ? (
-                <BudgetMeter
-                  status={budgetStatus(spent, budget, progress.day, progress.days)}
-                  month={monthName()}
-                  onPress={openInsights}
-                />
-              ) : (
-                <SetBudgetRow onPress={() => router.push('/profile')} />
-              )}
-              {byKind.totalMinor > 0 && <CategoryStrip rows={byKind.rows} onPress={openInsights} />}
+              <MonthBar
+                rows={byKind.rows}
+                status={budget ? budgetStatus(spent, budget, progress.day, progress.days) : null}
+                month={monthName()}
+                monthEnd={monthEndLabel()}
+                onPress={() => router.push('/insights')}
+                onSetBudget={() => router.push('/profile')}
+              />
             </View>
           ) : undefined
         }
@@ -122,25 +150,31 @@ export default function HomeScreen() {
         )}
         renderItem={({ item }) => <ExpenseRow expense={item} ledger={ledger} index={row++} />}
         ListEmptyComponent={
-          <EmptyState
-            art={[
-              { icon: 'food', color: CATEGORY_META.food.color },
-              { icon: 'tab', color: '#FFD3DE' },
-              { icon: 'travel', color: CATEGORY_META.travel.color },
-            ]}
-            title="Your tab is empty"
-            body="Add what you spend, alone or split with friends. Your share of the month adds up here."
-            primary={{
-              label: 'Add your first expense',
-              icon: 'plus',
-              onPress: () => router.push('/expense/new'),
-            }}
-            secondary={{
-              label: 'Scan a friend’s code',
-              icon: 'scan',
-              onPress: () => router.push('/scan'),
-            }}
-          />
+          any ? (
+            <Text variant="meta" style={styles.none}>
+              Nothing added in {monthName()} yet.
+            </Text>
+          ) : (
+            <EmptyState
+              art={[
+                { icon: 'food', color: CATEGORY_META.food.color },
+                { icon: 'tab', color: '#FFD3DE' },
+                { icon: 'travel', color: CATEGORY_META.travel.color },
+              ]}
+              title="Your tab is empty"
+              body="Scan a QR to pay and record it, or add an expense yourself. Your month adds up here."
+              primary={{
+                label: 'Scan to pay or split',
+                icon: 'scan',
+                onPress: () => router.push('/scan'),
+              }}
+              secondary={{
+                label: 'Add an expense',
+                icon: 'plus',
+                onPress: () => router.push('/expense/new'),
+              }}
+            />
+          )
         }
       />
     </Screen>
@@ -165,6 +199,7 @@ function Bell({ unread }: { unread: number }) {
 }
 
 const styles = StyleSheet.create({
+  none: { paddingHorizontal: Spacing.four, paddingVertical: Spacing.four },
   bellHit: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
   bellWell: {
     width: 40,

@@ -36,7 +36,11 @@ export default function PeopleScreen() {
           {(ledger?.friendIds.length ?? 0) > 1 ? (
             <IconButton icon="search" label="Search people" onPress={() => setSearchOpen(true)} />
           ) : null}
-          <IconButton icon="scan" label="Add a friend" onPress={() => router.push('/scan')} />
+          <IconButton
+            icon="plus"
+            label="Add an expense"
+            onPress={() => router.push('/expense/new')}
+          />
         </>
       }
     />

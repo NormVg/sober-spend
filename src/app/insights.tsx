@@ -3,18 +3,20 @@ import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
 import { useLedger } from '@/api';
-import { BudgetMeter, SetBudgetRow } from '@/components/budget-meter';
+import { ActionRow } from '@/components/action-row';
 import { CategoryRow } from '@/components/category-bars';
 import { Hero } from '@/components/hero';
 import { Icon } from '@/components/icon';
+import { MonthBar } from '@/components/month-bar';
 import { Refresh } from '@/components/refresh';
 import { EmptyState, ErrorState, Loading } from '@/components/screen';
 import { SectionLabel } from '@/components/section-label';
 import { SheetHeader } from '@/components/sheet-header';
 import { Text } from '@/components/text';
 import { Colors, Spacing } from '@/constants/theme';
+import { dayKey } from '@/domain/expense-query';
 import { budgetStatus, comparisonRange, monthOf, spendingByCategory } from '@/domain/insights';
-import { comparisonWords } from '@/features/budget/words';
+import { comparisonWords, monthEndLabel } from '@/features/budget/words';
 import { CATEGORY_META } from '@/features/ledger/categories';
 import { useCurrency } from '@/features/settings/currency';
 import { monthName, monthProgress } from '@/lib/dates';
@@ -56,7 +58,6 @@ export default function InsightsScreen() {
   const inProgress = offset === 0;
   const breakdown = spendingByCategory(me, ledger.expenses, month, comparisonRange(month, now));
   const previousName = monthName(monthOf(month.from, -1).from);
-  const comparison = comparisonWords(breakdown, currency.code, previousName, inProgress);
 
   // Step back only as far as your first expense.
   const first = ledger.expenses.reduce<number | null>((min, e) => {
@@ -64,6 +65,13 @@ export default function InsightsScreen() {
     return min === null || at < min ? at : min;
   }, null);
   const canGoBack = first !== null && first < month.from.getTime();
+  const comparison = comparisonWords(
+    breakdown,
+    currency.code,
+    previousName,
+    inProgress,
+    !canGoBack,
+  );
   const budget = ledger.me.monthlyBudgetMinor ?? null;
   const progress = monthProgress(now);
 
@@ -104,11 +112,16 @@ export default function InsightsScreen() {
                 { icon: 'bills', color: CATEGORY_META.bills.color },
               ]}
               title={`Nothing spent in ${monthName(month.from)}`}
-              body="Your share of each expense shows up here, sorted by kind."
+              body="Your share of each expense, sorted by kind."
               primary={{
+                label: 'Scan to pay or split',
+                icon: 'scan',
+                onPress: () => router.replace('/scan'),
+              }}
+              secondary={{
                 label: 'Add an expense',
                 icon: 'plus',
-                onPress: () => router.push('/expense/new'),
+                onPress: () => router.replace('/expense/new'),
               }}
             />
           </>
@@ -136,27 +149,53 @@ export default function InsightsScreen() {
             {comparison.length > 0 && (
               <>
                 <SectionLabel>{`Compared with ${previousName}`}</SectionLabel>
-                <Text variant="body" color="muted" style={styles.sentences}>
-                  {comparison.join(' ')}
-                </Text>
+                <View style={styles.sentences}>
+                  {comparison.map((line) => (
+                    <Text key={line} variant="body" color="muted">
+                      {line}
+                    </Text>
+                  ))}
+                </View>
               </>
             )}
           </>
         )}
 
-        {inProgress && (
+        {inProgress && (budget === null || breakdown.totalMinor > 0) && (
           <>
-            {/* The meter carries its own "Monthly budget" label. */}
-            {budget ? null : <SectionLabel>Budget</SectionLabel>}
-            {budget ? (
-              <BudgetMeter
-                status={budgetStatus(breakdown.totalMinor, budget, progress.day, progress.days)}
-                month={monthName(month.from)}
-              />
-            ) : (
-              <SetBudgetRow onPress={() => router.push('/profile')} />
-            )}
+            <SectionLabel>Budget</SectionLabel>
+            {/* The same bar as Home, so the two read alike. */}
+            <MonthBar
+              rows={breakdown.rows}
+              status={
+                budget
+                  ? budgetStatus(breakdown.totalMinor, budget, progress.day, progress.days)
+                  : null
+              }
+              month={monthName(month.from)}
+              monthEnd={monthEndLabel(month.from)}
+              onSetBudget={() => router.push('/profile')}
+            />
           </>
+        )}
+
+        {breakdown.totalMinor > 0 && (
+          <View style={styles.all}>
+            <ActionRow
+              icon="tab"
+              title="See all expenses"
+              meta={`Every expense in ${monthName(month.from)}, day by day`}
+              onPress={() =>
+                router.push({
+                  pathname: '/expenses',
+                  params: {
+                    from: dayKey(month.from),
+                    to: dayKey(new Date(month.to.getTime() - 1)),
+                  },
+                })
+              }
+            />
+          </View>
         )}
       </ScrollView>
     </View>
@@ -204,7 +243,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     paddingHorizontal: Spacing.four,
   },
-  sentences: { paddingHorizontal: Spacing.four, paddingTop: Spacing.two },
+  sentences: { paddingHorizontal: Spacing.four, paddingTop: Spacing.two, gap: Spacing.one },
+  all: { paddingTop: Spacing.four },
   stepHit: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
   stepWell: {
     width: 36,

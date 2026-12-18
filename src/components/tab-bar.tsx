@@ -31,7 +31,7 @@ export function useTabBarHeight() {
   return RuleWeight + TAB_ROW_HEIGHT + Math.max(insets.bottom, Spacing.two);
 }
 
-/** Bottom padding a tab screen's list needs so its last row can scroll clear of the add button. */
+/** Bottom padding a tab screen's list needs so its last row can scroll clear of the scan button. */
 export const FAB_CLEARANCE = FAB_SIZE + Spacing.five;
 
 type MoveIndicator = (x: number, width: number) => void;
@@ -129,8 +129,10 @@ export function TabButton({
 }
 
 /**
- * The add button floats above the tab bar, over the content. A ring in the page color
- * cuts it out from whatever scrolls beneath — separation without a shadow.
+ * The main action floats above the tab bar, over the content: scan a QR to pay and record it
+ * (or to add a friend). Adding by hand sits in the top bars. A ring in the page color cuts it
+ * out from whatever scrolls beneath — separation without a shadow. (Named AddButton for the
+ * tabs layout that mounts it.)
  */
 export function AddButton() {
   const tabBarHeight = useTabBarHeight();
@@ -143,12 +145,12 @@ export function AddButton() {
         scaleTo={0.94}
         onPress={() => {
           Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => {});
-          router.push('/expense/new');
+          router.push('/scan');
         }}
         accessibilityRole="button"
-        accessibilityLabel="Add expense"
+        accessibilityLabel="Scan to pay or split"
         style={styles.fab}>
-        <Icon name="plus" size={30} color={Colors.onBlush} />
+        <Icon name="scan" size={28} color={Colors.onBlush} />
       </PressableScale>
     </Animated.View>
   );

@@ -13,61 +13,10 @@ import { CATEGORY_META } from '@/features/ledger/categories';
 import { useCurrency } from '@/features/settings/currency';
 import { formatMoney } from '@/lib/money';
 
-import { CategoryMark } from './category-mark';
 import { Icon } from './icon';
-import { Curves, PressableScale, riseIn, rowEntering } from './motion';
+import { Curves, rowEntering } from './motion';
 import { Numeral } from './numeral';
 import { Text } from './text';
-
-const BAR = 4;
-
-/**
- * Home's "Where it went": one stacked rule split by kind in their tag colors, and the top
- * three beneath it as marks with their share. Tapping opens the full breakdown.
- */
-export function CategoryStrip({ rows, onPress }: { rows: CategorySpend[]; onPress: () => void }) {
-  const currency = useCurrency();
-  const top = rows.slice(0, 3);
-  const label = `Where it went: ${top
-    .map(
-      (r) =>
-        `${CATEGORY_META[r.category].label} ${formatMoney(r.minor, currency.code)}, ${r.percent}%`,
-    )
-    .join('; ')}`;
-  return (
-    <Animated.View entering={riseIn(80)}>
-      <PressableScale
-        scaleTo={0.98}
-        onPress={onPress}
-        accessibilityRole="button"
-        accessibilityLabel={label}
-        accessibilityHint="Opens the breakdown by kind"
-        style={styles.strip}>
-        <View style={styles.top}>
-          <Text variant="label">Where it went</Text>
-          <Icon name="forward" size={14} color={Colors.faint} />
-        </View>
-        <View style={styles.stack}>
-          {rows.map((r) => (
-            <View
-              key={r.category}
-              style={{ flex: r.minor, backgroundColor: CATEGORY_META[r.category].color }}
-            />
-          ))}
-        </View>
-        <View style={styles.legend}>
-          {top.map((r) => (
-            <View key={r.category} style={styles.legendItem}>
-              <CategoryMark category={r.category}>
-                {`${CATEGORY_META[r.category].label} ${r.percent}%`}
-              </CategoryMark>
-            </View>
-          ))}
-        </View>
-      </PressableScale>
-    </Animated.View>
-  );
-}
 
 /**
  * One kind in the breakdown, built like a ledger row: mark and name left with how many
@@ -108,16 +57,6 @@ export function CategoryRow({ row, index = 0 }: { row: CategorySpend; index?: nu
 }
 
 const styles = StyleSheet.create({
-  strip: {
-    paddingHorizontal: Spacing.four,
-    paddingTop: Spacing.three,
-    paddingBottom: Spacing.two,
-    gap: Spacing.two + Spacing.one,
-  },
-  top: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  stack: { flexDirection: 'row', height: BAR, gap: 2 },
-  legend: { flexDirection: 'row', gap: Spacing.three },
-  legendItem: { flexShrink: 1 },
   row: {
     flexDirection: 'row',
     alignItems: 'center',

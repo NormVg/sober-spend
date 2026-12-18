@@ -23,7 +23,11 @@ export default function YouScreen() {
       title="You"
       right={
         <>
-          <IconButton icon="scan" label="Scan a code" onPress={() => router.push('/scan')} />
+          <IconButton
+            icon="plus"
+            label="Add an expense"
+            onPress={() => router.push('/expense/new')}
+          />
           <IconButton icon="settings" label="Settings" onPress={() => router.push('/settings')} />
         </>
       }

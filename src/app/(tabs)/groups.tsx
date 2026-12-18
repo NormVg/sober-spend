@@ -35,7 +35,6 @@ export default function GroupsScreen() {
           {(ledger?.groups.length ?? 0) > 1 ? (
             <IconButton icon="search" label="Search groups" onPress={() => setSearchOpen(true)} />
           ) : null}
-          <IconButton icon="scan" label="Join a group" onPress={() => router.push('/scan')} />
           <IconButton icon="plus" label="New group" onPress={() => router.push('/group/new')} />
         </>
       }
