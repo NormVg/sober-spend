@@ -2,6 +2,7 @@ import { splitEqually } from '../balances';
 import {
   budgetStatus,
   comparisonRange,
+  monthBar,
   monthOf,
   spendingByCategory,
   wholePercents,
@@ -231,5 +232,62 @@ describe('comparisonRange', () => {
   it('compares a future month with the whole month before it', () => {
     const now = new Date(2026, 11, 18);
     expect(comparisonRange(monthOf(now, 1), now)).toEqual(monthOf(now));
+  });
+});
+
+describe('monthBar', () => {
+  const rows = (pairs: [Category, number][]) =>
+    pairs.map(([category, minor]) => ({ category, minor, count: 1, percent: 0, previousMinor: 0 }));
+
+  it('without a budget, the kinds fill the whole track', () => {
+    const bar = monthBar(
+      rows([
+        ['food', 300],
+        ['travel', 100],
+      ]),
+      null,
+    );
+    expect(bar.filled).toBe(1);
+    expect(bar.segments).toEqual([
+      { category: 'food', fraction: 0.75 },
+      { category: 'travel', fraction: 0.25 },
+    ]);
+    expect(bar.budgetAt).toBeNull();
+  });
+
+  it('under budget, the kinds fill what has been used of it', () => {
+    const bar = monthBar(
+      rows([
+        ['food', 3000],
+        ['travel', 1000],
+      ]),
+      10000,
+    );
+    expect(bar.filled).toBeCloseTo(0.4);
+    expect(bar.segments.map((s) => s.fraction)).toEqual([0.3, 0.1]);
+    expect(bar.budgetAt).toBeNull();
+  });
+
+  it('over budget, the bar is full and marks where the budget ran out', () => {
+    const bar = monthBar(
+      rows([
+        ['food', 9000],
+        ['fun', 3000],
+      ]),
+      10000,
+    );
+    expect(bar.filled).toBe(1);
+    expect(bar.budgetAt).toBeCloseTo(10000 / 12000);
+    expect(bar.segments.map((s) => s.fraction)).toEqual([0.75, 0.25]);
+  });
+
+  it('exactly on budget is full with no overflow mark', () => {
+    const bar = monthBar(rows([['bills', 5000]]), 5000);
+    expect(bar.filled).toBe(1);
+    expect(bar.budgetAt).toBeNull();
+  });
+
+  it('nothing spent: an empty bar', () => {
+    expect(monthBar([], 10000)).toEqual({ segments: [], filled: 0, budgetAt: null });
   });
 });

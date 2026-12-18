@@ -4,6 +4,7 @@ import { FlatList, StyleSheet, View } from 'react-native';
 
 import { confirmAction, showDialog, showError } from '@/components/dialog';
 import { useLedger, useRemoveFriend } from '@/api';
+import { ActionRow } from '@/components/action-row';
 import { Avatar, personColor } from '@/components/avatar';
 import { Button, IconButton } from '@/components/button';
 import { Hero } from '@/components/hero';
@@ -237,6 +238,14 @@ export default function PersonScreen() {
         )}
         ListFooterComponent={
           <>
+            {expenses.length > 10 ? (
+              <ActionRow
+                icon="tab"
+                title={`See all ${expenses.length} expenses`}
+                meta="Search, and filter by date or kind"
+                onPress={() => router.push({ pathname: '/expenses', params: { person: user.id } })}
+              />
+            ) : null}
             <View style={styles.danger}>
               <Button
                 label={`Remove ${first}`}

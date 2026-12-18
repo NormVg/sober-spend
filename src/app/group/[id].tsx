@@ -220,6 +220,14 @@ export default function GroupScreen() {
         )}
         ListFooterComponent={
           <>
+            {expenses.length > 10 ? (
+              <ActionRow
+                icon="tab"
+                title={`See all ${expenses.length} expenses`}
+                meta="Search, and filter by date or kind"
+                onPress={() => router.push({ pathname: '/expenses', params: { group: group.id } })}
+              />
+            ) : null}
             <View style={styles.danger}>
               <Button
                 label={lastOne ? 'Delete group' : 'Leave group'}

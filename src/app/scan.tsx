@@ -57,7 +57,7 @@ export default function ScanScreen() {
       if (!found) return;
       const text = found.find((data) => parseUpiPayload(data)) ?? found[0];
       if (!text) {
-        setMessage('No QR code in that photo. Try one where the code fills more of the picture.');
+        setMessage('No QR code in that photo. Try a closer shot.');
         return;
       }
       handled.current = true;
@@ -100,7 +100,7 @@ export default function ScanScreen() {
               <Text variant="meta" style={styles.center}>
                 {permission?.canAskAgain === false
                   ? 'Camera access is off. Turn it on in Settings, or paste the code below.'
-                  : 'Let the camera read the code.'}
+                  : 'Allow camera access to scan codes.'}
               </Text>
               {permission?.canAskAgain !== false && (
                 <Button label="Allow camera" variant="secondary" onPress={requestPermission} />
@@ -144,6 +144,13 @@ export default function ScanScreen() {
           </Text>
         )}
         <Button label="Continue" onPress={onSubmit} disabled={!code.trim()} loading={isPending} />
+        {/* No QR to hand: the same expense, typed in. Replaces this sheet so close goes home. */}
+        <Button
+          label="Add without scanning"
+          icon="plus"
+          variant="ghost"
+          onPress={() => router.replace('/expense/new')}
+        />
       </ScrollView>
     </View>
   );

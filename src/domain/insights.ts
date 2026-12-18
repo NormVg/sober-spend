@@ -205,3 +205,29 @@ export function comparisonRange(month: DateRange, now: Date): DateRange {
     to: new Date(previous.from.getFullYear(), previous.from.getMonth(), day + 1),
   };
 }
+
+export type BarSegment = {
+  category: Category;
+  /** Share of the whole track, 0–1. */ fraction: number;
+};
+
+/**
+ * The month as one bar. With a budget the track is the budget, so the segments (your spend by
+ * kind) fill as much of it as you've used; once over, the track is what you spent and
+ * `budgetAt` marks where the budget ran out. Without a budget the segments fill the track.
+ * Fractions add up to `filled`.
+ */
+export function monthBar(
+  rows: readonly CategorySpend[],
+  budgetMinor: number | null,
+): { segments: BarSegment[]; filled: number; budgetAt: number | null } {
+  const total = rows.reduce((sum, r) => sum + r.minor, 0);
+  if (total <= 0) return { segments: [], filled: 0, budgetAt: null };
+  const budget = budgetMinor && budgetMinor > 0 ? budgetMinor : null;
+  const scale = budget === null ? total : Math.max(budget, total);
+  return {
+    segments: rows.map((r) => ({ category: r.category, fraction: r.minor / scale })),
+    filled: total / scale,
+    budgetAt: budget !== null && total > budget ? budget / scale : null,
+  };
+}
