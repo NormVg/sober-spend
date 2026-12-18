@@ -1,6 +1,7 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { showError } from '@/components/dialog';
 import { useCreateGroup, useLedger } from '@/api';
@@ -9,10 +10,12 @@ import { Field } from '@/components/field';
 import { NoMatch, PickCard, PickRow, ShowAllRow, usePickList } from '@/components/pick-list';
 import { SheetHeader } from '@/components/sheet-header';
 import { StickyFooter } from '@/components/sticky-footer';
+import { Success } from '@/components/success';
 import { showToast } from '@/components/toast';
 import { Text } from '@/components/text';
 import { Colors, Spacing } from '@/constants/theme';
-import type { UserId } from '@/domain/types';
+import { successWords } from '@/domain/joining';
+import type { Group, UserId } from '@/domain/types';
 import { recentPeople } from '@/features/ledger/recent-people';
 import { lastGroupSetting } from '@/features/settings/last-group';
 import { goBack } from '@/lib/navigation';
@@ -21,6 +24,9 @@ export default function NewGroupScreen() {
   const { from } = useLocalSearchParams<{ from?: string }>();
   const { data: ledger } = useLedger();
   const create = useCreateGroup();
+  const insets = useSafeAreaInsets();
+  // Made: the sheet becomes the success screen, with the two next steps.
+  const [made, setMade] = useState<Group | null>(null);
   const [name, setName] = useState('');
   const [members, setMembers] = useState<UserId[]>([]);
   const nameOf = (id: UserId) => ledger?.users[id]?.name ?? 'Someone';
@@ -40,15 +46,44 @@ export default function NewGroupScreen() {
       { name, memberIds: members },
       {
         onSuccess: (group) => {
-          goBack();
           // Started from the expense form: go back to it with this group selected.
-          if (from === 'expense') lastGroupSetting.set(group.id);
-          else router.push(`/group/${group.id}`);
-          showToast(`Created ${group.name}`);
+          if (from === 'expense') {
+            goBack();
+            lastGroupSetting.set(group.id);
+            showToast(`Created ${group.name}`);
+            return;
+          }
+          setMade(group);
         },
         onError: (e) => showError('Couldn’t create the group', e.message),
       },
     );
+
+  if (made) {
+    const w = successWords.groupReady(made.name);
+    const faces = [ledger?.me.id ?? '', ...members].flatMap((id) => {
+      const u = ledger?.users[id];
+      return u ? [{ name: u.name, image: u.image }] : [];
+    });
+    return (
+      <View style={[styles.sheet, { paddingTop: insets.top, paddingBottom: insets.bottom }]}>
+        <Success
+          mark={{ kind: 'group', members: faces }}
+          title={w.title}
+          line={w.line}
+          primary={{
+            label: w.primary,
+            onPress: () => router.replace({ pathname: '/qr', params: { groupId: made.id } }),
+          }}
+          secondary={{
+            label: w.secondary,
+            onPress: () =>
+              router.replace({ pathname: '/expense/new', params: { groupId: made.id } }),
+          }}
+        />
+      </View>
+    );
+  }
 
   return (
     <View style={styles.sheet}>

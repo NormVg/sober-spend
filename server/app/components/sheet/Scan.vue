@@ -28,23 +28,22 @@
         spellcheck="false" />
     </label>
     <p class="meta">
-      A friend’s code (U-…) adds them. A group’s code (G-…) joins it. Both are on their pass in the
-      app.
+      A friend’s code (U-…) or a group’s code (G-…). You’ll see who it is before you connect. Both
+      are on their pass in the app.
     </p>
 
     <template #footer>
       <p v-if="flow.problem.value" class="meta t-danger" role="alert">{{ flow.problem.value }}</p>
-      <button class="b b-primary b-wide" type="submit" :disabled="!typed.trim() || flow.busy.value">
-        {{ flow.busy.value ? 'Connecting…' : 'Connect' }}
-      </button>
+      <button class="b b-primary b-wide" type="submit" :disabled="!typed.trim()">Continue</button>
     </template>
   </SheetBody>
 </template>
 
 <script setup lang="ts">
 /**
- * Add a friend or join a group: point the camera at their pass, or type the code. The camera
- * reads codes with the browser's barcode reader where there is one, and jsQR everywhere else.
+ * Add a friend or join a group: point the camera at their pass, or type the code. Either opens
+ * the confirm step (/app/connect/<CODE>). The camera reads codes with the browser's barcode
+ * reader where there is one, and jsQR everywhere else.
  */
 const flow = useConnectFlow();
 const typed = ref('');
@@ -116,7 +115,7 @@ async function read() {
     if (raw && parseConnectCode(raw)) {
       done = true;
       stop();
-      // success opens the friend or group in place of this sheet
+      // a code opens the confirm step in place of this sheet
       if (!(await flow.run(raw))) done = false;
       return;
     }
@@ -137,7 +136,7 @@ onBeforeUnmount(() => {
 });
 
 async function submit() {
-  if (!typed.value.trim() || flow.busy.value) return;
+  if (!typed.value.trim()) return;
   await flow.run(typed.value);
 }
 </script>

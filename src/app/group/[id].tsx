@@ -2,7 +2,13 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { FlatList, StyleSheet, View } from 'react-native';
 
 import { confirmAction, showDialog, showError } from '@/components/dialog';
-import { useLeaveGroup, useLedger } from '@/api';
+import {
+  useAcceptJoinRequest,
+  useDeclineJoinRequest,
+  useLeaveGroup,
+  useLedger,
+  useSetAskBeforeJoin,
+} from '@/api';
 import { ActionRow } from '@/components/action-row';
 import { Avatar, personColor } from '@/components/avatar';
 import { Button, IconButton } from '@/components/button';
@@ -11,11 +17,14 @@ import { LedgerRow } from '@/components/ledger-row';
 import { EmptyState, ErrorState, Loading, Screen } from '@/components/screen';
 import { SectionLabel } from '@/components/section-label';
 import { Refresh } from '@/components/refresh';
+import { Segmented } from '@/components/segmented';
 import { showToast } from '@/components/toast';
 import { Text } from '@/components/text';
 import { TopBar } from '@/components/top-bar';
 import { Watermark } from '@/components/watermark';
 import { Colors, Spacing } from '@/constants/theme';
+import { canChangeJoinSetting } from '@/domain/joining';
+import type { Group, JoinRequest } from '@/domain/types';
 import { groupWords } from '@/features/ledger/balance-words';
 import { pairBalance } from '@/domain/balances';
 import { groupSummary } from '@/features/ledger/derive';
@@ -31,6 +40,7 @@ export default function GroupScreen() {
   const currency = useCurrency();
   const { data: ledger, error, isPending, refetch } = useLedger();
   const leave = useLeaveGroup();
+  const setAsk = useSetAskBeforeJoin();
   const bar = (
     <TopBar
       back
@@ -98,6 +108,23 @@ export default function GroupScreen() {
       pairBalance(ledger.me.id, m, ledger.expenses, ledger.settlements).totalMinor !== 0,
   );
 
+  const requests = ledger.joinRequests.filter((r) => r.groupId === group.id);
+  const canChangeAsk = canChangeJoinSetting(group, ledger.me.id);
+  // While the change is on its way, show where it's going.
+  const askFirst =
+    setAsk.isPending && setAsk.variables ? setAsk.variables.askBeforeJoin : group.askBeforeJoin;
+  const changeAsk = (on: boolean) => {
+    if (on === group.askBeforeJoin) return;
+    setAsk.mutate(
+      { groupId: group.id, askBeforeJoin: on },
+      {
+        onSuccess: () =>
+          showToast(on ? 'New people ask first' : 'Anyone with the code joins straight away'),
+        onError: (e) => showError('Couldn’t change the setting', e.message),
+      },
+    );
+  };
+
   const confirmLeave = () => {
     if (openWith.length > 0) {
       const first = openWith[0]!;
@@ -152,6 +179,14 @@ export default function GroupScreen() {
                 spent together
               </Text>
             </View>
+            {requests.length > 0 && (
+              <>
+                <SectionLabel aside={`${requests.length}`}>Waiting to join</SectionLabel>
+                {requests.map((r) => (
+                  <RequestRow key={r.user.id} request={r} group={group} />
+                ))}
+              </>
+            )}
             <Hero
               label={
                 myNet === 0 ? 'You’re settled up' : myNet > 0 ? 'You get back' : 'You owe the group'
@@ -209,6 +244,38 @@ export default function GroupScreen() {
                 }
               />
             )}
+
+            {canChangeAsk ? (
+              <View style={styles.setting}>
+                <View style={styles.settingWords}>
+                  <Text variant="bodyStrong">Ask before people join</Text>
+                  <Text variant="meta">
+                    New people send a request and someone here lets them in.
+                  </Text>
+                </View>
+                <Segmented
+                  compact
+                  label="Ask before people join"
+                  value={askFirst ? 'on' : 'off'}
+                  onChange={(v) => changeAsk(v === 'on')}
+                  options={[
+                    {
+                      value: 'off',
+                      label: 'Off',
+                      accessibilityLabel: 'Off: anyone with the code joins',
+                    },
+                    { value: 'on', label: 'On', accessibilityLabel: 'On: new people ask first' },
+                  ]}
+                />
+              </View>
+            ) : group.askBeforeJoin ? (
+              <View style={styles.setting}>
+                <View style={styles.settingWords}>
+                  <Text variant="bodyStrong">New people ask before they join</Text>
+                  <Text variant="meta">They send a request and someone here lets them in.</Text>
+                </View>
+              </View>
+            ) : null}
 
             {expenses.length > 0 && (
               <SectionLabel aside={`${expenses.length}`}>Expenses</SectionLabel>
@@ -268,7 +335,86 @@ export default function GroupScreen() {
   );
 }
 
+/** Someone who scanned the code and is waiting: let them in, or decline (after asking). */
+function RequestRow({ request, group }: { request: JoinRequest; group: Group }) {
+  const accept = useAcceptJoinRequest();
+  const decline = useDeclineJoinRequest();
+  const name = request.user.name;
+  const first = name.split(' ')[0] || name;
+  const busy = accept.isPending || decline.isPending;
+  const input = { groupId: group.id, userId: request.user.id };
+
+  const letIn = () =>
+    accept.mutate(input, {
+      onSuccess: () => showToast(`${first} is in`),
+      onError: (e) => showError(`Couldn’t let ${first} in`, e.message),
+    });
+  const confirmDecline = () =>
+    confirmAction({
+      title: `Decline ${first}?`,
+      message: `They won’t be told. They can ask again with the code for ${group.name}.`,
+      confirmLabel: 'Decline',
+      destructive: true,
+      onConfirm: () =>
+        decline.mutate(input, {
+          onSuccess: () => showToast('Request declined'),
+          onError: (e) => showError('Couldn’t decline the request', e.message),
+        }),
+    });
+
+  return (
+    <View>
+      <View style={styles.request}>
+        <Avatar name={name} image={request.user.image} />
+        <View style={styles.requestWords}>
+          <Text variant="bodyStrong" numberOfLines={1}>
+            {name}
+          </Text>
+          <Text variant="meta">wants to join</Text>
+        </View>
+        <Button
+          label="Decline"
+          variant="ghost"
+          style={styles.compact}
+          disabled={busy}
+          onPress={confirmDecline}
+        />
+        <Button
+          label="Let in"
+          style={styles.compact}
+          loading={accept.isPending}
+          disabled={decline.isPending}
+          onPress={letIn}
+        />
+      </View>
+      <View style={styles.hairline} />
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
+  request: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.two,
+    paddingHorizontal: Spacing.four,
+    paddingVertical: 12,
+  },
+  requestWords: { flex: 1, gap: 3, marginLeft: Spacing.one },
+  compact: { minHeight: 44, paddingHorizontal: Spacing.three },
+  hairline: {
+    height: StyleSheet.hairlineWidth * 2,
+    marginHorizontal: Spacing.four,
+    backgroundColor: Colors.hairline,
+  },
+  setting: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.three,
+    paddingHorizontal: Spacing.four,
+    paddingVertical: 14,
+  },
+  settingWords: { flex: 1, gap: 3 },
   heading: { paddingHorizontal: Spacing.four, paddingBottom: Spacing.two, gap: Spacing.one },
   actions: { flexDirection: 'row', gap: Spacing.two, padding: Spacing.four },
   action: { flex: 1 },

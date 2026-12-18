@@ -1,4 +1,4 @@
-import { and, desc, eq, isNull, sql } from 'drizzle-orm';
+import { and, desc, eq, isNull, notInArray, sql } from 'drizzle-orm';
 
 import type { Notification, NotificationKind } from '#domain/types';
 
@@ -48,22 +48,32 @@ export async function notify(rows: NewNotification[]): Promise<void> {
   }
 }
 
-/** The newest notifications for one person, with how many are still unread. */
-export async function notificationsFor(me: string): Promise<{
+/**
+ * Kinds that apps from before join requests (1.0.6 and older) don't know: they would show
+ * one as "recorded a payment with you". They're sent only to apps that ask for every kind.
+ */
+const NEWER_KINDS: NotificationKind[] = ['request', 'joined'];
+
+/**
+ * The newest notifications for one person, with how many are still unread. `allKinds`: the
+ * app knows every kind; otherwise the newer ones are left out, from the count too.
+ */
+export async function notificationsFor(
+  me: string,
+  { allKinds = false }: { allKinds?: boolean } = {},
+): Promise<{
   notifications: Notification[];
   unread: number;
 }> {
+  const mine = allKinds
+    ? eq(notification.userId, me)
+    : and(eq(notification.userId, me), notInArray(notification.kind, NEWER_KINDS));
   const [rows, [unread]] = await Promise.all([
-    db
-      .select()
-      .from(notification)
-      .where(eq(notification.userId, me))
-      .orderBy(desc(notification.createdAt))
-      .limit(PAGE),
+    db.select().from(notification).where(mine).orderBy(desc(notification.createdAt)).limit(PAGE),
     db
       .select({ count: sql<number>`count(*)::int` })
       .from(notification)
-      .where(and(eq(notification.userId, me), isNull(notification.readAt))),
+      .where(and(mine, isNull(notification.readAt))),
   ]);
   return {
     notifications: rows.map((r) => ({

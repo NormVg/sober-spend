@@ -6,6 +6,7 @@ import {
   expense,
   expenseSplit,
   friendship,
+  groupJoinRequest,
   groupMember,
   notification,
   oauthAccessToken,
@@ -19,7 +20,7 @@ import { requireUserId } from '../lib/session';
 /**
  * DELETE /api/me — delete the account. Personal data goes: name, email, photo, friend code,
  * UPI ID, sign-in accounts, sessions, AI apps' access (tokens and consents), friendships, group
- * memberships, personal expenses and the notifications sent to you.
+ * memberships and requests to join groups, personal expenses and the notifications sent to you.
  * Shared expenses and settlements stay, attributed to "Deleted user", so friends' balances
  * remain correct.
  */
@@ -47,6 +48,8 @@ export default defineEventHandler(async (event) => {
 
     await tx.delete(friendship).where(or(eq(friendship.userA, me), eq(friendship.userB, me)));
     await tx.delete(groupMember).where(eq(groupMember.userId, me));
+    // Requests to join a group: the user row stays (as "Deleted user"), so nothing cascades.
+    await tx.delete(groupJoinRequest).where(eq(groupJoinRequest.userId, me));
     await tx.delete(notification).where(eq(notification.userId, me));
     // Connected AI apps lose access now, not when their tokens run out.
     await tx.delete(oauthAccessToken).where(eq(oauthAccessToken.userId, me));

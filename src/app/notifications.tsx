@@ -19,7 +19,8 @@ import { formatMoney } from '@/lib/money';
 
 /**
  * What happened while you were away, newest first: an expense landed in a group you're in,
- * someone put you in a group, or a payment between you two was recorded. Opening the page
+ * someone put you in a group, a payment between you two was recorded, someone asked to join
+ * a group you're in, or you were let into one. Opening the page
  * is what marks them seen.
  */
 export default function NotificationsScreen() {
@@ -86,7 +87,10 @@ export default function NotificationsScreen() {
 /** One thing that happened: who did it, what it touched, when, and where it leads. */
 function Row({ n, ledger }: { n: Notification; ledger: Ledger }) {
   const currency = useCurrency();
-  const who = firstName(ledger.users[n.actorId], ledger.me.id);
+  // Someone asking to join isn't connected to you yet: their details come with the request.
+  const actor =
+    ledger.users[n.actorId] ?? ledger.joinRequests.find((r) => r.user.id === n.actorId)?.user;
+  const who = firstName(actor, ledger.me.id);
   const group = n.groupId ? ledger.groups.find((g) => g.id === n.groupId)?.name : null;
   const unread = n.readAt === null;
 
@@ -102,12 +106,19 @@ function Row({ n, ledger }: { n: Notification; ledger: Ledger }) {
           ? `${who} deleted ${amount ? `a ${amount} expense` : 'an expense'}${group ? ` in ${group}` : ''}`
           : n.kind === 'member'
             ? `${who} added you to ${group ?? 'a group'}`
-            : `${who} recorded ${amount ? `a ${amount} payment` : 'a payment'} with you`;
+            : n.kind === 'request'
+              ? `${who} wants to join ${group ?? 'a group'}`
+              : n.kind === 'joined'
+                ? `You’re in ${group ?? 'the group'}`
+                : `${who} recorded ${amount ? `a ${amount} payment` : 'a payment'} with you`;
 
   const open = () => {
     if ((n.kind === 'expense' || n.kind === 'edit') && n.expenseId)
       router.push(`/expense/${n.expenseId}`);
-    else if ((n.kind === 'member' || n.kind === 'delete') && n.groupId)
+    else if (
+      (n.kind === 'member' || n.kind === 'delete' || n.kind === 'request' || n.kind === 'joined') &&
+      n.groupId
+    )
       router.push(`/group/${n.groupId}`);
     else if (n.kind === 'settle') router.push(`/person/${n.actorId}`);
   };
@@ -116,10 +127,7 @@ function Row({ n, ledger }: { n: Notification; ledger: Ledger }) {
     <>
       <PressableScale onPress={open} accessibilityRole="button" accessibilityLabel={words}>
         <View style={styles.row}>
-          <Avatar
-            name={ledger.users[n.actorId]?.name ?? 'Someone'}
-            image={ledger.users[n.actorId]?.image}
-          />
+          <Avatar name={actor?.name ?? 'Someone'} image={actor?.image} />
           <View style={styles.words}>
             <Text
               variant="bodyStrong"

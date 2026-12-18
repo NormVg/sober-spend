@@ -1,4 +1,12 @@
-import type { Expense, Group, Ledger, Settlement, User, UserId } from '#domain/types';
+import type {
+  ConnectPreview,
+  Expense,
+  Group,
+  Ledger,
+  Settlement,
+  User,
+  UserId,
+} from '#domain/types';
 
 /** An error from the server, with its message written for the person reading it. */
 export class ApiError extends Error {
@@ -37,10 +45,28 @@ async function call<T>(method: 'GET' | 'POST' | 'PATCH' | 'DELETE', path: string
 /** The server's API (server/api/*): the same contract the phone app uses (src/api/types.ts). */
 export const api = {
   ledger: () => call<Ledger>('GET', '/api/ledger'),
-  connect: (code: string) =>
-    call<{ kind: 'friend'; user: User } | { kind: 'group'; group: Group }>('POST', '/api/connect', {
-      code,
+  previewCode: (code: string) =>
+    call<ConnectPreview>('GET', `/api/connect/${encodeURIComponent(code)}`),
+  connect: (input: { code: string; request?: boolean }) =>
+    call<
+      | { kind: 'friend'; user: User }
+      | { kind: 'group'; group: Group }
+      | { kind: 'request'; group: { name: string } }
+    >('POST', '/api/connect', input),
+  setAskBeforeJoin: (input: { groupId: string; askBeforeJoin: boolean }) =>
+    call<Group>('PATCH', `/api/groups/${encodeURIComponent(input.groupId)}`, {
+      askBeforeJoin: input.askBeforeJoin,
     }),
+  acceptJoinRequest: (input: { groupId: string; userId: UserId }) =>
+    call<Group>(
+      'POST',
+      `/api/groups/${encodeURIComponent(input.groupId)}/requests/${encodeURIComponent(input.userId)}`,
+    ),
+  declineJoinRequest: (input: { groupId: string; userId: UserId }) =>
+    call<void>(
+      'DELETE',
+      `/api/groups/${encodeURIComponent(input.groupId)}/requests/${encodeURIComponent(input.userId)}`,
+    ),
   createGroup: (input: { name: string; memberIds: UserId[] }) =>
     call<Group>('POST', '/api/groups', input),
   addGroupMembers: (input: { groupId: string; userIds: UserId[] }) =>
@@ -168,11 +194,11 @@ export function useSheet() {
   return { name, param, open, close };
 }
 
-/** A scanned or typed code becomes a friendship or a group membership, then opens it. */
+/**
+ * A scanned or typed code opens the confirm step (/app/connect/<CODE>), which shows who or what
+ * it leads to before anything connects.
+ */
 export function useConnectFlow() {
-  const ledger = useLedger();
-  const toast = useToast();
-  const busy = ref(false);
   const problem = ref<string | null>(null);
   async function run(raw: string) {
     problem.value = null;
@@ -181,23 +207,8 @@ export function useConnectFlow() {
       problem.value = 'That isn’t a Sober Spend code. Codes look like U-7KQ2MX or G-FLAT4B.';
       return false;
     }
-    busy.value = true;
-    try {
-      const result = await ledger.mutate(() => api.connect(code), { wait: true });
-      if (result.kind === 'friend') {
-        toast.show(`Connected with ${result.user.name}`);
-        await navigateTo(`/app/people/${result.user.id}`, { replace: true });
-      } else {
-        toast.show(`Joined ${result.group.name}`);
-        await navigateTo(`/app/groups/${result.group.id}`, { replace: true });
-      }
-      return true;
-    } catch (e) {
-      problem.value = e instanceof Error ? e.message : 'Couldn’t connect. Try again.';
-      return false;
-    } finally {
-      busy.value = false;
-    }
+    await navigateTo(`/app/connect/${code}`, { replace: true });
+    return true;
   }
-  return { run, busy, problem };
+  return { run, problem };
 }

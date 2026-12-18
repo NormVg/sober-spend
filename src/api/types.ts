@@ -1,5 +1,6 @@
 import type {
   Category,
+  ConnectPreview,
   Expense,
   Group,
   GroupId,
@@ -42,7 +43,13 @@ export type NewExpense = {
   fixedShares?: Partial<Record<UserId, number>>;
 };
 
-export type ConnectResult = { kind: 'friend'; user: User } | { kind: 'group'; group: Group };
+export type { ConnectPreview };
+
+/** What connecting did: a friend added, a group joined, or a request sent to a group that asks first. */
+export type ConnectResult =
+  | { kind: 'friend'; user: User }
+  | { kind: 'group'; group: Group }
+  | { kind: 'request'; group: { name: string } };
 
 /**
  * The contract between the app and the Sober Spend server (server/api/*). Screens only talk
@@ -59,8 +66,13 @@ export interface Api {
   }): Promise<User>;
   /** Erase the account: personal data goes; shared history stays as “Deleted user”. */
   deleteAccount(): Promise<void>;
-  /** Connect by a scanned or typed code: add a friend (U-…) or join a group (G-…). */
-  connect(code: string): Promise<ConnectResult>;
+  /** Who or what a code leads to, without connecting. */
+  previewCode(code: string): Promise<ConnectPreview>;
+  /**
+   * Connect by a scanned or typed code: add a friend (U-…) or join a group (G-…). `request`
+   * asks to join a group that asks first; without it such a group refuses.
+   */
+  connect(input: { code: string; request?: boolean }): Promise<ConnectResult>;
   createGroup(input: { name: string; memberIds: UserId[] }): Promise<Group>;
   /** Adds people you're connected to straight into a group; returns it as it now stands. */
   addGroupMembers(input: { groupId: GroupId; userIds: UserId[] }): Promise<Group>;
@@ -70,6 +82,12 @@ export interface Api {
   deleteExpense(id: string): Promise<void>;
   /** Removes a direct friend; refused while money is open between you outside groups. */
   removeFriend(id: UserId): Promise<void>;
+  /** Whether new people need someone in the group to let them in. Its maker decides. */
+  setAskBeforeJoin(input: { groupId: GroupId; askBeforeJoin: boolean }): Promise<Group>;
+  /** Lets in someone who asked to join; returns the group as it now stands. */
+  acceptJoinRequest(input: { groupId: GroupId; userId: UserId }): Promise<Group>;
+  /** Turns a request down. The person isn't told. */
+  declineJoinRequest(input: { groupId: GroupId; userId: UserId }): Promise<void>;
   /** Leaves a group; refused while your balance in it isn't zero. The last one out deletes it. */
   leaveGroup(id: GroupId): Promise<{ name: string; deleted: boolean }>;
   settleUp(input: {

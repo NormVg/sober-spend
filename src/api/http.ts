@@ -66,7 +66,8 @@ export const httpApi: Api = {
   getLedger: () => request('GET', '/api/ledger'),
   updateProfile: (input) => request('PATCH', '/api/me', input),
   deleteAccount: () => request('DELETE', '/api/me'),
-  connect: (code) => request('POST', '/api/connect', { code }),
+  previewCode: (code) => request('GET', `/api/connect/${encodeURIComponent(code)}`),
+  connect: (input) => request('POST', '/api/connect', input),
   createGroup: (input) => request('POST', '/api/groups', input),
   addGroupMembers: ({ groupId, userIds }) =>
     request('POST', `/api/groups/${encodeURIComponent(groupId)}/members`, { userIds }),
@@ -75,7 +76,20 @@ export const httpApi: Api = {
   deleteExpense: (id) => request('DELETE', `/api/expenses/${encodeURIComponent(id)}`),
   settleUp: (input) => request('POST', '/api/settlements', input),
   removeFriend: (id) => request('DELETE', `/api/friends/${encodeURIComponent(id)}`),
+  setAskBeforeJoin: ({ groupId, askBeforeJoin }) =>
+    request('PATCH', `/api/groups/${encodeURIComponent(groupId)}`, { askBeforeJoin }),
+  acceptJoinRequest: ({ groupId, userId }) =>
+    request(
+      'POST',
+      `/api/groups/${encodeURIComponent(groupId)}/requests/${encodeURIComponent(userId)}`,
+    ),
+  declineJoinRequest: ({ groupId, userId }) =>
+    request(
+      'DELETE',
+      `/api/groups/${encodeURIComponent(groupId)}/requests/${encodeURIComponent(userId)}`,
+    ),
   leaveGroup: (id) => request('POST', `/api/groups/${encodeURIComponent(id)}/leave`),
-  getNotifications: () => request('GET', '/api/notifications'),
+  // Every kind: this app knows how to show join requests.
+  getNotifications: () => request('GET', '/api/notifications?kinds=all'),
   markNotificationsRead: () => request('POST', '/api/notifications/read'),
 };

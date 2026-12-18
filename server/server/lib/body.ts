@@ -22,11 +22,11 @@ export async function readInput<S extends z.ZodType>(
 const Id = z.string().min(1).max(100).regex(/^\S+$/);
 
 /**
- * The `:id` in the path. One that can't be an id can't name anything you have, so it's the
- * same 404 the route gives for an id that's gone.
+ * An id in the path (`:id`, or another `param`). One that can't be an id can't name anything
+ * you have, so it's the same 404 the route gives for an id that's gone.
  */
-export function routeId(event: H3Event, notFound: string): string {
-  const result = Id.safeParse(getRouterParam(event, 'id'));
+export function routeId(event: H3Event, notFound: string, param = 'id'): string {
+  const result = Id.safeParse(getRouterParam(event, param));
   if (!result.success) throw apiError('not_found', notFound);
   return result.data;
 }

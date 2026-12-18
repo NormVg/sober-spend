@@ -47,6 +47,21 @@ export function useMarkNotificationsRead() {
   });
 }
 
+/** Who or what a code leads to, before connecting. Never cached: it's a fresh look each time. */
+export function useCodePreview(code: string | null) {
+  const { session } = useSession();
+  return useQuery({
+    queryKey: ['connect-preview', code, session?.userId],
+    queryFn: () => api.previewCode(code!),
+    enabled: !!session && !!code,
+    gcTime: 0,
+    staleTime: Infinity,
+    // Every look counts against the connect limit: don't spend tries on retries.
+    retry: false,
+    refetchOnWindowFocus: false,
+  });
+}
+
 export const useAddExpense = () => useLedgerMutation('addExpense');
 export const useEditExpense = () => useLedgerMutation('editExpense');
 export const useDeleteExpense = () => useLedgerMutation('deleteExpense');
@@ -57,3 +72,6 @@ export const useConnect = () => useLedgerMutation('connect');
 export const useUpdateProfile = () => useLedgerMutation('updateProfile');
 export const useRemoveFriend = () => useLedgerMutation('removeFriend');
 export const useLeaveGroup = () => useLedgerMutation('leaveGroup');
+export const useSetAskBeforeJoin = () => useLedgerMutation('setAskBeforeJoin');
+export const useAcceptJoinRequest = () => useLedgerMutation('acceptJoinRequest');
+export const useDeclineJoinRequest = () => useLedgerMutation('declineJoinRequest');
