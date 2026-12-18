@@ -1,6 +1,16 @@
 <template>
   <AppSkeleton v-if="!ledger" :rows="3" />
+  <SheetMoney
+    v-else-if="kind !== 'spent'"
+    v-model:amount="amount"
+    :kind="kind"
+    :friend-id="friendParam">
+    <template #top>
+      <AppSegmented v-model="kind" label="What happened" :options="KINDS" />
+    </template>
+  </SheetMoney>
   <SheetBody v-else @submit="save">
+    <AppSegmented v-model="kind" label="What happened" :options="KINDS" />
     <AppAmount v-model="amount" autofocus />
     <label class="field">
       <span class="small-caps">What for</span>
@@ -129,6 +139,22 @@
       </div>
     </div>
 
+    <div v-if="scope.kind !== 'friends'" class="field">
+      <span class="small-caps">Repeats</span>
+      <AppSegmented
+        v-model="repeats"
+        label="Repeats"
+        :options="[
+          { value: 'no', label: 'No' },
+          { value: 'month', label: 'Monthly' },
+          { value: 'year', label: 'Yearly' },
+        ]" />
+      <p v-if="repeats !== 'no'" class="meta t-faint">
+        Added for you each {{ repeats }} from
+        {{ shortDay(firstRenewal(dayOf(new Date()), repeats)) }}. Change it in Subscriptions.
+      </p>
+    </div>
+
     <template #footer>
       <p v-if="problem" class="meta t-danger" role="alert">{{ problem }}</p>
       <button class="b b-primary b-wide" type="submit" :disabled="!canSave || busy">
@@ -140,6 +166,15 @@
 
 <script setup lang="ts">
 type Scope = { kind: 'personal' } | { kind: 'friends' } | { kind: 'group'; id: string };
+
+/** Spent is an expense; Gave and Got are money between you and one person, never spending. */
+const KINDS = [
+  { value: 'spent' as const, label: 'Spent' },
+  { value: 'gave' as const, label: 'Gave' },
+  { value: 'got' as const, label: 'Got' },
+];
+const kind = ref<'spent' | 'gave' | 'got'>('spent');
+const repeats = ref<'no' | Every>('no');
 
 const store = useLedger();
 const ledger = computed(() => store.data.value);
@@ -296,6 +331,27 @@ async function save() {
       }),
     );
     if (scope.value.kind === 'group') localStorage.setItem(LAST, scope.value.id);
+    // Repeats: this expense is today's; the subscription takes it from the next one.
+    if (repeats.value !== 'no' && scope.value.kind !== 'friends') {
+      const today = dayOf(new Date());
+      // The expense is saved either way; a refusal here is said, not a reason to save it twice.
+      await store
+        .mutate(() =>
+          api.addSubscription({
+            name: expenseName(description.value, category.value).slice(0, 60),
+            amountMinor: minor,
+            category: category.value,
+            every: repeats.value as Every,
+            nextOn: firstRenewal(today, repeats.value as Every),
+            anchorDay: parseDay(today)?.d,
+            auto: true,
+            groupId: scope.value.kind === 'group' ? scope.value.id : null,
+          }),
+        )
+        .catch((e: unknown) =>
+          toast.show(e instanceof Error ? e.message : 'Couldn’t add the subscription.'),
+        );
+    }
     sheet.close();
     toast.show(`Added ${expenseName(description.value, category.value)} · ${money(minor)}`);
   } catch (e) {

@@ -363,6 +363,7 @@ export function ledgerServer(me: string): McpServer {
         person: z.string().describe('Name or id.'),
         amount: z.number().positive().describe('In major units.'),
         direction: z.enum(['i_paid', 'they_paid']),
+        note: z.string().max(80).optional().describe('What it was for, up to 80 characters.'),
       }),
       annotations: {
         readOnlyHint: false,
@@ -371,11 +372,16 @@ export function ledgerServer(me: string): McpServer {
         openWorldHint: false,
       },
     },
-    ({ person, amount, direction }) =>
+    ({ person, amount, direction, note }) =>
       run(async () => {
         const ledger = await loadLedger(me);
         const withUserId = personIn(ledger, person);
-        const s = await settleUp(me, { withUserId, amountMinor: toMinor(amount), direction });
+        const s = await settleUp(me, {
+          withUserId,
+          amountMinor: toMinor(amount),
+          direction,
+          note,
+        });
         const after = pairBalance(me, withUserId, ledger.expenses, [...ledger.settlements, s]);
         return {
           recorded: `${direction === 'i_paid' ? 'You paid' : `${nameOf(ledger, withUserId)} paid you`} ${major(s.amountMinor)}`,

@@ -237,6 +237,98 @@ export function RangeCalendar({
   );
 }
 
+/**
+ * One day, picked from a month at a time: the range calendar's grid in single-day mode, for
+ * dates to come (the next time something renews). Days before `min` are faint and can't be
+ * picked. Picking a day is the answer; there's no button.
+ */
+export function DayCalendar({
+  value,
+  min,
+  onChange,
+}: {
+  value: Date;
+  min: Date;
+  onChange: (day: Date) => void;
+}) {
+  const first = startOfDay(min);
+  const [month, setMonth] = useState(() => new Date(value.getFullYear(), value.getMonth(), 1));
+  const year = month.getFullYear();
+  const m = month.getMonth();
+  const days = new Date(year, m + 1, 0).getDate();
+  const cells: (Date | null)[] = [
+    ...Array.from({ length: month.getDay() }, () => null),
+    ...Array.from({ length: days }, (_, i) => new Date(year, m, i + 1)),
+  ];
+  while (cells.length % 7 !== 0) cells.push(null);
+  const canGoBack = new Date(year, m, 0).getTime() >= first.getTime();
+  const title = month.toLocaleDateString(undefined, {
+    month: 'long',
+    ...(year === min.getFullYear() ? {} : { year: 'numeric' }),
+  });
+
+  return (
+    <View style={styles.dayCard}>
+      <View style={styles.head}>
+        <Step
+          icon="back"
+          label="Previous month"
+          disabled={!canGoBack}
+          onPress={() => setMonth(new Date(year, m - 1, 1))}
+        />
+        <Text variant="bodyStrong" accessibilityRole="header">
+          {title}
+        </Text>
+        <Step
+          icon="forward"
+          label="Next month"
+          onPress={() => setMonth(new Date(year, m + 1, 1))}
+        />
+      </View>
+      <View style={styles.grid}>
+        {WEEKDAYS.map((w, i) => (
+          <View key={i} style={styles.cell} accessible={false}>
+            <Text variant="label" color="faint">
+              {w}
+            </Text>
+          </View>
+        ))}
+        {cells.map((d, i) => {
+          if (!d) return <View key={`blank-${i}`} style={styles.cell} />;
+          const past = d.getTime() < first.getTime();
+          const selected = d.toDateString() === value.toDateString();
+          const color = selected ? Colors.onBlush : past ? Colors.faint : Colors.text;
+          return (
+            <Pressable
+              key={d.getTime()}
+              disabled={past}
+              onPress={() => onChange(d)}
+              accessibilityRole="button"
+              accessibilityLabel={d.toLocaleDateString(undefined, {
+                weekday: 'long',
+                day: 'numeric',
+                month: 'long',
+              })}
+              accessibilityState={{ selected, disabled: past }}
+              style={styles.cell}>
+              {({ pressed }) => (
+                <View
+                  style={[
+                    styles.day,
+                    selected && styles.selected,
+                    pressed && !selected && styles.pressed,
+                  ]}>
+                  <Text style={[styles.dayText, { color }]}>{d.getDate()}</Text>
+                </View>
+              )}
+            </Pressable>
+          );
+        })}
+      </View>
+    </View>
+  );
+}
+
 function Step({
   icon,
   label,
@@ -277,6 +369,13 @@ const styles = StyleSheet.create({
     backgroundColor: Colors.surface,
   },
   bare: { gap: Spacing.three },
+  dayCard: {
+    padding: Spacing.three,
+    gap: Spacing.two,
+    borderRadius: Radius.lg,
+    borderCurve: 'continuous',
+    backgroundColor: Colors.surface,
+  },
   backdrop: {
     flex: 1,
     justifyContent: 'flex-end',

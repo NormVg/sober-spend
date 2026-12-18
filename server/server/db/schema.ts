@@ -125,7 +125,7 @@ export const expenseSplit = pgTable(
   ],
 );
 
-/** A repayment: fromId paid toId. */
+/** Money given: fromId gave toId (paid back, or lent). Never spending. */
 export const settlement = pgTable(
   'settlement',
   {
@@ -138,6 +138,8 @@ export const settlement = pgTable(
       .references(() => user.id),
     amountMinor: integer().notNull(),
     groupId: text().references(() => group.id, { onDelete: 'cascade' }),
+    /** What it was for ("Rent share"), up to 80 characters; null when nobody said. */
+    note: text(),
     createdBy: text()
       .notNull()
       .references(() => user.id),
@@ -148,6 +150,46 @@ export const settlement = pgTable(
     index('settlement_to_idx').on(t.toId),
     check('settlement_amount_positive', sql`${t.amountMinor} > 0`),
     check('settlement_different_people', sql`${t.fromId} <> ${t.toId}`),
+    check('settlement_note_length', sql`char_length(${t.note}) <= 80`),
+  ],
+);
+
+/**
+ * Something that renews (Netflix, the gym), private to its owner even when it's for a group.
+ * Each renewal records an ordinary expense. `nextOn` only moves forward with a conditional
+ * update (`where next_on = <the date seen>`), so one renewal is never recorded twice.
+ */
+export const subscription = pgTable(
+  'subscription',
+  {
+    id: text().primaryKey(),
+    userId: text()
+      .notNull()
+      .references(() => user.id, { onDelete: 'cascade' }),
+    name: text().notNull(),
+    amountMinor: integer().notNull(),
+    category: text().notNull(),
+    /** 'month' | 'year' */
+    every: text().notNull(),
+    /** The day of the month it renews on, 1–31; short months take their last day. */
+    anchorDay: integer().notNull(),
+    /** The next renewal: a local calendar date, YYYY-MM-DD. */
+    nextOn: text().notNull(),
+    /** "Add it for me". Off: "Ask me first". */
+    auto: boolean().default(true).notNull(),
+    paused: boolean().default(false).notNull(),
+    /** Split equally in this group; the group going makes it personal. */
+    groupId: text().references(() => group.id, { onDelete: 'set null' }),
+    /** The renewal date an "Ask me first" notice went out for, so each goes once. */
+    askedOn: text(),
+    createdAt: timestamp({ withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => [
+    index('subscription_user_idx').on(t.userId),
+    check('subscription_amount_positive', sql`${t.amountMinor} > 0`),
+    check('subscription_anchor_day', sql`${t.anchorDay} between 1 and 31`),
+    check('subscription_every', sql`${t.every} in ('month', 'year')`),
+    check('subscription_name_length', sql`char_length(${t.name}) between 1 and 60`),
   ],
 );
 
@@ -171,12 +213,18 @@ export const notification = pgTable(
     /** Kept when the expense goes: the row's own words survive, the link clears. */
     expenseId: text().references(() => expense.id, { onDelete: 'set null' }),
     amountMinor: integer(),
+    /** Words that outlive what they point at: a subscription's name. */
+    label: text(),
     createdAt: timestamp({ withTimezone: true }).defaultNow().notNull(),
     readAt: timestamp({ withTimezone: true }),
   },
   (t) => [
     index('notification_user_idx').on(t.userId, t.createdAt),
-    check('notification_actor_not_recipient', sql`${t.userId} <> ${t.actorId}`),
+    // Your own subscriptions are the one thing you're told about that you did yourself.
+    check(
+      'notification_actor_not_recipient',
+      sql`${t.userId} <> ${t.actorId} or ${t.kind} in ('renewed', 'due')`,
+    ),
   ],
 );
 

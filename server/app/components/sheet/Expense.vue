@@ -60,6 +60,22 @@
 
     <template v-if="expense.createdBy === ledger.me.id" #footer>
       <p v-if="problem" class="meta t-danger" role="alert">{{ problem }}</p>
+      <div v-if="moving" class="confirm">
+        <p class="meta">It moves out of your spending and stays in what’s owed between you.</p>
+        <div class="confirm-acts">
+          <button class="b b-quiet" type="button" @click="moving = false">Keep it</button>
+          <button class="b b-primary" type="button" :disabled="busy" @click="toPayment">
+            {{ busy ? 'Moving…' : shapeLabel }}
+          </button>
+        </div>
+      </div>
+      <button
+        v-else-if="shape && !confirming"
+        class="b b-quiet"
+        type="button"
+        @click="moving = true">
+        <AppIcon name="settle" :size="18" /> {{ shapeLabel }}
+      </button>
       <div v-if="confirming" class="confirm">
         <p class="meta">
           Delete this expense? It’s removed for everyone in it, and balances update. This can’t be
@@ -72,7 +88,7 @@
           </button>
         </div>
       </div>
-      <button v-else class="b b-danger-quiet" type="button" @click="confirming = true">
+      <button v-else-if="!moving" class="b b-danger-quiet" type="button" @click="confirming = true">
         <AppIcon name="trash" :size="18" /> Delete expense
       </button>
     </template>
@@ -143,6 +159,30 @@ const outcome = computed(() => {
   if (i.kind === 'not_involved') return 'You’re not in this expense.';
   return 'Only yours. It counts toward your own spending.';
 });
+
+// A loan or a repayment written down as an expense: offer to make it what it was.
+const shape = computed(() =>
+  expense.value && ledger.value ? moneyGivenShape(expense.value, ledger.value.me.id) : null,
+);
+const shapeLabel = computed(() =>
+  shape.value === 'gave' ? 'Make it money you gave' : 'Make it money you got',
+);
+const moving = ref(false);
+async function toPayment() {
+  if (!expense.value || busy.value) return;
+  busy.value = true;
+  problem.value = null;
+  const gave = shape.value === 'gave';
+  try {
+    await store.mutate(() => api.expenseToPayment(expense.value!.id));
+    sheet.close();
+    toast.show(gave ? 'Moved to money you gave' : 'Moved to money you got');
+  } catch (e) {
+    problem.value = e instanceof Error ? e.message : 'Couldn’t change it. Try again.';
+  } finally {
+    busy.value = false;
+  }
+}
 
 const confirming = ref(false);
 const busy = ref(false);

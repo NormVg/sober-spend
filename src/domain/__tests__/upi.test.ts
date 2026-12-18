@@ -307,3 +307,49 @@ describe('UPI_APPS', () => {
     }
   });
 });
+
+describe('UPI AutoPay mandates', () => {
+  const MANDATE =
+    'upi://mandate?pa=netflix@hdfcbank&pn=Netflix&mc=4899&tr=TR123&am=649.00&amrule=EXACT&recur=MONTHLY&validitystart=01012027&validityend=01012030&cu=INR&sign=ABC%3D%3D';
+
+  it('reads a mandate: who, how much and how often', () => {
+    const p = parseUpiPayload(MANDATE);
+    expect(p).toMatchObject({
+      pa: 'netflix@hdfcbank',
+      pn: 'Netflix',
+      amountMinor: 64900,
+      mcc: '4899',
+      mandate: true,
+      merchant: true,
+      recur: 'month',
+    });
+  });
+
+  it('takes the ceiling when there’s no fixed amount', () => {
+    const p = parseUpiPayload('upi://mandate?pa=gym@icici&pn=Gym&mam=1500.00&recur=YEARLY');
+    expect(p?.amountMinor).toBe(150000);
+    expect(p?.recur).toBe('year');
+  });
+
+  it('leaves the schedule out when it isn’t monthly or yearly', () => {
+    expect(parseUpiPayload('upi://mandate?pa=a1@icici&am=10&recur=WEEKLY')?.recur).toBeNull();
+    expect(parseUpiPayload('upi://mandate?pa=a1@icici&am=10')?.recur).toBeNull();
+  });
+
+  it('refuses a mandate without a valid payee', () => {
+    expect(parseUpiPayload('upi://mandate?pn=Netflix&am=649')).toBeNull();
+  });
+
+  it('is handed over exactly as scanned, never as a payment', () => {
+    const p = parseUpiPayload(MANDATE);
+    if (!p) throw new Error('expected a mandate');
+    expect(handoffUri(p, 99900)).toBe(MANDATE);
+    expect(upiAppUri('gpay', p, 99900)).toBe(MANDATE);
+    expect(upiAppUri('phonepe', p)).toBe(MANDATE);
+    expect(qrSharePayload(p, 99900)).toBe(MANDATE);
+  });
+
+  it('leaves payment codes as they were', () => {
+    expect(parseUpiPayload(SHOP)?.mandate).toBeUndefined();
+  });
+});

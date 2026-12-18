@@ -22,6 +22,7 @@ import {
 } from '../db/schema';
 import { apiError } from './errors';
 import { friendIds } from './graph';
+import { listSubscriptions } from './subscriptions';
 
 /** The columns of a person anyone connected to them may see (never their email). */
 export const publicUserColumns = {
@@ -88,6 +89,7 @@ export function toSettlement(row: typeof settlement.$inferSelect): Settlement {
     toId: row.toId,
     amountMinor: row.amountMinor,
     groupId: row.groupId,
+    note: row.note,
     createdAt: row.createdAt.toISOString(),
   };
 }
@@ -113,8 +115,8 @@ export async function groupWithMembers(id: string): Promise<Group | null> {
  * settlements in their groups or with them, and the people behind all of it.
  *
  * Four round trips: my groups; then their members, the expenses, the settlements, my
- * friends and the requests to join my groups together; then the splits and the people
- * together.
+ * friends, the requests to join my groups and my subscriptions together; then the splits and
+ * the people together.
  */
 export async function loadLedger(me: string): Promise<Ledger> {
   const groupRows = await db
@@ -141,40 +143,43 @@ export async function loadLedger(me: string): Promise<Ledger> {
     or(eq(settlement.fromId, me), eq(settlement.toId, me)),
   );
 
-  const [memberRows, expenseRows, settlementRows, direct, requestRows] = await Promise.all([
-    groupIds.length
-      ? db
-          .select()
-          .from(groupMember)
-          .where(inArray(groupMember.groupId, groupIds))
-          .orderBy(groupMember.joinedAt)
-      : [],
-    db
-      .select()
-      .from(expense)
-      .where(groupIds.length ? or(inArray(expense.groupId, groupIds), involvesMe) : involvesMe)
-      .orderBy(desc(expense.createdAt)),
-    db
-      .select()
-      .from(settlement)
-      .where(
-        groupIds.length
-          ? or(inArray(settlement.groupId, groupIds), settlementWithMe)
-          : settlementWithMe,
-      )
-      .orderBy(desc(settlement.createdAt)),
-    friendIds(db, me),
-    // Who's waiting to join my groups. They aren't connected to me yet, so they come with
-    // their public details here rather than in `users`.
-    groupIds.length
-      ? db
-          .select({ request: groupJoinRequest, user: publicUserColumns })
-          .from(groupJoinRequest)
-          .innerJoin(user, eq(user.id, groupJoinRequest.userId))
-          .where(inArray(groupJoinRequest.groupId, groupIds))
-          .orderBy(groupJoinRequest.createdAt)
-      : [],
-  ]);
+  const [memberRows, expenseRows, settlementRows, direct, requestRows, subscriptions] =
+    await Promise.all([
+      groupIds.length
+        ? db
+            .select()
+            .from(groupMember)
+            .where(inArray(groupMember.groupId, groupIds))
+            .orderBy(groupMember.joinedAt)
+        : [],
+      db
+        .select()
+        .from(expense)
+        .where(groupIds.length ? or(inArray(expense.groupId, groupIds), involvesMe) : involvesMe)
+        .orderBy(desc(expense.createdAt)),
+      db
+        .select()
+        .from(settlement)
+        .where(
+          groupIds.length
+            ? or(inArray(settlement.groupId, groupIds), settlementWithMe)
+            : settlementWithMe,
+        )
+        .orderBy(desc(settlement.createdAt)),
+      friendIds(db, me),
+      // Who's waiting to join my groups. They aren't connected to me yet, so they come with
+      // their public details here rather than in `users`.
+      groupIds.length
+        ? db
+            .select({ request: groupJoinRequest, user: publicUserColumns })
+            .from(groupJoinRequest)
+            .innerJoin(user, eq(user.id, groupJoinRequest.userId))
+            .where(inArray(groupJoinRequest.groupId, groupIds))
+            .orderBy(groupJoinRequest.createdAt)
+        : [],
+      // Mine alone: nobody else's subscriptions are ever in my ledger.
+      listSubscriptions(me),
+    ]);
 
   // Everyone I can split with: direct friends and everyone in my groups (graph.connectedTo,
   // from rows already loaded).
@@ -238,5 +243,6 @@ export async function loadLedger(me: string): Promise<Ledger> {
     })),
     expenses: expenseRows.map((e) => toExpense(e, splitsBy.get(e.id) ?? [])),
     settlements: settlementRows.map(toSettlement),
+    subscriptions,
   };
 }

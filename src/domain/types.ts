@@ -64,22 +64,62 @@ export type Settlement = {
   toId: UserId;
   amountMinor: number;
   groupId: GroupId | null;
+  /** What it was for, when someone said: "Rent share", "Paid back for Goa". Older servers leave it out. */
+  note?: string | null;
+  createdAt: string;
+};
+
+/** How often a subscription renews. */
+export type Every = 'month' | 'year';
+
+/**
+ * Something that renews: Netflix, the gym, a phone plan. Private to its owner, even when it's
+ * for a group; what it records is an ordinary expense, shared as usual.
+ */
+export type Subscription = {
+  id: string;
+  name: string;
+  amountMinor: number;
+  category: Category;
+  every: Every;
+  /** The day of the month it renews on (1–31), so 31 → 28 Feb → 31 Mar never drifts. */
+  anchorDay: number;
+  /** The next renewal, a local calendar date `YYYY-MM-DD`. */
+  nextOn: string;
+  /** "Add it for me": the server records each renewal itself. Otherwise it asks first. */
+  auto: boolean;
+  paused: boolean;
+  /** Split equally in this group when it renews; `null` for just me. */
+  groupId: GroupId | null;
   createdAt: string;
 };
 
 /** What happened, for the person it happened to: an expense landed, a group gained
  * someone, a payment between you two was recorded, someone asked to join a group you're in
- * (`request`), or you were let into one (`joined`). `readAt` is null until seen. */
+ * (`request`), you were let into one (`joined`), or one of your subscriptions renewed
+ * (`renewed`) or is due (`due`). `readAt` is null until seen. */
 export type NotificationKind =
-  'expense' | 'edit' | 'delete' | 'member' | 'settle' | 'request' | 'joined';
+  | 'expense'
+  | 'edit'
+  | 'delete'
+  | 'member'
+  | 'settle'
+  | 'request'
+  | 'joined'
+  /** One of my subscriptions renewed and was added for me. Its own actor and recipient. */
+  | 'renewed'
+  /** One of my "Ask me first" subscriptions renews today. Its own actor and recipient. */
+  | 'due';
 export type Notification = {
   id: string;
   kind: NotificationKind;
-  /** Who did it; never the recipient. */
+  /** Who did it; never the recipient, except for my own subscriptions (`renewed`, `due`). */
   actorId: UserId;
   groupId: GroupId | null;
   expenseId: string | null;
   amountMinor: number | null;
+  /** Words that outlive what they point at: a subscription's name. */
+  label?: string | null;
   createdAt: string;
   readAt: string | null;
 };
@@ -116,6 +156,8 @@ export type Ledger = {
   joinRequests: JoinRequest[];
   expenses: Expense[];
   settlements: Settlement[];
+  /** My subscriptions only, never anyone else's. Older servers leave it out. */
+  subscriptions?: Subscription[];
 };
 
 export function isPersonal(expense: Expense): boolean {

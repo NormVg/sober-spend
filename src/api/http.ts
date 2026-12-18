@@ -4,6 +4,7 @@
  */
 import { Platform } from 'react-native';
 
+import { dayOf } from '@/domain/subscriptions';
 import { authClient } from '@/lib/auth-client';
 import { API_URL } from '@/lib/config';
 
@@ -63,7 +64,8 @@ async function request<T>(
 }
 
 export const httpApi: Api = {
-  getLedger: () => request('GET', '/api/ledger'),
+  // My local date, so renewals are caught up on my calendar, not the server's.
+  getLedger: () => request('GET', `/api/ledger?today=${dayOf(new Date())}`),
   updateProfile: (input) => request('PATCH', '/api/me', input),
   deleteAccount: () => request('DELETE', '/api/me'),
   previewCode: (code) => request('GET', `/api/connect/${encodeURIComponent(code)}`),
@@ -75,6 +77,17 @@ export const httpApi: Api = {
   editExpense: (input) => request('PATCH', `/api/expenses/${encodeURIComponent(input.id)}`, input),
   deleteExpense: (id) => request('DELETE', `/api/expenses/${encodeURIComponent(id)}`),
   settleUp: (input) => request('POST', '/api/settlements', input),
+  expenseToPayment: (id) => request('POST', `/api/expenses/${encodeURIComponent(id)}/to-payment`),
+  addSubscription: (input) => request('POST', '/api/subscriptions', input),
+  editSubscription: ({ id, ...input }) =>
+    request('PATCH', `/api/subscriptions/${encodeURIComponent(id)}`, input),
+  deleteSubscription: (id) => request('DELETE', `/api/subscriptions/${encodeURIComponent(id)}`),
+  recordSubscription: (id) =>
+    request(
+      'POST',
+      `/api/subscriptions/${encodeURIComponent(id)}/record?today=${dayOf(new Date())}`,
+    ),
+  skipSubscription: (id) => request('POST', `/api/subscriptions/${encodeURIComponent(id)}/skip`),
   removeFriend: (id) => request('DELETE', `/api/friends/${encodeURIComponent(id)}`),
   setAskBeforeJoin: ({ groupId, askBeforeJoin }) =>
     request('PATCH', `/api/groups/${encodeURIComponent(groupId)}`, { askBeforeJoin }),

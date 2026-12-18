@@ -1,9 +1,9 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { ScrollView, StyleSheet, TextInput, View } from 'react-native';
 import Animated, { FadeOut } from 'react-native-reanimated';
 
-import { useAddExpense, useEditExpense, useLedger } from '@/api';
+import { useAddExpense, useAddSubscription, useEditExpense, useLedger } from '@/api';
 import { AmountInput } from '@/components/amount-input';
 import { AvatarStack } from '@/components/avatar';
 import { Button } from '@/components/button';
@@ -25,17 +25,20 @@ import { evaluateAmount } from '@/domain/amount';
 import {
   CATEGORIES,
   type Category,
+  type Every,
   type Expense,
   type Ledger,
   type UserId,
   expenseName,
 } from '@/domain/types';
 import { CATEGORY_META } from '@/features/ledger/categories';
+import { MoneyForm } from '@/features/ledger/money-form';
 import { recentPeople } from '@/features/ledger/recent-people';
 import { PayWith, useUpiHandoff } from '@/features/upi/upi-handoff';
 import { useCurrency } from '@/features/settings/currency';
 import { lastGroupSetting, useLastGroupId } from '@/features/settings/last-group';
-import { guessCategory } from '@/domain/category-guess';
+import { guessCategory, guessRepeats } from '@/domain/category-guess';
+import { dayOf, firstRenewal, parseDay, shortDay } from '@/domain/subscriptions';
 import { parseUpiPayload, payeeName, type UpiPayment } from '@/domain/upi';
 import { formatDigits, formatMoney, parseMinor } from '@/lib/money';
 import { goBack } from '@/lib/navigation';
@@ -51,26 +54,116 @@ type Scope = { kind: 'personal' } | { kind: 'friends' } | { kind: 'group'; id: s
 export default function NewExpenseScreen() {
   const params = useLocalSearchParams<{ expenseId?: string; code?: string }>();
   const { data: ledger, error, isPending, refetch } = useLedger();
-  // The sheet is the form for both: with an expense's id it opens on that expense, ready to change.
-  const editing =
-    params.expenseId && ledger
-      ? (ledger.expenses.find((e) => e.id === params.expenseId) ?? null)
-      : null;
   // A scanned payment code prefills the form and adds the handoff to a UPI app; splitting,
   // shares and everything else in the form stay exactly as they are for any expense.
   const payment = !params.expenseId && params.code ? parseUpiPayload(params.code) : null;
 
+  if (isPending || error)
+    return (
+      <View style={styles.sheet}>
+        <SheetHeader
+          title={params.expenseId ? 'Edit expense' : payment ? 'Pay & record' : 'New expense'}
+        />
+        {isPending ? <Loading /> : <ErrorState error={error} onRetry={() => void refetch()} />}
+      </View>
+    );
+  return <AddSheet ledger={ledger} payment={payment} />;
+}
+
+/** What Add records: money spent (an expense), or money given or got between two people. */
+type Mode = 'spent' | 'gave' | 'got';
+
+/**
+ * Add: Spent · Gave · Got. Spent is an expense, the default. Gave and Got are money moving
+ * between you and one person (lent, or paid back): it changes what's owed between you and is
+ * never spending. Editing an expense opens on Spent alone.
+ */
+function AddSheet({ ledger, payment }: { ledger: Ledger; payment: UpiPayment | null }) {
+  const params = useLocalSearchParams<{ expenseId?: string; friendId?: string }>();
+  // The sheet is the form for both: with an expense's id it opens on that expense, ready to change.
+  const editing = params.expenseId
+    ? (ledger.expenses.find((e) => e.id === params.expenseId) ?? null)
+    : null;
+  // Paying someone you're connected to, by the UPI ID they saved: that's money given, not
+  // spending. The form opens on Gave with them, and one tap goes back to an expense.
+  const payee = payment
+    ? ledger.friendIds
+        .map((id) => ledger.users[id])
+        .find((u) => !!u?.upiId && u.upiId.toLowerCase() === payment.pa.toLowerCase())
+    : undefined;
+  const [mode, setMode] = useState<Mode>(payee && !payment?.mandate ? 'gave' : 'spent');
+  const [amount, setAmount] = useState(
+    editing
+      ? String(editing.amountMinor / 100)
+      : payment?.amountMinor
+        ? String(payment.amountMinor / 100)
+        : '',
+  );
+
+  const header = editing ? null : (
+    <View style={styles.modeBlock}>
+      <Segmented
+        label="What happened"
+        value={mode}
+        onChange={setMode}
+        options={[
+          { value: 'spent', label: 'Spent' },
+          { value: 'gave', label: 'Gave' },
+          { value: 'got', label: 'Got' },
+        ]}
+      />
+      {mode === 'gave' && payee ? (
+        <View style={styles.note}>
+          <Text variant="meta" color="muted">
+            Paying {payee.name.split(' ')[0] ?? payee.name}? This counts as money you gave, not
+            spending.
+          </Text>
+          <PressableScale
+            scaleTo={0.98}
+            onPress={() => setMode('spent')}
+            accessibilityRole="button"
+            accessibilityLabel="It’s an expense. Switch to Spent"
+            style={styles.link}>
+            <Text variant="meta" color="text" style={styles.linkText}>
+              It’s an expense
+            </Text>
+          </PressableScale>
+        </View>
+      ) : null}
+    </View>
+  );
+
+  const title = editing
+    ? 'Edit expense'
+    : mode === 'gave'
+      ? 'Money you gave'
+      : mode === 'got'
+        ? 'Money you got'
+        : payment
+          ? 'Pay & record'
+          : 'New expense';
+
   return (
     <View style={styles.sheet}>
-      <SheetHeader
-        title={params.expenseId ? 'Edit expense' : payment ? 'Pay & record' : 'New expense'}
-      />
-      {isPending ? (
-        <Loading />
-      ) : error ? (
-        <ErrorState error={error} onRetry={() => void refetch()} />
+      <SheetHeader title={title} />
+      {mode === 'spent' ? (
+        <ExpenseForm
+          ledger={ledger}
+          editing={editing}
+          payment={payment}
+          amount={amount}
+          onChangeAmount={setAmount}
+          header={header}
+        />
       ) : (
-        <ExpenseForm ledger={ledger} editing={editing} payment={payment} />
+        <MoneyForm
+          ledger={ledger}
+          kind={mode}
+          friendId={payee?.id ?? params.friendId}
+          amount={amount}
+          onChangeAmount={setAmount}
+          header={header}
+        />
       )}
     </View>
   );
@@ -80,10 +173,17 @@ function ExpenseForm({
   ledger,
   editing,
   payment,
+  amount,
+  onChangeAmount: setAmount,
+  header,
 }: {
   ledger: Ledger;
   editing: Expense | null;
   payment: UpiPayment | null;
+  /** Kept by the sheet, so switching between Spent, Gave and Got keeps what was typed. */
+  amount: string;
+  onChangeAmount: (value: string) => void;
+  header: ReactNode;
 }) {
   const params = useLocalSearchParams<{ groupId?: string; friendId?: string }>();
   const currency = useCurrency();
@@ -107,13 +207,6 @@ function ExpenseForm({
         ? { kind: 'friends' }
         : { kind: 'personal' };
 
-  const [amount, setAmount] = useState(
-    editing
-      ? String(editing.amountMinor / 100)
-      : payment?.amountMinor
-        ? String(payment.amountMinor / 100)
-        : '',
-  );
   const [description, setDescription] = useState(
     editing?.description ?? (payment ? payeeName(payment).slice(0, 60) : ''),
   );
@@ -124,6 +217,11 @@ function ExpenseForm({
   );
   // The hint under the kinds holds until the person picks one themselves.
   const [guessed, setGuessed] = useState(guess !== null);
+  // Netflix on the code, or an AutoPay mandate: it probably repeats. Only when adding.
+  const repeatsGuess = !editing && payment ? guessRepeats(payment) : null;
+  const [repeats, setRepeats] = useState<'no' | Every>(repeatsGuess ?? 'no');
+  const [repeatsGuessed, setRepeatsGuessed] = useState(repeatsGuess !== null);
+  const addSubscription = useAddSubscription();
   const [scope, setScope] = useState<Scope>(initialScope);
   const [participants, setParticipants] = useState<UserId[]>(() =>
     editing
@@ -226,6 +324,9 @@ function ExpenseForm({
     }
   const split = amountMinor ? splitWithFixed(amountMinor, participants, fixed) : null;
 
+  // A subscription is mine or a group's; a split with friends outside a group can't repeat.
+  const canRepeat = !editing && scope.kind !== 'friends';
+
   const canSave =
     !!amountMinor &&
     participants.length > 0 &&
@@ -288,6 +389,23 @@ function ExpenseForm({
     add.mutate(input, {
       onSuccess: () => {
         if (scope.kind === 'group' && scope.id) lastGroupSetting.set(scope.id);
+        // Repeats: the expense is today's; the subscription takes it from the next one.
+        if (canRepeat && repeats !== 'no') {
+          const today = dayOf(new Date());
+          addSubscription.mutate(
+            {
+              name: expenseName(description, category).slice(0, 60),
+              amountMinor,
+              category,
+              every: repeats,
+              nextOn: firstRenewal(today, repeats),
+              anchorDay: parseDay(today)?.d,
+              auto: true,
+              groupId: input.groupId,
+            },
+            { onError: (e) => showError('Couldn’t add the subscription', e.message) },
+          );
+        }
         if (thenPay && payCode) {
           // Recorded first: whether or not the app opens, the spend belongs in the tab.
           void handOff(amountMinor, true);
@@ -306,6 +424,7 @@ function ExpenseForm({
         keyboardShouldPersistTaps="handled"
         automaticallyAdjustKeyboardInsets
         contentContainerStyle={styles.content}>
+        {header}
         {payCode ? (
           <View
             style={styles.payTo}
@@ -446,6 +565,35 @@ function ExpenseForm({
               </Text>
             ) : null}
           </View>
+
+          {canRepeat ? (
+            <View style={styles.block}>
+              <Text variant="label">Repeats</Text>
+              <Segmented
+                label="Repeats"
+                value={repeats}
+                onChange={(v) => {
+                  setRepeats(v);
+                  setRepeatsGuessed(false);
+                }}
+                options={[
+                  { value: 'no', label: 'No' },
+                  { value: 'month', label: 'Monthly' },
+                  { value: 'year', label: 'Yearly' },
+                ]}
+              />
+              {repeatsGuessed ? (
+                <Text variant="meta" color="faint">
+                  Looks like a subscription
+                </Text>
+              ) : repeats !== 'no' ? (
+                <Text variant="meta" color="faint">
+                  Added for you each {repeats === 'year' ? 'year' : 'month'} from{' '}
+                  {shortDay(firstRenewal(dayOf(new Date()), repeats))}. Change it in Subscriptions.
+                </Text>
+              ) : null}
+            </View>
+          ) : null}
 
           {handoff.qr}
         </View>
@@ -802,6 +950,9 @@ const styles = StyleSheet.create({
   content: { paddingBottom: Spacing.five },
   body: { padding: Spacing.four, gap: Spacing.four },
   block: { gap: Spacing.two },
+  modeBlock: { paddingHorizontal: Spacing.four, paddingBottom: Spacing.two, gap: Spacing.two },
+  link: { minHeight: 44, justifyContent: 'center', alignSelf: 'flex-start' },
+  linkText: { textDecorationLine: 'underline' },
   payTo: { paddingHorizontal: Spacing.four, paddingTop: Spacing.two, gap: Spacing.one },
   note: {
     padding: Spacing.three,

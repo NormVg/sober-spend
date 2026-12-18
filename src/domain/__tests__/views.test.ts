@@ -4,6 +4,7 @@ import {
   firstName,
   groupSummary,
   impactOf,
+  moneyGivenShape,
   peopleBalances,
   sharedExpenses,
   totals,
@@ -248,5 +249,61 @@ describe('personal expenses and their names', () => {
     expect(expenseName('', 'travel')).toBe('Travel');
     expect(expenseName('   ', 'bills')).toBe('Bills');
     expect(expenseName(undefined, 'other')).toBe('Expense');
+  });
+});
+
+describe('an expense that was really money given', () => {
+  const loan = (partial: Partial<Expense> = {}) =>
+    expense({
+      amountMinor: 300000,
+      paidBy: 'aman',
+      createdBy: 'me',
+      splits: [{ userId: 'me', shareMinor: 300000 }],
+      ...partial,
+    });
+
+  it('is money I got when the other paid it all for me', () => {
+    expect(moneyGivenShape(loan(), 'me')).toBe('got');
+  });
+
+  it('is money I gave when I paid it all for the other', () => {
+    expect(
+      moneyGivenShape(
+        loan({ paidBy: 'me', splits: [{ userId: 'aman', shareMinor: 300000 }] }),
+        'me',
+      ),
+    ).toBe('gave');
+    // A zero share for the payer is still the same shape.
+    expect(
+      moneyGivenShape(
+        loan({
+          paidBy: 'me',
+          splits: [
+            { userId: 'me', shareMinor: 0 },
+            { userId: 'aman', shareMinor: 300000 },
+          ],
+        }),
+        'me',
+      ),
+    ).toBe('gave');
+  });
+
+  it('is nothing for any other shape, or one I didn’t add', () => {
+    expect(moneyGivenShape(loan({ createdBy: 'aman' }), 'me')).toBeNull();
+    expect(
+      moneyGivenShape(loan({ paidBy: 'me', splits: splitEqually(300000, ['me', 'aman']) }), 'me'),
+    ).toBeNull();
+    expect(
+      moneyGivenShape(loan({ paidBy: 'me', splits: splitEqually(300000, ['aman', 'riya']) }), 'me'),
+    ).toBeNull();
+    expect(
+      moneyGivenShape(loan({ paidBy: 'me', splits: [{ userId: 'me', shareMinor: 300000 }] }), 'me'),
+    ).toBeNull();
+    expect(
+      moneyGivenShape(
+        loan({ paidBy: 'aman', splits: [{ userId: 'riya', shareMinor: 300000 }] }),
+        'me',
+      ),
+    ).toBeNull();
   });
 });

@@ -160,16 +160,29 @@ function notifySplit(
   );
 }
 
+/** What money given or got was for: trimmed, up to 80 characters, empty is none. */
+export const PaymentNote = z
+  .string()
+  .trim()
+  .max(80, 'Keep the note under 80 characters.')
+  .nullish()
+  .transform((v) => v || null);
+
 export const SettlementInput = z.object({
   withUserId: z.string().min(1),
   amountMinor: amount,
   direction: z.enum(['i_paid', 'they_paid']),
+  note: PaymentNote,
 });
-export type SettlementInput = z.infer<typeof SettlementInput>;
+export type SettlementInput = z.input<typeof SettlementInput>;
 
-/** Records a repayment between `me` and someone they're connected to. */
+/**
+ * Records money that changed hands between `me` and someone they're connected to: paid back,
+ * or lent. It moves what's owed between them and is never spending.
+ */
 export async function settleUp(me: string, input: SettlementInput): Promise<Settlement> {
   const { withUserId, amountMinor, direction } = input;
+  const note = PaymentNote.parse(input.note);
   if (!(await connectedTo(db, me)).has(withUserId))
     throw apiError('not_found', 'You can only settle up with people you’re connected to.');
   const row = one(
@@ -181,11 +194,68 @@ export async function settleUp(me: string, input: SettlementInput): Promise<Sett
         toId: direction === 'i_paid' ? withUserId : me,
         amountMinor,
         groupId: null,
+        note,
         createdBy: me,
       })
       .returning(),
   );
   await notify([{ userId: withUserId, kind: 'settle', actorId: me, amountMinor }]);
+  return toSettlement(row);
+}
+
+/**
+ * Turns an expense that was really money changing hands (a loan, a repayment) into what it
+ * was: money given. Only for an expense I added between exactly two people, where one paid and
+ * the other's share is the whole amount. In one transaction the expense goes and a payment
+ * from the payer to the other takes its place, for the same amount, in the same group, on the
+ * same date, noted with the expense's description. Every balance stays exactly as it was; only
+ * spending changes.
+ */
+export async function expenseToPayment(me: string, id: string): Promise<Settlement> {
+  const row = await db.transaction(async (tx) => {
+    const [found] = await tx.select().from(expense).where(eq(expense.id, id)).for('update');
+    if (!found) throw apiError('not_found', 'That expense is already gone.');
+    if (found.createdBy !== me)
+      throw apiError('forbidden', 'Only the person who added it can change it.');
+    const splits = await tx.select().from(expenseSplit).where(eq(expenseSplit.expenseId, id));
+
+    const people = new Set([found.paidBy, ...splits.map((s) => s.userId)]);
+    const other = [...people].find((p) => p !== found.paidBy);
+    const otherShare = splits.find((s) => s.userId === other)?.shareMinor ?? 0;
+    if (people.size !== 2 || !other || !people.has(me) || otherShare !== found.amountMinor)
+      throw apiError(
+        'invalid',
+        'Only an expense between two people, where one paid it all for the other, can be money given.',
+      );
+
+    await tx.delete(expense).where(eq(expense.id, id)); // splits cascade
+    return one(
+      await tx
+        .insert(settlement)
+        .values({
+          id: newId('stl'),
+          fromId: found.paidBy,
+          toId: other,
+          amountMinor: found.amountMinor,
+          groupId: found.groupId,
+          note: PaymentNote.parse(found.description.slice(0, 80)),
+          createdBy: me,
+          createdAt: found.createdAt,
+        })
+        .returning(),
+    );
+  });
+
+  const otherId = row.fromId === me ? row.toId : row.fromId;
+  await notify([
+    {
+      userId: otherId,
+      kind: 'settle',
+      actorId: me,
+      groupId: row.groupId,
+      amountMinor: row.amountMinor,
+    },
+  ]);
   return toSettlement(row);
 }
 

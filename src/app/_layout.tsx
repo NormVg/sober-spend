@@ -122,6 +122,7 @@ export default function RootLayout() {
               <Stack.Screen name="ai" />
               <Stack.Screen name="group/[id]" />
               <Stack.Screen name="notifications" />
+              <Stack.Screen name="subscriptions" />
               <Stack.Screen name="expense/[id]" />
               <Stack.Screen name="expense/new" options={sheetOptions} />
               <Stack.Screen name="payment-app" options={sheetOptions} />
@@ -137,6 +138,7 @@ export default function RootLayout() {
               <Stack.Screen name="wishlist" />
               <Stack.Screen name="wishlist/[id]" options={sheetOptions} />
               <Stack.Screen name="wishlist/bought" options={sheetOptions} />
+              <Stack.Screen name="subscription/[id]" options={sheetOptions} />
             </Stack.Protected>
             <Stack.Protected guard={!session}>
               <Stack.Screen name="sign-in" />

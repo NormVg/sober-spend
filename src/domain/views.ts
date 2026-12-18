@@ -74,3 +74,19 @@ export function firstName(user: User | undefined, me: UserId): string {
   if (!user) return 'Someone';
   return user.id === me ? 'You' : (user.name.split(' ')[0] ?? user.name);
 }
+
+/**
+ * Whether an expense was really money changing hands, and which way from my side: an expense
+ * I added between exactly two people (me one of them), where one paid and the other's share
+ * is the whole amount. `gave` when I paid, `got` when the other did; null for anything else.
+ * The server checks the same shape before turning it into a payment.
+ */
+export function moneyGivenShape(expense: Expense, me: UserId): 'gave' | 'got' | null {
+  if (expense.createdBy !== me) return null;
+  const people = new Set([expense.paidBy, ...expense.splits.map((s) => s.userId)]);
+  const other = [...people].find((id) => id !== expense.paidBy);
+  if (people.size !== 2 || !other || !people.has(me)) return null;
+  const otherShare = expense.splits.find((s) => s.userId === other)?.shareMinor ?? 0;
+  if (otherShare !== expense.amountMinor) return null;
+  return expense.paidBy === me ? 'gave' : 'got';
+}

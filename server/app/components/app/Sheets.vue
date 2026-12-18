@@ -28,6 +28,7 @@
           <SheetScan v-else-if="sheet.name.value === 'scan'" />
           <SheetWish v-else-if="sheet.name.value === 'wish'" />
           <SheetBought v-else-if="sheet.name.value === 'bought'" />
+          <SheetSubscription v-else-if="sheet.name.value === 'subscription'" />
         </div>
       </div>
     </Transition>
@@ -40,7 +41,7 @@
  * phone. Escape, the close button and a click outside it all close it, like the browser's back.
  */
 const TITLES: Record<SheetName, string> = {
-  add: 'New expense',
+  add: 'Add',
   expense: 'Expense',
   settle: 'Settle up',
   group: 'New group',
@@ -49,6 +50,7 @@ const TITLES: Record<SheetName, string> = {
   scan: 'Scan a code',
   wish: 'Wishlist',
   bought: 'Bought it',
+  subscription: 'Subscription',
 };
 const sheet = useSheet();
 const card = ref<HTMLElement | null>(null);

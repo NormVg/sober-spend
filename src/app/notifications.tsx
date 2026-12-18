@@ -110,7 +110,11 @@ function Row({ n, ledger }: { n: Notification; ledger: Ledger }) {
               ? `${who} wants to join ${group ?? 'a group'}`
               : n.kind === 'joined'
                 ? `You’re in ${group ?? 'the group'}`
-                : `${who} recorded ${amount ? `a ${amount} payment` : 'a payment'} with you`;
+                : n.kind === 'renewed'
+                  ? `${n.label ?? 'A subscription'} renewed · ${amount ?? 'it’s'} added`
+                  : n.kind === 'due'
+                    ? `${n.label ?? 'A subscription'} renews today · Add it or skip`
+                    : `${who} recorded ${amount ? `a ${amount} payment` : 'a payment'} with you`;
 
   const open = () => {
     if ((n.kind === 'expense' || n.kind === 'edit') && n.expenseId)
@@ -121,6 +125,8 @@ function Row({ n, ledger }: { n: Notification; ledger: Ledger }) {
     )
       router.push(`/group/${n.groupId}`);
     else if (n.kind === 'settle') router.push(`/person/${n.actorId}`);
+    else if (n.kind === 'renewed' && n.expenseId) router.push(`/expense/${n.expenseId}`);
+    else if (n.kind === 'renewed' || n.kind === 'due') router.push('/subscriptions');
   };
 
   return (

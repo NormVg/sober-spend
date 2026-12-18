@@ -79,7 +79,7 @@
         </section>
 
         <section>
-          <p class="small-caps">Wishlist</p>
+          <p class="small-caps">Plan ahead</p>
           <NuxtLink to="/app/wishlist" class="line wish-link">
             <AppIcon name="shopping" :size="20" class="t-muted" />
             <span class="words">
@@ -88,6 +88,18 @@
                 wishlist.data.value
                   ? wishlistDetail(wishlist.data.value, code)
                   : 'Things to buy later'
+              }}</span>
+            </span>
+            <AppIcon name="forward" :size="16" class="t-faint" />
+          </NuxtLink>
+          <NuxtLink to="/app/subscriptions" class="line wish-link">
+            <AppIcon name="bills" :size="20" class="t-muted" />
+            <span class="words">
+              <span class="title">Subscriptions</span>
+              <span class="meta">{{
+                ledger.subscriptions?.length
+                  ? `${formatMoney(monthlyCost(ledger.subscriptions), code)} a month`
+                  : 'Netflix, the gym, your phone plan'
               }}</span>
             </span>
             <AppIcon name="forward" :size="16" class="t-faint" />

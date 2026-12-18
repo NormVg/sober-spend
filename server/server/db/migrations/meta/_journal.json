@@ -64,6 +64,13 @@
       "when": 1797618741364,
       "tag": "0008_productive_katie_power",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1797636310606,
+      "tag": "0009_lush_johnny_blaze",
+      "breakpoints": true
     }
   ]
 }

@@ -2,7 +2,7 @@
  * The web app's ledger helpers. The rules (splits, balances, who owes whom) come from the
  * phone app's tested domain code (`#domain`); only how things are shown lives here.
  */
-import type { Category, Expense, Ledger, UserId } from '#domain/types';
+import type { Category, Expense, Ledger, Settlement, UserId } from '#domain/types';
 import { firstName, impactOf } from '#domain/views';
 import { cardCode } from '#domain/upi';
 
@@ -33,6 +33,20 @@ export {
 } from '#domain/views';
 export type { PersonBalance } from '#domain/views';
 export { canChangeJoinSetting, peopleLine, previewWords, successWords } from '#domain/joining';
+export { moneyGivenShape } from '#domain/views';
+export type { Every, Subscription } from '#domain/types';
+export {
+  dayOf,
+  dueToConfirm,
+  everyWord,
+  firstRenewal,
+  monthlyCost,
+  parseDay,
+  perMonth,
+  renewalWords,
+  shortDay,
+  yearlyCost,
+} from '#domain/subscriptions';
 
 export const CURRENCIES = {
   INR: { code: 'INR', symbol: '₹', locale: 'en-IN', label: 'Indian rupee' },
@@ -174,3 +188,24 @@ export function parseConnectCode(raw: string): string | null {
 }
 /** What a QR carries: a link any camera can open (the same format as the phone app's). */
 export const connectLink = (code: string) => `https://soberspend.taohq.org/app/connect/${code}`;
+
+/**
+ * Money given (a settlement) as a row reads it, from my side: "You gave Piyush" in the owed
+ * tone (it comes back to me), "Piyush gave you" in the owe tone. The same words as the app.
+ */
+export function paymentWords(
+  payment: Pick<Settlement, 'fromId' | 'toId'>,
+  ledger: Ledger,
+): { title: string; note: string; tone: Tone } {
+  const me = ledger.me.id;
+  const first = (id: UserId) => firstName(ledger.users[id], me);
+  if (payment.fromId === me)
+    return { title: `You gave ${first(payment.toId)}`, note: 'you gave', tone: 'owed' };
+  if (payment.toId === me)
+    return { title: `${first(payment.fromId)} gave you`, note: 'you got', tone: 'owe' };
+  return {
+    title: `${first(payment.fromId)} gave ${first(payment.toId)}`,
+    note: 'payment',
+    tone: 'faint',
+  };
+}

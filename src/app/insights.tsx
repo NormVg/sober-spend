@@ -18,6 +18,10 @@ import { dayKey } from '@/domain/expense-query';
 import { budgetStatus, comparisonRange, monthOf, spendingByCategory } from '@/domain/insights';
 import { comparisonWords, monthEndLabel } from '@/features/budget/words';
 import { CATEGORY_META } from '@/features/ledger/categories';
+import { CategoryMark } from '@/components/category-mark';
+import { LedgerRow } from '@/components/ledger-row';
+import { dayOf, monthlyCost, perMonth, renewalWords, yearlyCost } from '@/domain/subscriptions';
+import { formatMoney } from '@/lib/money';
 import { useCurrency } from '@/features/settings/currency';
 import { monthName, monthProgress } from '@/lib/dates';
 
@@ -73,6 +77,13 @@ export default function InsightsScreen() {
     !canGoBack,
   );
   const budget = ledger.me.monthlyBudgetMinor ?? null;
+  // What renews: the cost a month and a year, and the three that cost the most.
+  const subscriptions = (ledger.subscriptions ?? []).filter((s) => !s.paused);
+  const topSubscriptions = [...subscriptions]
+    .sort((a, b) => perMonth(b) - perMonth(a) || a.name.localeCompare(b.name))
+    .slice(0, 3);
+  const today = dayOf(now);
+  const money = (minor: number) => formatMoney(minor, currency.code);
   const progress = monthProgress(now);
 
   const switcher = (
@@ -176,6 +187,43 @@ export default function InsightsScreen() {
               monthEnd={monthEndLabel(month.from)}
               onSetBudget={() => router.push('/profile')}
             />
+          </>
+        )}
+
+        {subscriptions.length > 0 && (
+          <>
+            <SectionLabel aside={money(monthlyCost(subscriptions))}>Subscriptions</SectionLabel>
+            <View style={styles.sentences}>
+              <Text variant="body" color="muted">
+                {money(monthlyCost(subscriptions))} a month, {money(yearlyCost(subscriptions))} a
+                year.
+              </Text>
+            </View>
+            {topSubscriptions.map((sub, i) => (
+              <LedgerRow
+                key={sub.id}
+                minor={perMonth(sub)}
+                title={sub.name}
+                meta={
+                  <CategoryMark category={sub.category}>
+                    {sub.every === 'year'
+                      ? `${money(sub.amountMinor)} yearly`
+                      : renewalWords(sub.nextOn, today)}
+                  </CategoryMark>
+                }
+                note={{ text: 'a month', color: 'faint' }}
+                index={i}
+                onPress={() => router.push(`/subscription/${sub.id}`)}
+              />
+            ))}
+            <View style={styles.all}>
+              <ActionRow
+                icon="repeat"
+                title="All subscriptions"
+                meta="What renews, and when"
+                onPress={() => router.push('/subscriptions')}
+              />
+            </View>
           </>
         )}
 
