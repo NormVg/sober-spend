@@ -1,6 +1,6 @@
 import { requireOptionalNativeModule } from 'expo';
 
-import type { UpiAppId } from '@/domain/upi';
+import { NAMED_UPI_APPS, type UpiAppId } from '@/domain/upi';
 import UpiShareNative, { type InstalledUpiApp } from '../../../modules/upi-share';
 
 export type { InstalledUpiApp };
@@ -46,21 +46,25 @@ export async function openUpiApp(packageName: string): Promise<boolean> {
 }
 
 /**
- * Apps that can't pay from a QR image sent to them, so it isn't sent: BHIM refuses it, and
- * WhatsApp takes it as a chat attachment, which looks like success but pays nobody. For these,
- * the person opens the app and scans the code there.
+ * Apps that get "scan the code in the app" instead of the QR image. WhatsApp takes the image
+ * as a chat attachment, which looks like success but pays nobody; BHIM refuses it. Every other
+ * app here is on the list because nothing shows it reads a shared image as a QR to pay, so
+ * the image isn't sent: the person opens the app and scans the same code there. Only Google
+ * Pay, PhonePe and Paytm are known to take the image.
  */
-export const QR_IMAGE_UNSUPPORTED: ReadonlySet<string> = new Set([
-  'in.org.npci.upiapp', // BHIM
-  'com.whatsapp',
-  'com.whatsapp.w4b', // WhatsApp Business
+export const SCAN_IN_APP: ReadonlySet<string> = new Set([
+  'in.org.npci.upiapp', // BHIM: refuses the image
+  'com.whatsapp', // chat attachment, pays nobody
+  'com.whatsapp.w4b', // WhatsApp Business, same
+  'money.super.payments', // super.money: image handling unverified
+  'com.naviapp', // Navi: image handling unverified
+  'indwin.c3.shareapp', // slice: image handling unverified
+  'com.dreamplug.androidapp', // CRED: image handling unverified
+  'in.amazon.mShop.android.shopping', // Amazon Pay: a shopping app, image handling unverified
+  'com.mobikwik_new', // MobiKwik: image handling unverified
 ]);
 
 /** Packages whose picker icon/label we already know, keyed by package name. */
-export const KNOWN_UPI_PACKAGE_IDS: Readonly<Record<string, UpiAppId>> = {
-  'com.google.android.apps.nbu.paisa.user': 'gpay',
-  'com.phonepe.app': 'phonepe',
-  'net.one97.paytm': 'paytm',
-  'in.org.npci.upiapp': 'any',
-  'in.amazon.mShop.android.shopping': 'any',
-};
+export const KNOWN_UPI_PACKAGE_IDS: Readonly<Record<string, UpiAppId>> = Object.fromEntries(
+  NAMED_UPI_APPS.map((app) => [app.packageName, app.id]),
+);

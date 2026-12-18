@@ -11,6 +11,7 @@ import { Colors, Radius, Spacing } from '@/constants/theme';
 import {
   qrSharePayload,
   upiAppLabel,
+  upiAppMark,
   upiAppUri,
   type UpiAppId,
   type UpiPayment,
@@ -21,7 +22,7 @@ import {
   isUpiShareAvailable,
   KNOWN_UPI_PACKAGE_IDS,
   openUpiApp,
-  QR_IMAGE_UNSUPPORTED,
+  SCAN_IN_APP,
   shareQrToUpiApp,
 } from './upi-share';
 
@@ -116,7 +117,7 @@ export function useUpiHandoff(payment: UpiPayment | null, amountMinor: number, s
         return 'stay';
       }
       const { label, packageName } = installedApp;
-      if (QR_IMAGE_UNSUPPORTED.has(packageName)) return scanThere(label, packageName);
+      if (SCAN_IN_APP.has(packageName)) return scanThere(label, packageName);
 
       const sent = await new Promise<boolean>((resolve) => {
         if (!qrRef.current) {
@@ -178,7 +179,7 @@ export function PayWith({
           ) : appId === 'any' ? (
             <Icon name="wallet" size={20} color={Colors.text} />
           ) : (
-            <Text variant="bodyStrong">{appId === 'phonepe' ? 'Pe' : 'P'}</Text>
+            <Text variant="bodyStrong">{upiAppMark(appId)}</Text>
           )}
         </View>
         <View style={styles.words}>
@@ -188,7 +189,7 @@ export function PayWith({
           <Text variant="meta" color="faint" numberOfLines={1}>
             {androidShare
               ? installedApp
-                ? QR_IMAGE_UNSUPPORTED.has(installedApp.packageName)
+                ? SCAN_IN_APP.has(installedApp.packageName)
                   ? 'You’ll scan the code in the app'
                   : 'Gets the payment QR'
                 : 'From the apps on this phone'

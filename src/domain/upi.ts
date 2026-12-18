@@ -210,19 +210,96 @@ export function mccToCategory(mcc: string | null): Category | null {
   return MCC_CATEGORY[mcc] ?? null;
 }
 
-export type UpiAppId = 'gpay' | 'phonepe' | 'paytm' | 'any';
+export type UpiAppId =
+  | 'gpay'
+  | 'phonepe'
+  | 'paytm'
+  | 'supermoney'
+  | 'navi'
+  | 'slice'
+  | 'cred'
+  | 'amazonpay'
+  | 'mobikwik'
+  | 'bhim'
+  | 'any';
+
+export type UpiAppInfo = {
+  id: UpiAppId;
+  label: string;
+  /**
+   * The link scheme (and path) that takes a payment, for iOS. Null where none is known: an
+   * app's own scheme only opens it, and a payment path is never guessed. Such apps aren't
+   * offered on iOS.
+   */
+  scheme: string | null;
+  /** The Android package the app installs as; null for `any`. */
+  packageName: string | null;
+  /** Plain letters that stand in for the app where its icon can't be shown. Never a logo. */
+  mark: string;
+};
 
 /**
- * Apps that answer their own scheme, so a payment can be aimed at one. `any` leaves it to the
- * phone: Android shows its chooser, while iOS hands `upi://` to whichever app claimed it
- * (often WhatsApp), which is why it isn't the default there.
+ * The apps we name, in the order the picker lists them. `any` leaves it to the phone: Android
+ * shows its chooser, while iOS hands `upi://` to whichever app claimed it (often WhatsApp),
+ * which is why it isn't the default there.
+ *
+ * Package names are the Play Store ids (play.google.com/store/apps/details?id=…). Stored
+ * choices keep working: ids are only ever added.
  */
-export const UPI_APPS: readonly { id: UpiAppId; label: string; scheme: string }[] = [
-  { id: 'gpay', label: 'Google Pay', scheme: 'tez://upi/pay' },
-  { id: 'phonepe', label: 'PhonePe', scheme: 'phonepe://pay' },
-  { id: 'paytm', label: 'Paytm', scheme: 'paytmmp://pay' },
-  { id: 'any', label: 'Other UPI app', scheme: 'upi://pay' },
+export const UPI_APPS: readonly UpiAppInfo[] = [
+  {
+    id: 'gpay',
+    label: 'Google Pay',
+    scheme: 'tez://upi/pay',
+    packageName: 'com.google.android.apps.nbu.paisa.user',
+    mark: 'G',
+  },
+  {
+    id: 'phonepe',
+    label: 'PhonePe',
+    scheme: 'phonepe://pay',
+    packageName: 'com.phonepe.app',
+    mark: 'Pe',
+  },
+  {
+    id: 'paytm',
+    label: 'Paytm',
+    scheme: 'paytmmp://pay',
+    packageName: 'net.one97.paytm',
+    mark: 'P',
+  },
+  {
+    id: 'supermoney',
+    label: 'super.money',
+    scheme: null,
+    packageName: 'money.super.payments',
+    mark: 'S',
+  },
+  { id: 'navi', label: 'Navi', scheme: null, packageName: 'com.naviapp', mark: 'N' },
+  { id: 'slice', label: 'slice', scheme: null, packageName: 'indwin.c3.shareapp', mark: 'sl' },
+  { id: 'cred', label: 'CRED', scheme: null, packageName: 'com.dreamplug.androidapp', mark: 'C' },
+  {
+    id: 'amazonpay',
+    label: 'Amazon Pay',
+    scheme: null,
+    packageName: 'in.amazon.mShop.android.shopping',
+    mark: 'A',
+  },
+  { id: 'mobikwik', label: 'MobiKwik', scheme: null, packageName: 'com.mobikwik_new', mark: 'M' },
+  { id: 'bhim', label: 'BHIM', scheme: null, packageName: 'in.org.npci.upiapp', mark: 'B' },
+  { id: 'any', label: 'Other UPI app', scheme: 'upi://pay', packageName: null, mark: 'U' },
 ];
+
+/** The apps the picker names (everything but `any`). */
+export const NAMED_UPI_APPS = UPI_APPS.filter(
+  (app): app is UpiAppInfo & { id: Exclude<UpiAppId, 'any'>; packageName: string } =>
+    app.id !== 'any' && app.packageName !== null,
+);
+
+/** The letters that stand in for an app's icon. */
+export function upiAppMark(id: UpiAppId): string {
+  return UPI_APPS.find((app) => app.id === id)?.mark ?? 'U';
+}
 
 export function upiAppLabel(id: UpiAppId): string {
   return UPI_APPS.find((app) => app.id === id)?.label ?? 'UPI app';
@@ -240,7 +317,7 @@ export function upiAppUri(
   const link = handoffUri(payment, amountMinor);
   const app = UPI_APPS.find((a) => a.id === id);
   const query = link.indexOf('?');
-  if (!app || app.id === 'any' || query === -1) return link;
+  if (!app?.scheme || app.id === 'any' || query === -1) return link;
   return `${app.scheme}?${link.slice(query + 1)}`;
 }
 
