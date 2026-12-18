@@ -100,6 +100,12 @@ describe('server errors reach the person unchanged', () => {
     expect(error).toMatchObject({ code: 'not_found', message: 'Page not found' });
   });
 
+  it('knows a rate limit by its status when the body says nothing', async () => {
+    reply(429, { message: 'Too many requests' });
+    const error = await failure(httpApi.connect('U-ABCD22'));
+    expect(error.code).toBe('rate_limited');
+  });
+
   it('hides a server crash behind a calm message', async () => {
     reply(500, { message: 'TypeError: cannot read properties of undefined' });
     const error = await failure(httpApi.getLedger());

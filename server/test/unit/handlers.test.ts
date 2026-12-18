@@ -21,6 +21,8 @@ vi.mock('h3', async (original) => ({
 }));
 
 vi.mock('../../server/lib/session', () => ({ requireUserId: async () => 'u_me' }));
+// Rate limits are counted in Postgres; test/integration/rate-limit.test.ts covers them.
+vi.mock('../../server/lib/rate-limit', () => ({ limit: async () => undefined }));
 
 vi.mock('../../server/db/client', () => {
   const chain = (rows: () => unknown[]) => ({
@@ -92,6 +94,23 @@ describe('PATCH /api/me', () => {
     });
     expect(state.written).toBeUndefined();
   });
+
+  it('saves a monthly budget, and removes it when sent as null', async () => {
+    await call(updateMe, { monthlyBudgetMinor: 2500000 });
+    expect(state.written).toEqual({ monthlyBudgetMinor: 2500000 });
+    await call(updateMe, { monthlyBudgetMinor: null });
+    expect(state.written).toEqual({ monthlyBudgetMinor: null });
+  });
+
+  it.each([[0], [99], [100.5], [1_000_000_001], ['5000']])(
+    'refuses a monthly budget of %j with the allowed range',
+    async (monthlyBudgetMinor) => {
+      await expect(call(updateMe, { monthlyBudgetMinor })).rejects.toMatchObject({
+        data: { code: 'invalid', message: 'Enter a monthly budget between 1 and 1,00,00,000.' },
+      });
+      expect(state.written).toBeUndefined();
+    },
+  );
 
   it('refuses a request that changes nothing', async () => {
     await expect(call(updateMe, {})).rejects.toMatchObject({

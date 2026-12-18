@@ -3,9 +3,18 @@ import { randomBytes, randomUUID } from 'node:crypto';
 import { inArray, type Column } from 'drizzle-orm';
 
 import { db } from '../server/db/client';
-import { expense, friendship, group, groupMember, settlement, user } from '../server/db/schema';
+import {
+  expense,
+  friendship,
+  group,
+  groupMember,
+  rateLimit,
+  settlement,
+  user,
+} from '../server/db/schema';
 import { newId, shareCode } from '../server/lib/codes';
 import { orderedPair } from '../server/lib/graph';
+import { LIMITS } from '../server/lib/rate-limit';
 
 /**
  * Seeds people, friendships and groups for one test file, every id unique to this run, and
@@ -52,6 +61,9 @@ export function seeder() {
       if (groupIds.length) await db.delete(group).where(inArray(group.id, groupIds));
       await db.delete(group).where(involves(group.createdBy));
       await db.delete(user).where(inArray(user.id, userIds));
+      // Rate-limit counters are keyed by text, not tied to the user row.
+      const keys = userIds.flatMap((id) => Object.keys(LIMITS).map((a) => `app:${a}:${id}`));
+      await db.delete(rateLimit).where(inArray(rateLimit.key, keys));
     },
   };
 }

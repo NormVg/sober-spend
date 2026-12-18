@@ -23,6 +23,7 @@ describe('errors the app shows', () => {
     ['forbidden', 403],
     ['not_found', 404],
     ['conflict', 409],
+    ['rate_limited', 429],
   ])('sends a %s error as HTTP %i with { data: { code, message } }', (code, status) => {
     const error = apiError(code, 'Settle up with Bina first.');
     expect(error.statusCode).toBe(status);
