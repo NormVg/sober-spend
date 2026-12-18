@@ -1,8 +1,8 @@
-import { useSyncExternalStore } from 'react';
 import { Modal, Platform, Pressable, StyleSheet, View } from 'react-native';
 import Animated, { Easing, FadeIn, FadeInDown } from 'react-native-reanimated';
 import { FullWindowOverlay } from 'react-native-screens';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { create } from 'zustand';
 
 import { Colors, Radius, Spacing } from '@/constants/theme';
 
@@ -33,15 +33,10 @@ export type DialogOptions = {
 type State = { open: boolean; dialog: (DialogOptions & { id: number }) | null };
 
 // The last dialog stays in `dialog` after closing, so it can fade out with its words intact.
-let state: State = { open: false, dialog: null };
-const listeners = new Set<() => void>();
-const set = (next: State) => {
-  state = next;
-  listeners.forEach((l) => l());
-};
+const useDialogStore = create<State>(() => ({ open: false, dialog: null }));
 
 export function showDialog(options: DialogOptions) {
-  set({ open: true, dialog: { ...options, id: Date.now() } });
+  useDialogStore.setState({ open: true, dialog: { ...options, id: Date.now() } });
 }
 
 /** Asks before doing something. `destructive` makes the action red. */
@@ -75,20 +70,10 @@ export function showError(title: string, message?: string) {
   showDialog({ title, message, actions: [{ label: 'OK', kind: 'cancel' }] });
 }
 
-function useDialogState() {
-  return useSyncExternalStore(
-    (l) => {
-      listeners.add(l);
-      return () => listeners.delete(l);
-    },
-    () => state,
-    () => state,
-  );
-}
-
 /** Render once, at the root. */
 export function DialogHost() {
-  const { open, dialog } = useDialogState();
+  const open = useDialogStore((s) => s.open);
+  const dialog = useDialogStore((s) => s.dialog);
   const insets = useSafeAreaInsets();
   if (!dialog) return null;
 
@@ -99,7 +84,7 @@ export function DialogHost() {
 
   // Closes first, then runs the action, so the action can open another dialog.
   const run = (action: DialogAction | undefined) => {
-    set({ ...state, open: false });
+    useDialogStore.setState({ open: false });
     action?.onPress?.();
   };
   // The back button and a tap outside: whatever backs out, or the only way out there is.
