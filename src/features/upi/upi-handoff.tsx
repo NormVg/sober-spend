@@ -1,10 +1,11 @@
 import { router } from 'expo-router';
-import { useRef } from 'react';
-import { Linking, Platform, StyleSheet, View } from 'react-native';
+import { useRef, useState } from 'react';
+import { Linking, Modal, Platform, StyleSheet, View } from 'react-native';
 import QRCodeSvg from 'react-native-qrcode-svg';
 
 import { showDialog, showError } from '@/components/dialog';
 import { Icon } from '@/components/icon';
+import { LogoLoader } from '@/components/logo-loader';
 import { PressableScale } from '@/components/motion';
 import { Text } from '@/components/text';
 import { Colors, Radius, Spacing } from '@/constants/theme';
@@ -50,6 +51,8 @@ export function useUpiHandoff(payment: UpiPayment | null, amountMinor: number, s
   const upiApp = useUpiApp();
   const installedApp = useUpiAppPackage();
   const qrRef = useRef<QrImageRef | null>(null);
+  // While the payment is on its way to the app: the logo, looping, and which app opens.
+  const [opening, setOpening] = useState(false);
   const androidShare = Platform.OS === 'android' && isUpiShareAvailable;
 
   const appId: UpiAppId =
@@ -58,7 +61,7 @@ export function useUpiHandoff(payment: UpiPayment | null, amountMinor: number, s
       : upiApp;
   const appLabel = androidShare && installedApp ? installedApp.label : upiAppLabel(upiApp);
 
-  const qr =
+  const hiddenQr =
     payment && androidShare ? (
       <View style={styles.hiddenQr} pointerEvents="none">
         <QRCodeSvg
@@ -74,9 +77,22 @@ export function useUpiHandoff(payment: UpiPayment | null, amountMinor: number, s
       </View>
     ) : null;
 
+  const qr = (
+    <>
+      {hiddenQr}
+      <Modal visible={opening} transparent animationType="fade" statusBarTranslucent>
+        <View style={styles.veil} accessibilityLiveRegion="polite">
+          <LogoLoader size={72} label={`Opening ${appLabel}`} />
+          <Text variant="bodyStrong">Opening {appLabel}…</Text>
+        </View>
+      </Modal>
+    </>
+  );
+
   /** The app won't pay from an image: open it so the person scans the code there. */
   const scanThere = (label: string, packageName: string) =>
     new Promise<HandoffResult>((resolve) => {
+      setOpening(false);
       showDialog({
         title: `Scan in ${label} to pay`,
         message: `${label} can’t take a payment code from another app. ${saved} Open ${label} and scan the same code there.`,
@@ -101,11 +117,25 @@ export function useUpiHandoff(payment: UpiPayment | null, amountMinor: number, s
       });
     });
 
+  /** Hands the payment over, showing the veil for at least a beat so it reads, not flickers. */
   const handOff = async (): Promise<HandoffResult> => {
+    if (!payment) return 'done';
+    setOpening(true);
+    const started = Date.now();
+    try {
+      return await send();
+    } finally {
+      const wait = Math.max(0, 900 - (Date.now() - started));
+      setTimeout(() => setOpening(false), wait);
+    }
+  };
+
+  const send = async (): Promise<HandoffResult> => {
     if (!payment) return 'done';
 
     if (androidShare) {
       if (!installedApp) {
+        setOpening(false);
         showDialog({
           title: 'Choose a payment app',
           message: `${saved} Choose an app under Pay with, then tap Open to pay.`,
@@ -137,6 +167,7 @@ export function useUpiHandoff(payment: UpiPayment | null, amountMinor: number, s
       await Linking.openURL(upiAppUri(upiApp, payment, amountMinor));
       return 'done';
     } catch {
+      setOpening(false);
       showError(
         upiApp === 'any' ? 'No UPI app found' : `${upiAppLabel(upiApp)} isn’t installed`,
         `${saved} Choose another app under Pay with, then tap Open to pay.`,
@@ -230,4 +261,11 @@ const styles = StyleSheet.create({
   },
   words: { flex: 1, gap: 2 },
   hiddenQr: { position: 'absolute', left: -9999, top: 0, opacity: 0 },
+  veil: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: Spacing.three,
+    backgroundColor: 'rgba(11, 9, 9, 0.92)',
+  },
 });

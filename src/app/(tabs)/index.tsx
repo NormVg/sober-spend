@@ -8,7 +8,7 @@ import { Hero } from '@/components/hero';
 import { ActionRow } from '@/components/action-row';
 import { Icon } from '@/components/icon';
 import { MonthBar } from '@/components/month-bar';
-import { Refresh } from '@/components/refresh';
+import { usePullLogo } from '@/components/refresh';
 import { EmptyState, ErrorState, Loading, Screen } from '@/components/screen';
 import { SectionLabel } from '@/components/section-label';
 import { Text } from '@/components/text';
@@ -37,6 +37,7 @@ const HOME_ROWS = 30;
 export default function HomeScreen() {
   const currency = useCurrency();
   const { data: ledger, error, isPending, refetch } = useLedger();
+  const pull = usePullLogo(refetch);
   const { data: notifications } = useNotifications();
 
   const bar = (
@@ -92,91 +93,94 @@ export default function HomeScreen() {
   return (
     <Screen>
       {bar}
-      <SectionList
-        style={{ flex: 1 }}
-        sections={sections}
-        keyExtractor={(e) => e.id}
-        stickySectionHeadersEnabled={false}
-        refreshControl={<Refresh onRefresh={refetch} />}
-        contentContainerStyle={{ flexGrow: 1 }}
-        ListFooterComponent={
-          <>
-            {any ? (
-              <ActionRow
-                icon="tab"
-                title={more ? `See all ${ledger.expenses.length} expenses` : 'See all expenses'}
-                meta="Search, and filter by date, kind or person"
-                onPress={() => router.push('/expenses')}
+      <View style={styles.list}>
+        {pull.logo}
+        <SectionList
+          style={{ flex: 1 }}
+          sections={sections}
+          keyExtractor={(e) => e.id}
+          stickySectionHeadersEnabled={false}
+          {...pull.scroll}
+          contentContainerStyle={{ flexGrow: 1 }}
+          ListFooterComponent={
+            <>
+              {any ? (
+                <ActionRow
+                  icon="tab"
+                  title={more ? `See all ${ledger.expenses.length} expenses` : 'See all expenses'}
+                  meta="Search, and filter by date, kind or person"
+                  onPress={() => router.push('/expenses')}
+                />
+              ) : null}
+              <Watermark />
+            </>
+          }
+          ListFooterComponentStyle={{ flex: 1, justifyContent: 'flex-end' }}
+          ListHeaderComponent={
+            any ? (
+              <View>
+                <Hero
+                  label={`${monthName()} so far`}
+                  minor={spent}
+                  caption={
+                    <>
+                      <Text variant="meta">
+                        Day {progress.day} of {progress.days}
+                      </Text>
+                      <BalancePill net={net} href="/people" />
+                    </>
+                  }
+                />
+                <MonthBar
+                  rows={byKind.rows}
+                  status={budget ? budgetStatus(spent, budget, progress.day, progress.days) : null}
+                  month={monthName()}
+                  monthEnd={monthEndLabel()}
+                  onPress={() => router.push('/insights')}
+                  onSetBudget={() => router.push('/profile')}
+                />
+              </View>
+            ) : undefined
+          }
+          renderSectionHeader={({ section }) => (
+            <SectionLabel
+              aside={`yours ${formatMoney(
+                section.data.reduce((sum, e) => sum + shareOf(e, me), 0),
+                currency.code,
+              )}`}>
+              {section.title}
+            </SectionLabel>
+          )}
+          renderItem={({ item }) => <ExpenseRow expense={item} ledger={ledger} index={row++} />}
+          ListEmptyComponent={
+            any ? (
+              <Text variant="meta" style={styles.none}>
+                Nothing added in {monthName()} yet.
+              </Text>
+            ) : (
+              <EmptyState
+                art={[
+                  { icon: 'food', color: CATEGORY_META.food.color },
+                  { icon: 'tab', color: '#FFD3DE' },
+                  { icon: 'travel', color: CATEGORY_META.travel.color },
+                ]}
+                title="Your tab is empty"
+                body="Scan a QR to pay and record it, or add an expense yourself. Your month adds up here."
+                primary={{
+                  label: 'Scan to pay or split',
+                  icon: 'scan',
+                  onPress: () => router.push('/scan'),
+                }}
+                secondary={{
+                  label: 'Add an expense',
+                  icon: 'plus',
+                  onPress: () => router.push('/expense/new'),
+                }}
               />
-            ) : null}
-            <Watermark />
-          </>
-        }
-        ListFooterComponentStyle={{ flex: 1, justifyContent: 'flex-end' }}
-        ListHeaderComponent={
-          any ? (
-            <View>
-              <Hero
-                label={`${monthName()} so far`}
-                minor={spent}
-                caption={
-                  <>
-                    <Text variant="meta">
-                      Day {progress.day} of {progress.days}
-                    </Text>
-                    <BalancePill net={net} href="/people" />
-                  </>
-                }
-              />
-              <MonthBar
-                rows={byKind.rows}
-                status={budget ? budgetStatus(spent, budget, progress.day, progress.days) : null}
-                month={monthName()}
-                monthEnd={monthEndLabel()}
-                onPress={() => router.push('/insights')}
-                onSetBudget={() => router.push('/profile')}
-              />
-            </View>
-          ) : undefined
-        }
-        renderSectionHeader={({ section }) => (
-          <SectionLabel
-            aside={`yours ${formatMoney(
-              section.data.reduce((sum, e) => sum + shareOf(e, me), 0),
-              currency.code,
-            )}`}>
-            {section.title}
-          </SectionLabel>
-        )}
-        renderItem={({ item }) => <ExpenseRow expense={item} ledger={ledger} index={row++} />}
-        ListEmptyComponent={
-          any ? (
-            <Text variant="meta" style={styles.none}>
-              Nothing added in {monthName()} yet.
-            </Text>
-          ) : (
-            <EmptyState
-              art={[
-                { icon: 'food', color: CATEGORY_META.food.color },
-                { icon: 'tab', color: '#FFD3DE' },
-                { icon: 'travel', color: CATEGORY_META.travel.color },
-              ]}
-              title="Your tab is empty"
-              body="Scan a QR to pay and record it, or add an expense yourself. Your month adds up here."
-              primary={{
-                label: 'Scan to pay or split',
-                icon: 'scan',
-                onPress: () => router.push('/scan'),
-              }}
-              secondary={{
-                label: 'Add an expense',
-                icon: 'plus',
-                onPress: () => router.push('/expense/new'),
-              }}
-            />
-          )
-        }
-      />
+            )
+          }
+        />
+      </View>
     </Screen>
   );
 }
@@ -220,4 +224,5 @@ const styles = StyleSheet.create({
     borderCurve: 'continuous',
     backgroundColor: Colors.blush,
   },
+  list: { flex: 1 },
 });

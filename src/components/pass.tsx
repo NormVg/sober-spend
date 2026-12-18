@@ -5,6 +5,7 @@ import { payMeUri } from '@/domain/upi';
 import { encodeConnectPayload } from '@/lib/qr-payload';
 
 import { QRCode } from './qr-code';
+import { useBriefly } from './micro';
 import { Text } from './text';
 
 const NOTCH = 22;
@@ -30,6 +31,7 @@ export function Pass({
   upiId?: string | null;
   onPressCode?: () => void;
 }) {
+  const [copied, flashCopied] = useBriefly();
   const qr = upiId ? payMeUri(upiId, name, code) : encodeConnectPayload(code);
   return (
     <View style={styles.ticket}>
@@ -55,13 +57,16 @@ export function Pass({
       </View>
 
       <Pressable
-        onPress={onPressCode}
+        onPress={() => {
+          onPressCode?.();
+          flashCopied();
+        }}
         disabled={!onPressCode}
         accessibilityRole="button"
         accessibilityLabel={`Code ${code}${onPressCode ? ', double tap to copy' : ''}`}
         style={({ pressed }) => [styles.stub, pressed && { opacity: 0.6 }]}>
         <Text style={styles.code}>{code}</Text>
-        {onPressCode && <Text style={styles.hint}>tap to copy</Text>}
+        {onPressCode && <Text style={styles.hint}>{copied ? 'copied ✓' : 'tap to copy'}</Text>}
       </Pressable>
     </View>
   );

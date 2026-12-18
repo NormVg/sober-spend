@@ -24,6 +24,7 @@ import {
   type CurrencyCode,
 } from '@/features/settings/currency';
 import { openPage } from '@/features/settings/links';
+import { useFeedbackStore } from '@/stores/feedback';
 
 /**
  * Settings, in plain groups: who you are, how money shows, AI apps, your account, and the app.
@@ -32,6 +33,7 @@ import { openPage } from '@/features/settings/links';
 export default function SettingsScreen() {
   const { data: ledger } = useLedger();
   const currency = useCurrencySetting();
+  const sounds = useFeedbackStore((s) => s.sounds);
   const me = ledger?.me;
 
   const confirmSignOut = () =>
@@ -101,6 +103,22 @@ export default function SettingsScreen() {
                   label: `${CURRENCIES[code].symbol}  ${code}`,
                   accessibilityLabel: CURRENCIES[code].label,
                 }))}
+              />
+            </View>
+          </Group>
+
+          <Group
+            label="Sounds"
+            note="Short, quiet sounds when you save, pay or connect. Silent mode mutes them too.">
+            <View style={styles.inset}>
+              <Segmented
+                label="Sounds"
+                value={sounds ? 'on' : 'off'}
+                onChange={(v) => useFeedbackStore.setState({ sounds: v === 'on' })}
+                options={[
+                  { value: 'on', label: 'On' },
+                  { value: 'off', label: 'Off' },
+                ]}
               />
             </View>
           </Group>

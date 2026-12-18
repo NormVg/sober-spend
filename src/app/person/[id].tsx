@@ -8,12 +8,12 @@ import { ActionRow } from '@/components/action-row';
 import { Avatar, personColor } from '@/components/avatar';
 import { Button, IconButton } from '@/components/button';
 import { Hero } from '@/components/hero';
-import { Icon } from '@/components/icon';
 import { PressableScale } from '@/components/motion';
 import { LedgerRow } from '@/components/ledger-row';
 import { EmptyState, ErrorState, Loading, Screen } from '@/components/screen';
 import { SectionLabel } from '@/components/section-label';
 import { Refresh } from '@/components/refresh';
+import { SwapIcon, useBriefly } from '@/components/micro';
 import { showToast } from '@/components/toast';
 import { Text } from '@/components/text';
 import { TopBar } from '@/components/top-bar';
@@ -28,6 +28,7 @@ import { goBack } from '@/lib/navigation';
 
 /** Everything between you and one person: each group, plus expenses outside groups. */
 export default function PersonScreen() {
+  const [copied, flashCopied] = useBriefly();
   const { id } = useLocalSearchParams<{ id: string }>();
   const { data: ledger, error, isPending, refetch } = useLedger();
   const remove = useRemoveFriend();
@@ -177,6 +178,7 @@ export default function PersonScreen() {
                 scaleTo={0.98}
                 onPress={async () => {
                   await Clipboard.setStringAsync(user.upiId ?? '');
+                  flashCopied();
                   showToast('UPI ID copied');
                 }}
                 accessibilityRole="button"
@@ -185,7 +187,7 @@ export default function PersonScreen() {
                 <Text variant="meta" color="muted" numberOfLines={1} style={styles.upiText}>
                   UPI · {user.upiId}
                 </Text>
-                <Icon name="copy" size={14} color={Colors.faint} />
+                <SwapIcon from="copy" to="check" swapped={copied} size={14} color={Colors.faint} />
               </PressableScale>
             ) : null}
             <Hero
