@@ -35,13 +35,18 @@ import { recentPeople } from '@/features/ledger/recent-people';
 import { PayWith, useUpiHandoff } from '@/features/upi/upi-handoff';
 import { useCurrency } from '@/features/settings/currency';
 import { lastGroupSetting, useLastGroupId } from '@/features/settings/last-group';
-import { mccToCategory, parseUpiPayload, payeeName, type UpiPayment } from '@/domain/upi';
+import { guessCategory } from '@/domain/category-guess';
+import { parseUpiPayload, payeeName, type UpiPayment } from '@/domain/upi';
 import { formatDigits, formatMoney, parseMinor } from '@/lib/money';
 import { goBack } from '@/lib/navigation';
 import { joinNames } from '@/lib/plural';
 import { matchesQuery } from '@/lib/search';
 
-type Scope = { kind: 'personal' } | { kind: 'friends' } | { kind: 'group'; id: string };
+/**
+ * Who the expense is split with: one of three, never two at once. A group scope with no id is
+ * the moment between tapping Group and choosing one: only the list of groups shows.
+ */
+type Scope = { kind: 'personal' } | { kind: 'friends' } | { kind: 'group'; id: string | null };
 
 export default function NewExpenseScreen() {
   const params = useLocalSearchParams<{ expenseId?: string; code?: string }>();
@@ -112,9 +117,13 @@ function ExpenseForm({
   const [description, setDescription] = useState(
     editing?.description ?? (payment ? payeeName(payment).slice(0, 60) : ''),
   );
+  // A payment code often says what it's for (a shop's category code, "SWIGGY" on the code).
+  const guess = !editing && payment ? guessCategory(payment) : null;
   const [category, setCategory] = useState<Category>(
-    editing?.category ?? (payment ? (mccToCategory(payment.mcc) ?? 'other') : 'food'),
+    editing?.category ?? (payment ? (guess ?? 'other') : 'food'),
   );
+  // The hint under the kinds holds until the person picks one themselves.
+  const [guessed, setGuessed] = useState(guess !== null);
   const [scope, setScope] = useState<Scope>(initialScope);
   const [participants, setParticipants] = useState<UserId[]>(() =>
     editing
@@ -137,8 +146,15 @@ function ExpenseForm({
     );
   });
   const [pickingGroup, setPickingGroup] = useState(false);
+  // Where to go back to when Group is tapped again before a group is chosen.
+  const [beforeGroup, setBeforeGroup] = useState<Scope>(initialScope);
+  // The group chosen last here, else on this phone: listed first when the groups open.
+  const [pickedGroupId, setPickedGroupId] = useState<string | null>(null);
   const selectedGroup =
-    scope.kind === 'group' ? (ledger.groups.find((g) => g.id === scope.id) ?? null) : null;
+    scope.kind === 'group' && scope.id
+      ? (ledger.groups.find((g) => g.id === scope.id) ?? null)
+      : null;
+  const choosingGroup = scope.kind === 'group' && (pickingGroup || !scope.id);
 
   // A group made from the picker comes back as the last-used group: select it.
   const [seenLastGroupId, setSeenLastGroupId] = useState(lastGroupId);
@@ -146,6 +162,7 @@ function ExpenseForm({
     setSeenLastGroupId(lastGroupId);
     if (lastGroupId && ledger.groups.some((g) => g.id === lastGroupId)) {
       setPickingGroup(false);
+      setPickedGroupId(lastGroupId);
       chooseScope({ kind: 'group', id: lastGroupId });
     }
   }
@@ -160,6 +177,36 @@ function ExpenseForm({
     setParticipants(defaultParticipants(next, ledger));
     setPaidBy(me);
     setExact({});
+  }
+
+  /** Just me or Friends: that scope alone, and any open list of groups closes. */
+  function pickScope(next: Scope) {
+    setPickingGroup(false);
+    chooseScope(next);
+  }
+
+  /**
+   * Group: from another scope it becomes the selected one at once, showing only the groups
+   * until one is chosen. Tapped again before choosing, it goes back to the split as it was.
+   * With a group chosen, it opens or closes the list to change it.
+   */
+  function tapGroup() {
+    if (scope.kind !== 'group') {
+      setBeforeGroup(scope);
+      setScope({ kind: 'group', id: null });
+      setPickingGroup(true);
+    } else if (!scope.id) {
+      setScope(beforeGroup.kind === 'group' ? { kind: 'personal' } : beforeGroup);
+      setPickingGroup(false);
+    } else setPickingGroup((open) => !open);
+  }
+
+  function pickGroup(id: string) {
+    setPickingGroup(false);
+    setPickedGroupId(id);
+    // The same group again keeps who's in and the shares as they are.
+    if (scope.kind === 'group' && scope.id === id) return;
+    chooseScope({ kind: 'group', id });
   }
 
   const toggle = (id: UserId) => {
@@ -179,7 +226,11 @@ function ExpenseForm({
     }
   const split = amountMinor ? splitWithFixed(amountMinor, participants, fixed) : null;
 
-  const canSave = !!amountMinor && participants.length > 0 && !!split?.ok;
+  const canSave =
+    !!amountMinor &&
+    participants.length > 0 &&
+    !!split?.ok &&
+    !(scope.kind === 'group' && !scope.id);
 
   // A scanned payment is live only while adding a new expense; editing one never opens an app.
   const payCode = editing ? null : payment;
@@ -225,7 +276,7 @@ function ExpenseForm({
         { ...input, id: editing.id },
         {
           onSuccess: () => {
-            if (scope.kind === 'group') lastGroupSetting.set(scope.id);
+            if (scope.kind === 'group' && scope.id) lastGroupSetting.set(scope.id);
             goBack();
             showToast(`Updated ${expenseName(description, category)} · ${money(amountMinor)}`);
           },
@@ -236,7 +287,7 @@ function ExpenseForm({
     }
     add.mutate(input, {
       onSuccess: () => {
-        if (scope.kind === 'group') lastGroupSetting.set(scope.id);
+        if (scope.kind === 'group' && scope.id) lastGroupSetting.set(scope.id);
         if (thenPay && payCode) {
           // Recorded first: whether or not the app opens, the spend belongs in the tab.
           void handOff(amountMinor, true);
@@ -296,38 +347,36 @@ function ExpenseForm({
               <Chip
                 label="Just me"
                 selected={scope.kind === 'personal'}
-                onPress={() => chooseScope({ kind: 'personal' })}
+                onPress={() => pickScope({ kind: 'personal' })}
               />
               {ledger.friendIds.length > 0 && (
                 <Chip
                   label="Friends"
                   selected={scope.kind === 'friends'}
-                  onPress={() => chooseScope({ kind: 'friends' })}
+                  onPress={() => pickScope({ kind: 'friends' })}
                 />
               )}
               <Chip
                 label={selectedGroup?.name ?? 'Group'}
                 selected={scope.kind === 'group'}
-                expanded={pickingGroup}
+                expanded={choosingGroup}
                 accessibilityLabel={
-                  selectedGroup ? `${selectedGroup.name}, choose a group` : 'Choose a group'
+                  selectedGroup ? `Group: ${selectedGroup.name}. Change group` : 'Choose a group'
                 }
-                onPress={() => setPickingGroup((open) => !open)}
+                onPress={tapGroup}
               />
             </View>
-            {pickingGroup && (
+            {choosingGroup && (
               <GroupPicker
                 ledger={ledger}
                 selectedId={scope.kind === 'group' ? scope.id : null}
-                onPick={(id) => {
-                  chooseScope({ kind: 'group', id });
-                  setPickingGroup(false);
-                }}
+                recentId={pickedGroupId ?? lastGroupId}
+                onPick={pickGroup}
               />
             )}
           </View>
 
-          {scope.kind !== 'personal' && (
+          {scope.kind !== 'personal' && !choosingGroup && (
             <>
               <SplitPeople
                 // A new scope is a new list: its search, order and "Show all" start over.
@@ -384,10 +433,18 @@ function ExpenseForm({
                   icon={CATEGORY_META[c].icon}
                   tag={CATEGORY_META[c].color}
                   selected={category === c}
-                  onPress={() => setCategory(c)}
+                  onPress={() => {
+                    setCategory(c);
+                    setGuessed(false);
+                  }}
                 />
               ))}
             </View>
+            {guessed ? (
+              <Text variant="meta" color="faint">
+                Set from the payment code
+              </Text>
+            ) : null}
           </View>
 
           {handoff.qr}
@@ -631,14 +688,19 @@ function SplitPeople({
   );
 }
 
-/** Every group, as rows you pick from, opening in place under the split choices. */
+/**
+ * Every group, as rows you pick from, opening in place under the split choices. The group
+ * used last comes first.
+ */
 function GroupPicker({
   ledger,
   selectedId,
+  recentId,
   onPick,
 }: {
   ledger: Ledger;
   selectedId: string | null;
+  recentId: string | null;
   onPick: (id: string) => void;
 }) {
   const nameOf = (id: UserId) =>
@@ -649,7 +711,11 @@ function GroupPicker({
     return g.memberIds.includes(ledger.me.id) ? ['You', ...others] : others;
   };
   const [query, setQuery] = useState('');
-  const shown = ledger.groups.filter(
+  const groups = [
+    ...ledger.groups.filter((g) => g.id === recentId),
+    ...ledger.groups.filter((g) => g.id !== recentId),
+  ];
+  const shown = groups.filter(
     (g) =>
       g.id === selectedId || matchesQuery([g.name, ...g.memberIds.map(nameOf)].join(' '), query),
   );
@@ -713,7 +779,11 @@ function GroupPicker({
 
 function candidatesFor(scope: Scope, ledger: Ledger): UserId[] {
   if (scope.kind === 'group')
-    return ledger.groups.find((g) => g.id === scope.id)?.memberIds ?? [ledger.me.id];
+    return (
+      (scope.id ? ledger.groups.find((g) => g.id === scope.id)?.memberIds : undefined) ?? [
+        ledger.me.id,
+      ]
+    );
   if (scope.kind === 'friends') return [ledger.me.id, ...ledger.friendIds];
   return [ledger.me.id];
 }
