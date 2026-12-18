@@ -15,19 +15,19 @@ import { canScanFromPhoto, scanQrFromPhoto } from '@/features/scan/photo-qr';
 /**
  * Scan a friend's or group's code, or any payment code. A payment opens the expense form
  * prefilled (split it if it's shared) and from there hands off to a UPI app; a friend's or
- * group's code connects, exactly as before.
+ * group's code opens the confirm step, which shows who it is before anything connects.
  */
 export default function ScanScreen() {
   const [permission, requestPermission] = useCameraPermissions();
   const [code, setCode] = useState('');
   const [message, setMessage] = useState<string | null>(null);
-  const { run, isPending } = useConnectFlow();
+  const { run } = useConnectFlow();
   const handled = useRef(false);
 
   /**
    * A payment code opens the expense form with it filled in; anything else is read as a
-   * friend's or a group's code. A Sober Spend card is both: here it adds the friend (paying
-   * them is one tap away on their page, from Settle up).
+   * friend's or a group's code. A Sober Spend card is both: here it offers to add the friend
+   * (paying them is one tap away on their page, from Settle up).
    */
   const open = (text: string) => {
     if (parseUpiPayload(text) && !cardCode(text)) {
@@ -38,7 +38,7 @@ export default function ScanScreen() {
   };
 
   const onScanned = ({ data }: { data: string }) => {
-    if (handled.current || isPending) return;
+    if (handled.current) return;
     handled.current = true;
     if (open(data)) return;
     run(data, (m) => {
@@ -121,7 +121,6 @@ export default function ScanScreen() {
             onPress={fromPhotos}
             loading={reading}
             loadingLabel="Reading photo…"
-            disabled={isPending}
           />
         ) : null}
 
@@ -143,7 +142,7 @@ export default function ScanScreen() {
             {message}
           </Text>
         )}
-        <Button label="Continue" onPress={onSubmit} disabled={!code.trim()} loading={isPending} />
+        <Button label="Continue" onPress={onSubmit} disabled={!code.trim()} />
         {/* No QR to hand: the same expense, typed in. Replaces this sheet so close goes home. */}
         <Button
           label="Add without scanning"

@@ -61,6 +61,25 @@ describe('talking to the server', () => {
     expect(fetchMock.mock.calls[0]![0]).toBe('https://api.test/api/expenses/exp%2F..%2F1');
   });
 
+  it('looks at a code with a GET, and asks to join with `request`', async () => {
+    reply(200, { kind: 'friend', user: { id: 'u_1' }, already: false });
+    await httpApi.previewCode('G-GOA222');
+    expect(fetchMock.mock.calls[0]![0]).toBe('https://api.test/api/connect/G-GOA222');
+    expect(fetchMock.mock.calls[0]![1].method).toBe('GET');
+    reply(200, { kind: 'request', group: { name: 'Goa trip' } });
+    await httpApi.connect({ code: 'G-GOA222', request: true });
+    expect(JSON.parse(fetchMock.mock.calls[1]![1].body as string)).toEqual({
+      code: 'G-GOA222',
+      request: true,
+    });
+  });
+
+  it('asks for every kind of notification', async () => {
+    reply(200, { notifications: [], unread: 0 });
+    await httpApi.getNotifications();
+    expect(fetchMock.mock.calls[0]![0]).toBe('https://api.test/api/notifications?kinds=all');
+  });
+
   it('treats an empty 204 reply as success', async () => {
     reply(204);
     await expect(httpApi.deleteExpense('exp_1')).resolves.toBeUndefined();
@@ -102,7 +121,7 @@ describe('server errors reach the person unchanged', () => {
 
   it('knows a rate limit by its status when the body says nothing', async () => {
     reply(429, { message: 'Too many requests' });
-    const error = await failure(httpApi.connect('U-ABCD22'));
+    const error = await failure(httpApi.connect({ code: 'U-ABCD22' }));
     expect(error.code).toBe('rate_limited');
   });
 

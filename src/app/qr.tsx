@@ -9,7 +9,7 @@ import { Text } from '@/components/text';
 import { Colors, Spacing } from '@/constants/theme';
 import { goBack } from '@/lib/navigation';
 
-/** A group's invite pass. Anyone who scans it joins the group. */
+/** A group's invite pass. Anyone who scans it joins the group, or asks to if it asks first. */
 export default function GroupInviteScreen() {
   const { groupId } = useLocalSearchParams<{ groupId: string }>();
   const { data: ledger, error, isPending, refetch } = useLedger();
@@ -37,8 +37,9 @@ export default function GroupInviteScreen() {
         <View style={styles.content}>
           <Pass eyebrow="Scan to join" name={group.name} code={group.inviteCode} />
           <Text variant="meta" style={styles.note}>
-            Friends scan this in Sober Spend or type the code. They see the group’s expenses once
-            they join.
+            {group.askBeforeJoin
+              ? 'Friends scan this in Sober Spend or type the code to ask to join. Someone in the group lets them in.'
+              : 'Friends scan this in Sober Spend or type the code. They see the group’s expenses once they join.'}
           </Text>
         </View>
       )}
