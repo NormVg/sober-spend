@@ -150,8 +150,18 @@ describe('upiAppUri', () => {
 });
 
 describe('qrSharePayload', () => {
-  it('sets the typed amount for a person, unlike the deep link', () => {
-    expect(qrSharePayload(parseUpiPayload(PERSON)!, 85000)).toBe(`${PERSON}&am=850.00`);
+  it('never sets an amount for a person: UPI apps decline that as risky', () => {
+    expect(qrSharePayload(parseUpiPayload(PERSON)!, 85000)).toBe(PERSON);
+  });
+
+  it('keeps an amount a person’s own code asked for', () => {
+    expect(qrSharePayload(parseUpiPayload(`${PERSON}&am=120.00`)!, 85000)).toBe(
+      `${PERSON}&am=120.00`,
+    );
+  });
+
+  it('sets the typed amount for a shop', () => {
+    expect(qrSharePayload(parseUpiPayload(SHOP)!, 85000)).toBe(`${SHOP}&am=850.00`);
   });
 
   it('replaces an amount the code already carried', () => {
@@ -170,8 +180,8 @@ describe('qrSharePayload', () => {
     );
   });
 
-  it('drops the amount when none was typed', () => {
-    expect(qrSharePayload(parseUpiPayload(`${PERSON}&am=850.00`)!)).toBe(PERSON);
+  it('drops a shop’s amount when none was typed', () => {
+    expect(qrSharePayload(parseUpiPayload(`${SHOP}&am=850.00`)!)).toBe(SHOP);
   });
 });
 
