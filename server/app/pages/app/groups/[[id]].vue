@@ -118,6 +118,49 @@
             </div>
             <div class="rule" />
 
+            <template v-if="requests.length">
+              <p class="small-caps section">Waiting to join · {{ requests.length }}</p>
+              <div class="requests">
+                <div v-for="r in requests" :key="r.user.id" class="line request">
+                  <AppAvatar :name="r.user.name" :image="r.user.image" :size="30" />
+                  <span class="words">
+                    <span class="title">{{ r.user.name }}</span>
+                    <span class="meta">wants to join</span>
+                  </span>
+                  <template v-if="declining === r.user.id">
+                    <span class="meta ask">Decline? They won’t be told.</span>
+                    <button class="b b-quiet b-small" type="button" @click="declining = null">
+                      Cancel
+                    </button>
+                    <button
+                      class="b b-danger b-small"
+                      type="button"
+                      :disabled="deciding === r.user.id"
+                      @click="decline(r.user.id)">
+                      Decline
+                    </button>
+                  </template>
+                  <template v-else>
+                    <button
+                      class="b b-ghost b-small"
+                      type="button"
+                      :disabled="deciding === r.user.id"
+                      @click="declining = r.user.id">
+                      Decline
+                    </button>
+                    <button
+                      class="b b-primary b-small"
+                      type="button"
+                      :disabled="deciding === r.user.id"
+                      @click="letIn(r.user.id, r.user.name)">
+                      {{ deciding === r.user.id ? 'Letting in…' : 'Let in' }}
+                    </button>
+                  </template>
+                </div>
+              </div>
+              <p v-if="requestProblem" class="meta t-danger" role="alert">{{ requestProblem }}</p>
+            </template>
+
             <p class="small-caps section">Who’s where</p>
             <div class="members">
               <component
@@ -143,6 +186,28 @@
               @click="sheet.open('members', { group: open.id })">
               <AppIcon name="plus" :size="18" /> Add people you know
             </button>
+
+            <div v-if="canChangeAsk" class="setting">
+              <span class="words">
+                <span class="title">Ask before people join</span>
+                <span class="meta">New people send a request and someone here lets them in.</span>
+              </span>
+              <AppSegmented
+                :model-value="open.askBeforeJoin ? 'on' : 'off'"
+                label="Ask before people join"
+                :options="[
+                  { value: 'off', label: 'Off' },
+                  { value: 'on', label: 'On' },
+                ]"
+                @update:model-value="(v: string) => changeAsk(v === 'on')" />
+            </div>
+            <div v-else-if="open.askBeforeJoin" class="setting">
+              <span class="words">
+                <span class="title">New people ask before they join</span>
+                <span class="meta">They send a request and someone here lets them in.</span>
+              </span>
+            </div>
+            <p v-if="askProblem" class="meta t-danger" role="alert">{{ askProblem }}</p>
 
             <p class="small-caps section">Expenses · {{ summary.expenses.length }}</p>
             <AppExpenses
@@ -254,6 +319,65 @@ const openWith = computed(() =>
     : [],
 );
 const toast = useToast();
+
+// People waiting to join the open group: any member lets them in or declines.
+const requests = computed(() =>
+  open.value && ledger.value
+    ? ledger.value.joinRequests.filter((r) => r.groupId === open.value!.id)
+    : [],
+);
+const deciding = ref<string | null>(null);
+const declining = ref<string | null>(null);
+const requestProblem = ref<string | null>(null);
+async function letIn(userId: string, name: string) {
+  const g = open.value;
+  if (!g) return;
+  deciding.value = userId;
+  requestProblem.value = null;
+  try {
+    await store.mutate(() => api.acceptJoinRequest({ groupId: g.id, userId }), { wait: true });
+    toast.show(`${name.split(' ')[0] || name} is in`);
+  } catch (e) {
+    requestProblem.value = e instanceof Error ? e.message : 'Something went wrong. Try again.';
+  } finally {
+    deciding.value = null;
+  }
+}
+async function decline(userId: string) {
+  const g = open.value;
+  if (!g) return;
+  deciding.value = userId;
+  requestProblem.value = null;
+  try {
+    await store.mutate(() => api.declineJoinRequest({ groupId: g.id, userId }), { wait: true });
+    toast.show('Request declined');
+    declining.value = null;
+  } catch (e) {
+    requestProblem.value = e instanceof Error ? e.message : 'Something went wrong. Try again.';
+  } finally {
+    deciding.value = null;
+  }
+}
+
+// The ask-first switch: the group's maker changes it, or anyone once they've gone.
+const canChangeAsk = computed(() =>
+  open.value && ledger.value ? canChangeJoinSetting(open.value, ledger.value.me.id) : false,
+);
+const askProblem = ref<string | null>(null);
+async function changeAsk(on: boolean) {
+  const g = open.value;
+  if (!g || on === g.askBeforeJoin) return;
+  askProblem.value = null;
+  try {
+    await store.mutate(() => api.setAskBeforeJoin({ groupId: g.id, askBeforeJoin: on }), {
+      wait: true,
+    });
+    toast.show(on ? 'New people ask first' : 'Anyone with the code joins straight away');
+  } catch (e) {
+    askProblem.value = e instanceof Error ? e.message : 'Something went wrong. Try again.';
+  }
+}
+
 async function leave() {
   const g = open.value;
   if (!g) return;
@@ -320,6 +444,40 @@ h2 {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
   gap: 8px;
+}
+.requests {
+  display: grid;
+  gap: 8px;
+}
+.request {
+  flex-wrap: wrap;
+  border: 1.5px solid var(--hairline);
+  border-radius: 16px;
+  min-height: 60px;
+}
+.request .ask {
+  margin-left: auto;
+}
+.b-small {
+  height: 44px;
+  padding: 0 16px;
+}
+.setting {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-top: 16px;
+  padding: 14px;
+  border: 1.5px solid var(--hairline);
+  border-radius: 16px;
+}
+.setting .words {
+  flex: 1;
+  display: grid;
+  gap: 2px;
+}
+.setting .title {
+  font-weight: 700;
 }
 .member {
   border: 1.5px solid var(--hairline);

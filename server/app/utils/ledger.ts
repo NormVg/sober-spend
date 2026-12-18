@@ -9,9 +9,11 @@ import { cardCode } from '#domain/upi';
 export { CATEGORIES, expenseName } from '#domain/types';
 export type {
   Category,
+  ConnectPreview,
   Expense,
   Group,
   GroupId,
+  JoinRequest,
   Ledger,
   Settlement,
   Split,
@@ -30,6 +32,7 @@ export {
   totals,
 } from '#domain/views';
 export type { PersonBalance } from '#domain/views';
+export { canChangeJoinSetting, peopleLine, previewWords, successWords } from '#domain/joining';
 
 export const CURRENCIES = {
   INR: { code: 'INR', symbol: '₹', locale: 'en-IN', label: 'Indian rupee' },
