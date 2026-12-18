@@ -10,7 +10,11 @@ export class ApiError extends Error {
   }
 }
 
-async function call<T>(method: 'GET' | 'POST' | 'PATCH' | 'DELETE', path: string, body?: unknown) {
+export async function call<T>(
+  method: 'GET' | 'POST' | 'PATCH' | 'DELETE',
+  path: string,
+  body?: unknown,
+) {
   try {
     return await $fetch<T>(path, { method, body: body as Record<string, unknown> | undefined });
   } catch (e) {
@@ -140,7 +144,8 @@ export function useToast() {
   return { message, show };
 }
 
-export type SheetName = 'add' | 'expense' | 'settle' | 'group' | 'members' | 'code' | 'scan';
+export type SheetName =
+  'add' | 'expense' | 'settle' | 'group' | 'members' | 'code' | 'scan' | 'wish' | 'bought';
 
 /**
  * Sheets (add an expense, settle, a code…) open over the page as dialogs, named in the URL
@@ -161,7 +166,7 @@ export function useSheet() {
   function close() {
     if (history.state?.sheet) router.back();
     else {
-      const { sheet: _s, expense: _e, group: _g, friend: _f, ...rest } = route.query;
+      const { sheet: _s, expense: _e, group: _g, friend: _f, wish: _w, ...rest } = route.query;
       void router.replace({ query: rest });
     }
   }

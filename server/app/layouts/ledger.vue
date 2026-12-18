@@ -76,7 +76,7 @@ const active = computed(() => {
   const p = route.path;
   if (p.startsWith('/app/people')) return 1;
   if (p.startsWith('/app/groups')) return 2;
-  if (p.startsWith('/app/you')) return 3;
+  if (p.startsWith('/app/you') || p.startsWith('/app/wishlist')) return 3;
   return 0;
 });
 useHead({

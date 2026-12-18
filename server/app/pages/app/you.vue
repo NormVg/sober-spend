@@ -79,6 +79,22 @@
         </section>
 
         <section>
+          <p class="small-caps">Wishlist</p>
+          <NuxtLink to="/app/wishlist" class="line wish-link">
+            <AppIcon name="shopping" :size="20" class="t-muted" />
+            <span class="words">
+              <span class="title">Wishlist</span>
+              <span class="meta">{{
+                wishlist.data.value
+                  ? wishlistDetail(wishlist.data.value, code)
+                  : 'Things to buy later'
+              }}</span>
+            </span>
+            <AppIcon name="forward" :size="16" class="t-faint" />
+          </NuxtLink>
+        </section>
+
+        <section>
           <p class="small-caps">Currency</p>
           <AppSegmented
             :model-value="code"
@@ -164,6 +180,7 @@ useHead({ title: 'You' });
 const store = useLedger();
 const ledger = computed(() => store.data.value);
 const { code, set } = useCurrency();
+const wishlist = useWishlist();
 const toast = useToast();
 const mcpUrl = computed(() => (import.meta.client ? `${location.origin}/mcp` : '/mcp'));
 
@@ -327,6 +344,12 @@ section .meta-problem {
   display: flex;
   gap: 8px;
   width: 100%;
+}
+.wish-link {
+  border-radius: 16px;
+  background: var(--surface);
+  border-bottom: 0;
+  color: inherit;
 }
 .lead {
   margin: 0;

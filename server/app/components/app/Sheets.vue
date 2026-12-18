@@ -26,6 +26,8 @@
           <SheetMembers v-else-if="sheet.name.value === 'members'" />
           <SheetCode v-else-if="sheet.name.value === 'code'" />
           <SheetScan v-else-if="sheet.name.value === 'scan'" />
+          <SheetWish v-else-if="sheet.name.value === 'wish'" />
+          <SheetBought v-else-if="sheet.name.value === 'bought'" />
         </div>
       </div>
     </Transition>
@@ -45,6 +47,8 @@ const TITLES: Record<SheetName, string> = {
   members: 'Add people',
   code: 'Code',
   scan: 'Scan a code',
+  wish: 'Wishlist',
+  bought: 'Bought it',
 };
 const sheet = useSheet();
 const card = ref<HTMLElement | null>(null);
