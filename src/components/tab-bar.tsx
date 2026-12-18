@@ -131,10 +131,9 @@ export function TabButton({
 /**
  * The main action floats above the tab bar, over the content: scan a QR to pay and record it
  * (or to add a friend). Adding by hand sits in the top bars. A ring in the page color cuts it
- * out from whatever scrolls beneath — separation without a shadow. (Named AddButton for the
- * tabs layout that mounts it.)
+ * out from whatever scrolls beneath — separation without a shadow.
  */
-export function AddButton() {
+export function ScanButton() {
   const tabBarHeight = useTabBarHeight();
   return (
     <Animated.View

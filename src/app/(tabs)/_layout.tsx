@@ -1,7 +1,7 @@
 import { TabList, TabSlot, TabTrigger, Tabs } from 'expo-router/ui';
 import { StyleSheet } from 'react-native';
 
-import { AddButton, TabBar, TabButton } from '@/components/tab-bar';
+import { ScanButton, TabBar, TabButton } from '@/components/tab-bar';
 import { Colors } from '@/constants/theme';
 import { useDesktop } from '@/lib/use-desktop';
 
@@ -28,7 +28,7 @@ export default function TabsLayout() {
           </TabTrigger>
         </TabBar>
       </TabList>
-      {!desktop && <AddButton />}
+      {!desktop && <ScanButton />}
     </Tabs>
   );
 }
