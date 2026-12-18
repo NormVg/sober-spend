@@ -81,7 +81,11 @@ export async function addGroupMembers(
   if (g.memberIds.length + adding.length > MAX_PEOPLE)
     throw apiError('invalid', `A group can have up to ${MAX_PEOPLE} people.`);
 
-  await db.insert(groupMember).values(adding.map((userId) => ({ groupId: g.id, userId })));
+  // Two people adding the same friend at once: the second is a no-op, not a 500.
+  await db
+    .insert(groupMember)
+    .values(adding.map((userId) => ({ groupId: g.id, userId })))
+    .onConflictDoNothing();
   await notify(
     adding.map((userId) => ({ userId, kind: 'member' as const, actorId: me, groupId: g.id })),
   );
