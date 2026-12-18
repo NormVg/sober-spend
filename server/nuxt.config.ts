@@ -2,6 +2,44 @@ import { fileURLToPath } from 'node:url';
 
 const domain = fileURLToPath(new URL('../src/domain', import.meta.url));
 
+/**
+ * What every page may load. Nuxt writes its state and our head script inline, so scripts and
+ * styles allow 'unsafe-inline'; fonts come from Google Fonts; photos from Google accounts (any
+ * https image, so a new photo host never blanks an avatar). Sign-in is a full-page redirect to
+ * Google, so it needs no script from them.
+ */
+const CSP = [
+  "default-src 'self'",
+  "script-src 'self' 'unsafe-inline'",
+  "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
+  "font-src 'self' https://fonts.gstatic.com",
+  "img-src 'self' data: blob: https:",
+  "connect-src 'self'",
+  "media-src 'self' blob:",
+  "worker-src 'self' blob:",
+  "manifest-src 'self'",
+  "frame-ancestors 'none'",
+  "base-uri 'self'",
+  "object-src 'none'",
+].join('; ');
+
+/**
+ * On every response. The full policy above is report-only until it's been watched in a
+ * browser's console through sign-in, the consent page and the QR scanner; what's enforced now
+ * can't break a page: no framing (clickjacking on the consent page), no <base> or plugins.
+ * No Cross-Origin-Opener-Policy: AI apps open the consent page in a popup and need its opener.
+ */
+const SECURITY_HEADERS = {
+  'content-security-policy': "frame-ancestors 'none'; base-uri 'self'; object-src 'none'",
+  'content-security-policy-report-only': CSP,
+  'strict-transport-security': 'max-age=63072000; includeSubDomains',
+  'x-content-type-options': 'nosniff',
+  'x-frame-options': 'DENY',
+  'referrer-policy': 'strict-origin-when-cross-origin',
+  // The web app's scanner uses the camera; nothing uses the rest.
+  'permissions-policy': 'camera=(self), microphone=(), geolocation=(), payment=(), usb=()',
+};
+
 // https://nuxt.com/docs/api/configuration/nuxt-config
 export default defineNuxtConfig({
   compatibilityDate: '2025-07-15',
@@ -71,6 +109,7 @@ export default defineNuxtConfig({
   },
   // Legal pages are static; the homepage stays server-rendered so its APK link follows new releases.
   routeRules: {
+    '/**': { headers: SECURITY_HEADERS },
     '/privacy': { prerender: true },
     '/delete-account': { prerender: true },
     '/terms': { prerender: true },

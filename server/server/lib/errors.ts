@@ -1,6 +1,7 @@
 import { createError } from 'h3';
 
-export type ErrorCode = 'not_found' | 'invalid' | 'unauthorized' | 'forbidden' | 'conflict';
+export type ErrorCode =
+  'not_found' | 'invalid' | 'unauthorized' | 'forbidden' | 'conflict' | 'rate_limited';
 
 const STATUS: Record<ErrorCode, number> = {
   invalid: 400,
@@ -8,6 +9,7 @@ const STATUS: Record<ErrorCode, number> = {
   forbidden: 403,
   not_found: 404,
   conflict: 409,
+  rate_limited: 429,
 };
 
 /** An error the app shows as-is: `message` is written for the person using the app. */

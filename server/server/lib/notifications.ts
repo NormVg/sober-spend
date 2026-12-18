@@ -21,24 +21,31 @@ type NewNotification = {
 /**
  * What happened while you were away. Written where the thing happened, read by the person
  * it happened to: never a row for the person who did it.
+ *
+ * Called after the change itself is saved, so it never fails the request: an error here would
+ * tell the app the change didn't happen, and a retry would make it twice. It's logged instead.
  */
 export async function notify(rows: NewNotification[]): Promise<void> {
   const clean = rows.filter((r) => r.userId !== r.actorId);
   if (clean.length === 0) return;
-  await db
-    .insert(notification)
-    .values(
-      clean.map((r) => ({
-        id: newId('ntf'),
-        userId: r.userId,
-        kind: r.kind,
-        actorId: r.actorId,
-        groupId: r.groupId ?? null,
-        expenseId: r.expenseId ?? null,
-        amountMinor: r.amountMinor ?? null,
-      })),
-    )
-    .onConflictDoNothing();
+  try {
+    await db
+      .insert(notification)
+      .values(
+        clean.map((r) => ({
+          id: newId('ntf'),
+          userId: r.userId,
+          kind: r.kind,
+          actorId: r.actorId,
+          groupId: r.groupId ?? null,
+          expenseId: r.expenseId ?? null,
+          amountMinor: r.amountMinor ?? null,
+        })),
+      )
+      .onConflictDoNothing();
+  } catch (error) {
+    console.error('[notify] %s by %s not recorded', clean[0]?.kind, clean[0]?.actorId, error);
+  }
 }
 
 /** The newest notifications for one person, with how many are still unread. */
@@ -46,16 +53,18 @@ export async function notificationsFor(me: string): Promise<{
   notifications: Notification[];
   unread: number;
 }> {
-  const rows = await db
-    .select()
-    .from(notification)
-    .where(eq(notification.userId, me))
-    .orderBy(desc(notification.createdAt))
-    .limit(PAGE);
-  const [unread] = await db
-    .select({ count: sql<number>`count(*)::int` })
-    .from(notification)
-    .where(and(eq(notification.userId, me), isNull(notification.readAt)));
+  const [rows, [unread]] = await Promise.all([
+    db
+      .select()
+      .from(notification)
+      .where(eq(notification.userId, me))
+      .orderBy(desc(notification.createdAt))
+      .limit(PAGE),
+    db
+      .select({ count: sql<number>`count(*)::int` })
+      .from(notification)
+      .where(and(eq(notification.userId, me), isNull(notification.readAt))),
+  ]);
   return {
     notifications: rows.map((r) => ({
       id: r.id,

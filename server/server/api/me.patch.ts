@@ -7,7 +7,7 @@ import { db } from '../db/client';
 import { user } from '../db/schema';
 import { readInput } from '../lib/body';
 import { one } from '../lib/errors';
-import { toMe } from '../lib/ledger';
+import { publicUserColumns, toMe } from '../lib/ledger';
 import { requireUserId } from '../lib/session';
 
 /** The largest monthly budget: 1 crore (₹1,00,00,000), in minor units. */
@@ -76,14 +76,7 @@ export default defineEventHandler(async (event) => {
         ...(monthlyBudgetMinor !== undefined && { monthlyBudgetMinor }),
       })
       .where(eq(user.id, me))
-      .returning({
-        id: user.id,
-        name: user.name,
-        code: user.code,
-        image: user.image,
-        upiId: user.upiId,
-        monthlyBudgetMinor: user.monthlyBudgetMinor,
-      }),
+      .returning({ ...publicUserColumns, monthlyBudgetMinor: user.monthlyBudgetMinor }),
   );
   return toMe(row);
 });

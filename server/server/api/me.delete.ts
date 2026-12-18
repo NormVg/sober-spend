@@ -1,4 +1,4 @@
-import { and, eq, inArray, isNull, or, sql } from 'drizzle-orm';
+import { and, eq, exists, inArray, isNull, ne, not, or } from 'drizzle-orm';
 
 import { db } from '../db/client';
 import {
@@ -7,6 +7,10 @@ import {
   expenseSplit,
   friendship,
   groupMember,
+  notification,
+  oauthAccessToken,
+  oauthConsent,
+  oauthRefreshToken,
   session,
   user,
 } from '../db/schema';
@@ -14,7 +18,8 @@ import { requireUserId } from '../lib/session';
 
 /**
  * DELETE /api/me — delete the account. Personal data goes: name, email, photo, friend code,
- * sign-in accounts, sessions, friendships, group memberships and personal expenses.
+ * UPI ID, sign-in accounts, sessions, AI apps' access (tokens and consents), friendships, group
+ * memberships, personal expenses and the notifications sent to you.
  * Shared expenses and settlements stay, attributed to "Deleted user", so friends' balances
  * remain correct.
  */
@@ -22,16 +27,16 @@ export default defineEventHandler(async (event) => {
   const me = await requireUserId(event);
   await db.transaction(async (tx) => {
     // Personal expenses: outside any group, paid by me, and split with no one else.
-    const shared = tx
-      .select({ id: expenseSplit.expenseId })
-      .from(expenseSplit)
-      .where(sql`${expenseSplit.userId} <> ${me}`);
+    const sharedWithSomeone = exists(
+      tx
+        .select({ one: expenseSplit.expenseId })
+        .from(expenseSplit)
+        .where(and(eq(expenseSplit.expenseId, expense.id), ne(expenseSplit.userId, me))),
+    );
     const personal = await tx
       .select({ id: expense.id })
       .from(expense)
-      .where(
-        and(isNull(expense.groupId), eq(expense.paidBy, me), sql`${expense.id} not in ${shared}`),
-      );
+      .where(and(isNull(expense.groupId), eq(expense.paidBy, me), not(sharedWithSomeone)));
     if (personal.length)
       await tx.delete(expense).where(
         inArray(
@@ -42,6 +47,11 @@ export default defineEventHandler(async (event) => {
 
     await tx.delete(friendship).where(or(eq(friendship.userA, me), eq(friendship.userB, me)));
     await tx.delete(groupMember).where(eq(groupMember.userId, me));
+    await tx.delete(notification).where(eq(notification.userId, me));
+    // Connected AI apps lose access now, not when their tokens run out.
+    await tx.delete(oauthAccessToken).where(eq(oauthAccessToken.userId, me));
+    await tx.delete(oauthRefreshToken).where(eq(oauthRefreshToken.userId, me));
+    await tx.delete(oauthConsent).where(eq(oauthConsent.userId, me));
     await tx.delete(session).where(eq(session.userId, me));
     await tx.delete(account).where(eq(account.userId, me));
     await tx
@@ -52,6 +62,8 @@ export default defineEventHandler(async (event) => {
         emailVerified: false,
         image: null,
         code: null,
+        upiId: null,
+        monthlyBudgetMinor: null,
       })
       .where(eq(user.id, me));
   });

@@ -7,6 +7,7 @@ import { newId, shareCode } from '../lib/codes';
 import { connectedTo } from '../lib/graph';
 import { groupWithMembers } from '../lib/ledger';
 import { MAX_PEOPLE } from '../lib/limits';
+import { limit } from '../lib/rate-limit';
 import { requireUserId } from '../lib/session';
 
 const Input = z.object({
@@ -22,6 +23,7 @@ const Input = z.object({
 export default defineEventHandler(async (event) => {
   const me = await requireUserId(event);
   const { name, memberIds } = await readInput(event, Input);
+  await limit('write', me, event);
   const friends = await connectedTo(db, me);
   const members = [me, ...new Set(memberIds.filter((id) => id !== me && friends.has(id)))];
 

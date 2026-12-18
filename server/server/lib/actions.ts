@@ -9,6 +9,7 @@ import { expense, expenseSplit, groupMember, settlement } from '../db/schema';
 import { newId } from './codes';
 import { apiError, one } from './errors';
 import { connectedTo } from './graph';
+import { toExpense, toSettlement } from './ledger';
 import { MAX_AMOUNT_MINOR, MAX_PEOPLE } from './limits';
 import { notify } from './notifications';
 
@@ -102,28 +103,8 @@ export async function addExpense(me: string, input: ExpenseInput): Promise<Expen
   });
 
   // Everyone the expense touches hears about it, except the one who added it.
-  await notify(
-    split.splits.map((s) => ({
-      userId: s.userId,
-      kind: 'expense' as const,
-      actorId: me,
-      groupId: row.groupId,
-      expenseId: row.id,
-      amountMinor: row.amountMinor,
-    })),
-  );
-
-  return {
-    id: row.id,
-    description: row.description,
-    amountMinor: row.amountMinor,
-    category: input.category,
-    paidBy: row.paidBy,
-    splits: split.splits,
-    groupId: row.groupId,
-    createdBy: row.createdBy,
-    createdAt: row.createdAt.toISOString(),
-  };
+  await notifySplit('expense', me, row, split.splits);
+  return toExpense(row, split.splits);
 }
 
 /** Changes an expense in place: same rules as adding, only the one who added it may. */
@@ -154,28 +135,27 @@ export async function editExpense(me: string, id: string, input: ExpenseInput): 
     return one(updated);
   });
 
-  await notify(
-    split.splits.map((s) => ({
+  await notifySplit('edit', me, row, split.splits);
+  return toExpense(row, split.splits);
+}
+
+/** Tells everyone in a split what happened to it (`notify` leaves out whoever did it). */
+function notifySplit(
+  kind: 'expense' | 'edit',
+  me: string,
+  row: { id: string; groupId: string | null; amountMinor: number },
+  splits: Expense['splits'],
+) {
+  return notify(
+    splits.map((s) => ({
       userId: s.userId,
-      kind: 'edit' as const,
+      kind,
       actorId: me,
       groupId: row.groupId,
       expenseId: row.id,
       amountMinor: row.amountMinor,
     })),
   );
-
-  return {
-    id: row.id,
-    description: row.description,
-    amountMinor: row.amountMinor,
-    category: input.category,
-    paidBy: row.paidBy,
-    splits: split.splits,
-    groupId: row.groupId,
-    createdBy: row.createdBy,
-    createdAt: row.createdAt.toISOString(),
-  };
 }
 
 export const SettlementInput = z.object({
@@ -204,14 +184,7 @@ export async function settleUp(me: string, input: SettlementInput): Promise<Sett
       .returning(),
   );
   await notify([{ userId: withUserId, kind: 'settle', actorId: me, amountMinor }]);
-  return {
-    id: row.id,
-    fromId: row.fromId,
-    toId: row.toId,
-    amountMinor: row.amountMinor,
-    groupId: row.groupId,
-    createdAt: row.createdAt.toISOString(),
-  };
+  return toSettlement(row);
 }
 
 /** Deletes an expense; only the person who added it can. Returns what was deleted. */
