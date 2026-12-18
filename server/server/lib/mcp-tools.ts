@@ -5,7 +5,9 @@ import { pairBalance, shareOf } from '#domain/balances';
 import { CATEGORIES, type Ledger } from '#domain/types';
 
 import { addExpense, deleteExpense, settleUp } from './actions';
+import { APP_URL } from './env';
 import { loadLedger } from './ledger';
+import { limit } from './rate-limit';
 
 /**
  * The AI connector's tools (served at /mcp, see server/routes/mcp.ts). Each runs as the person
@@ -15,8 +17,6 @@ import { loadLedger } from './ledger';
  */
 
 export const WRITE_TOOLS = new Set(['add_expense', 'settle_up', 'delete_expense']);
-
-const APP_URL = (process.env.BETTER_AUTH_URL ?? 'http://localhost:3100').replace(/\/$/, '');
 
 /** A tool's answer: readable JSON for the model, or the app's own message when something's wrong. */
 type Answer = { content: { type: 'text'; text: string }[]; isError?: boolean };
@@ -30,15 +30,19 @@ const fail = (message: string): Answer => ({
 
 class Problem extends Error {}
 
-/** Runs a tool body; errors the app would show become the tool's error text. */
-async function run(body: () => Promise<unknown>): Promise<Answer> {
+/**
+ * Runs a tool body for `me`, within their per-minute allowance; errors the app would show become
+ * the tool's error text.
+ */
+async function runFor(me: string, body: () => Promise<unknown>): Promise<Answer> {
   try {
+    await limit('mcp', me);
     return ok(await body());
   } catch (error) {
     const data = (error as { data?: { message?: unknown } }).data;
     if (typeof data?.message === 'string') return fail(data.message);
     if (error instanceof Problem) return fail(error.message);
-    console.error('[mcp] tool failed', error);
+    console.error('[mcp] tool failed for %s', me, error);
     return fail('Something went wrong on our side. Try again.');
   }
 }
@@ -93,6 +97,7 @@ const meaning = (v: number) => (v > 0 ? 'owes you' : v < 0 ? 'you owe' : 'settle
 
 /** Builds the tools for one request, bound to the person behind the token. */
 export function ledgerServer(me: string): McpServer {
+  const run = (body: () => Promise<unknown>) => runFor(me, body);
   const server = new McpServer(
     {
       name: 'sober-spend',

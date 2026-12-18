@@ -9,6 +9,7 @@ import { jwt } from 'better-auth/plugins';
 import { db } from '../db/client';
 import * as schema from '../db/schema';
 import { shareCode } from './codes';
+import { APP_URL } from './env';
 
 const googleClientId = process.env.GOOGLE_CLIENT_ID;
 const googleClientSecret = process.env.GOOGLE_CLIENT_SECRET;
@@ -25,7 +26,7 @@ const rotatingSecrets = process.env.BETTER_AUTH_SECRETS?.split(',')
   .map((m) => ({ version: Number(m[1]), value: m[2]! }));
 
 /** The AI connector's address: tokens AI apps get are bound to it (and only work there). */
-export const MCP_RESOURCE = `${(process.env.BETTER_AUTH_URL ?? 'http://localhost:3100').replace(/\/$/, '')}/mcp`;
+export const MCP_RESOURCE = `${APP_URL}/mcp`;
 
 /**
  * Where a signed-in person may be sent back to.

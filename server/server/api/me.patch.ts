@@ -7,7 +7,7 @@ import { db } from '../db/client';
 import { user } from '../db/schema';
 import { readInput } from '../lib/body';
 import { one } from '../lib/errors';
-import { toUser } from '../lib/ledger';
+import { publicUserColumns, toUser } from '../lib/ledger';
 import { requireUserId } from '../lib/session';
 
 /**
@@ -53,13 +53,7 @@ export default defineEventHandler(async (event) => {
       .update(user)
       .set({ ...(name !== undefined && { name }), ...(upiId !== undefined && { upiId }) })
       .where(eq(user.id, me))
-      .returning({
-        id: user.id,
-        name: user.name,
-        code: user.code,
-        image: user.image,
-        upiId: user.upiId,
-      }),
+      .returning(publicUserColumns),
   );
   return toUser(row);
 });

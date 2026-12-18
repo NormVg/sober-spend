@@ -7,5 +7,7 @@ import { apiError } from './errors';
 export async function requireUserId(event: H3Event): Promise<string> {
   const session = await auth.api.getSession({ headers: event.headers });
   if (!session) throw apiError('unauthorized', 'Sign in to continue.');
+  // For the request log (server/plugins/requests.ts): who a slow or failed request was for.
+  event.context.userId = session.user.id;
   return session.user.id;
 }

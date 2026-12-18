@@ -6,7 +6,7 @@ import type { Group } from '#domain/types';
 import { db } from '../db/client';
 import { friendship, group, groupMember } from '../db/schema';
 import { apiError } from './errors';
-import { connectedTo, orderedPair } from './graph';
+import { orderedPair } from './graph';
 import { groupWithMembers, loadLedger } from './ledger';
 import { MAX_PEOPLE } from './limits';
 import { notify } from './notifications';
@@ -71,7 +71,7 @@ export async function addGroupMembers(
   if (!g) throw apiError('not_found', 'You’re not in that group any more.');
 
   const wanted = [...new Set(userIds)].filter((id) => id !== me);
-  const connected = await connectedTo(db, me);
+  const connected = new Set(ledger.friendIds);
   const strangers = wanted.filter((id) => !connected.has(id));
   if (strangers.length > 0)
     throw apiError('forbidden', 'You can only add people you’re connected to.');

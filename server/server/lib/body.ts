@@ -1,6 +1,6 @@
 import type { H3Event } from 'h3';
-import { readBody } from 'h3';
-import type { z } from 'zod';
+import { getRouterParam, readBody } from 'h3';
+import { z } from 'zod';
 
 import { apiError } from './errors';
 
@@ -15,5 +15,18 @@ export async function readInput<S extends z.ZodType>(
       'invalid',
       result.error.issues[0]?.message ?? 'Check the details and try again.',
     );
+  return result.data;
+}
+
+/** Ids are ours (`exp_…`, `grp_…`) or Better Auth's: short, no spaces. */
+const Id = z.string().min(1).max(100).regex(/^\S+$/);
+
+/**
+ * The `:id` in the path. One that can't be an id can't name anything you have, so it's the
+ * same 404 the route gives for an id that's gone.
+ */
+export function routeId(event: H3Event, notFound: string): string {
+  const result = Id.safeParse(getRouterParam(event, 'id'));
+  if (!result.success) throw apiError('not_found', notFound);
   return result.data;
 }

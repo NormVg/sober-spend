@@ -5,9 +5,16 @@ import type { Category, Expense, Group, Ledger, Settlement, User } from '#domain
 import { db } from '../db/client';
 import { expense, expenseSplit, group, groupMember, settlement, user } from '../db/schema';
 import { apiError } from './errors';
-import { connectedTo, friendIds } from './graph';
+import { friendIds } from './graph';
 
-const iso = (d: Date) => d.toISOString();
+/** The columns of a person anyone connected to them may see (never their email). */
+export const publicUserColumns = {
+  id: user.id,
+  name: user.name,
+  code: user.code,
+  image: user.image,
+  upiId: user.upiId,
+};
 
 export function toUser(row: {
   id: string;
@@ -25,27 +32,64 @@ export function toUser(row: {
   };
 }
 
-export async function groupWithMembers(id: string): Promise<Group | null> {
-  const [row] = await db.select().from(group).where(eq(group.id, id));
-  if (!row) return null;
-  const members = await db
-    .select({ userId: groupMember.userId })
-    .from(groupMember)
-    .where(eq(groupMember.groupId, id))
-    .orderBy(groupMember.joinedAt);
+export function toGroup(row: typeof group.$inferSelect, memberIds: string[]): Group {
   return {
     id: row.id,
     name: row.name,
     inviteCode: row.inviteCode,
     createdBy: row.createdBy,
-    createdAt: iso(row.createdAt),
-    memberIds: members.map((m) => m.userId),
+    createdAt: row.createdAt.toISOString(),
+    memberIds,
   };
+}
+
+export function toExpense(row: typeof expense.$inferSelect, splits: Expense['splits']): Expense {
+  return {
+    id: row.id,
+    description: row.description,
+    amountMinor: row.amountMinor,
+    category: row.category as Category,
+    paidBy: row.paidBy,
+    splits,
+    groupId: row.groupId,
+    createdBy: row.createdBy,
+    createdAt: row.createdAt.toISOString(),
+  };
+}
+
+export function toSettlement(row: typeof settlement.$inferSelect): Settlement {
+  return {
+    id: row.id,
+    fromId: row.fromId,
+    toId: row.toId,
+    amountMinor: row.amountMinor,
+    groupId: row.groupId,
+    createdAt: row.createdAt.toISOString(),
+  };
+}
+
+export async function groupWithMembers(id: string): Promise<Group | null> {
+  const [[row], members] = await Promise.all([
+    db.select().from(group).where(eq(group.id, id)),
+    db
+      .select({ userId: groupMember.userId })
+      .from(groupMember)
+      .where(eq(groupMember.groupId, id))
+      .orderBy(groupMember.joinedAt),
+  ]);
+  if (!row) return null;
+  return toGroup(
+    row,
+    members.map((m) => m.userId),
+  );
 }
 
 /**
  * Everything `me` may see: their groups, expenses in those groups or that involve them,
  * settlements in their groups or with them, and the people behind all of it.
+ *
+ * Four round trips: my groups; then their members, the expenses, the settlements and my
+ * friends together; then the splits and the people together.
  */
 export async function loadLedger(me: string): Promise<Ledger> {
   const groupRows = await db
@@ -55,15 +99,6 @@ export async function loadLedger(me: string): Promise<Ledger> {
     .where(eq(groupMember.userId, me));
   const groupIds = groupRows.map((r) => r.group.id);
 
-  const memberRows = groupIds.length
-    ? await db
-        .select()
-        .from(groupMember)
-        .where(inArray(groupMember.groupId, groupIds))
-        .orderBy(groupMember.joinedAt)
-    : [];
-
-  const inMyGroups = groupIds.length ? inArray(expense.groupId, groupIds) : undefined;
   const involvesMe = and(
     isNull(expense.groupId),
     or(
@@ -76,11 +111,41 @@ export async function loadLedger(me: string): Promise<Ledger> {
       ),
     ),
   );
-  const expenseRows = await db
-    .select()
-    .from(expense)
-    .where(inMyGroups ? or(inMyGroups, involvesMe) : involvesMe)
-    .orderBy(desc(expense.createdAt));
+  const settlementWithMe = and(
+    isNull(settlement.groupId),
+    or(eq(settlement.fromId, me), eq(settlement.toId, me)),
+  );
+
+  const [memberRows, expenseRows, settlementRows, direct] = await Promise.all([
+    groupIds.length
+      ? db
+          .select()
+          .from(groupMember)
+          .where(inArray(groupMember.groupId, groupIds))
+          .orderBy(groupMember.joinedAt)
+      : [],
+    db
+      .select()
+      .from(expense)
+      .where(groupIds.length ? or(inArray(expense.groupId, groupIds), involvesMe) : involvesMe)
+      .orderBy(desc(expense.createdAt)),
+    db
+      .select()
+      .from(settlement)
+      .where(
+        groupIds.length
+          ? or(inArray(settlement.groupId, groupIds), settlementWithMe)
+          : settlementWithMe,
+      )
+      .orderBy(desc(settlement.createdAt)),
+    friendIds(db, me),
+  ]);
+
+  // Everyone I can split with: direct friends and everyone in my groups (graph.connectedTo,
+  // from rows already loaded).
+  const connected = new Set(direct);
+  for (const m of memberRows) connected.add(m.userId);
+  connected.delete(me);
 
   const splitRows = expenseRows.length
     ? await db
@@ -94,21 +159,7 @@ export async function loadLedger(me: string): Promise<Ledger> {
         )
     : [];
 
-  const settlementInGroups = groupIds.length ? inArray(settlement.groupId, groupIds) : undefined;
-  const settlementWithMe = and(
-    isNull(settlement.groupId),
-    or(eq(settlement.fromId, me), eq(settlement.toId, me)),
-  );
-  const settlementRows = await db
-    .select()
-    .from(settlement)
-    .where(settlementInGroups ? or(settlementInGroups, settlementWithMe) : settlementWithMe)
-    .orderBy(desc(settlement.createdAt));
-
-  const [connected, direct] = await Promise.all([connectedTo(db, me), friendIds(db, me)]);
-
   const visible = new Set<string>([me, ...connected]);
-  for (const m of memberRows) visible.add(m.userId);
   for (const e of expenseRows) visible.add(e.paidBy);
   for (const s of splitRows) visible.add(s.userId);
   for (const s of settlementRows) {
@@ -116,13 +167,7 @@ export async function loadLedger(me: string): Promise<Ledger> {
     visible.add(s.toId);
   }
   const userRows = await db
-    .select({
-      id: user.id,
-      name: user.name,
-      code: user.code,
-      image: user.image,
-      upiId: user.upiId,
-    })
+    .select(publicUserColumns)
     .from(user)
     .where(inArray(user.id, [...visible]));
   const users: Record<string, User> = {};
@@ -134,36 +179,12 @@ export async function loadLedger(me: string): Promise<Ledger> {
     list.push({ userId: s.userId, shareMinor: s.shareMinor });
     splitsBy.set(s.expenseId, list);
   }
-
-  const groups: Group[] = groupRows.map(({ group: g }) => ({
-    id: g.id,
-    name: g.name,
-    inviteCode: g.inviteCode,
-    createdBy: g.createdBy,
-    createdAt: iso(g.createdAt),
-    memberIds: memberRows.filter((m) => m.groupId === g.id).map((m) => m.userId),
-  }));
-
-  const expenses: Expense[] = expenseRows.map((e) => ({
-    id: e.id,
-    description: e.description,
-    amountMinor: e.amountMinor,
-    category: e.category as Category,
-    paidBy: e.paidBy,
-    splits: splitsBy.get(e.id) ?? [],
-    groupId: e.groupId,
-    createdBy: e.createdBy,
-    createdAt: iso(e.createdAt),
-  }));
-
-  const settlements: Settlement[] = settlementRows.map((s) => ({
-    id: s.id,
-    fromId: s.fromId,
-    toId: s.toId,
-    amountMinor: s.amountMinor,
-    groupId: s.groupId,
-    createdAt: iso(s.createdAt),
-  }));
+  const membersBy = new Map<string, string[]>();
+  for (const m of memberRows) {
+    const list = membersBy.get(m.groupId) ?? [];
+    list.push(m.userId);
+    membersBy.set(m.groupId, list);
+  }
 
   const meUser = users[me];
   if (!meUser) throw apiError('unauthorized', 'Sign in to continue.');
@@ -172,8 +193,8 @@ export async function loadLedger(me: string): Promise<Ledger> {
     users,
     friendIds: [...connected],
     directFriendIds: [...direct],
-    groups,
-    expenses,
-    settlements,
+    groups: groupRows.map(({ group: g }) => toGroup(g, membersBy.get(g.id) ?? [])),
+    expenses: expenseRows.map((e) => toExpense(e, splitsBy.get(e.id) ?? [])),
+    settlements: settlementRows.map(toSettlement),
   };
 }
