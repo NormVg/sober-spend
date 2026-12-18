@@ -1,6 +1,7 @@
-import { createPersistedValue, usePersistedValue } from '@/lib/kv-store';
+import { storeField } from '@/stores/field';
+import { useSettingsStore } from '@/stores/settings';
 
 /** The group you last added an expense to, offered first next time. Device-only. */
-export const lastGroupSetting = createPersistedValue<string | null>('expense:last-group:v1', null);
+export const lastGroupSetting = storeField(useSettingsStore, 'lastGroupId');
 
-export const useLastGroupId = () => usePersistedValue(lastGroupSetting);
+export const useLastGroupId = () => useSettingsStore((s) => s.lastGroupId);

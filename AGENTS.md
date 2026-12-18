@@ -177,8 +177,10 @@ A ledger in the dark: calm, precise, professional. Dark only; identical on iOS a
   the total. Format only at render (`formatMoney`, `Numeral`). One app-wide currency (INR/USD) chosen in You.
 - **Domain logic stays pure** in `src/domain` and is unit-tested. Any change to balances needs a test.
 - **Server state** goes through React Query hooks in `src/api/hooks.ts`; mutations invalidate the ledger.
-  Device-only state (session, preferences) uses `createPersistedValue` in `src/lib/kv-store.ts`;
-  version the keys (`:v1`) and migrate when the shape changes.
+  Device-only state (preferences, pending links, UI) lives in zustand stores in `src/stores/`, read
+  with selectors (`useStore((s) => s.x)`); persisted ones use `persist` over `kvStorage`
+  (`src/lib/kv-store.ts`) with a versioned key (`store:<name>:v1`), `version` and `migrate`.
+  Never copy server data into a store: React Query owns it.
 - **Screens handle all states:** loading (`Loading`), error with retry (`ErrorState`), empty with a next
   action (`EmptyState`). Mutations show the server's error message in an alert.
 - **Navigation:** auth gating via `Stack.Protected` in `src/app/_layout.tsx`. Use typed routes.

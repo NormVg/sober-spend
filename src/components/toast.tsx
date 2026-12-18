@@ -1,7 +1,7 @@
-import { useSyncExternalStore } from 'react';
 import { StyleSheet, View } from 'react-native';
 import Animated, { Easing, FadeInUp, FadeOutUp } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { create } from 'zustand';
 
 import { Colors, Fonts, Radius, Spacing } from '@/constants/theme';
 
@@ -11,36 +11,19 @@ import { nativeOnly } from './motion';
 
 type Toast = { id: number; message: string };
 
-let current: Toast | null = null;
+const useToastStore = create<{ toast: Toast | null }>(() => ({ toast: null }));
 let timer: ReturnType<typeof setTimeout> | undefined;
-const listeners = new Set<() => void>();
-const emit = () => listeners.forEach((l) => l());
 
 /** Confirms that something happened, in a short line at the top. Names the action's result. */
 export function showToast(message: string) {
-  current = { id: Date.now(), message };
-  emit();
+  useToastStore.setState({ toast: { id: Date.now(), message } });
   clearTimeout(timer);
-  timer = setTimeout(() => {
-    current = null;
-    emit();
-  }, 2200);
-}
-
-function useToast() {
-  return useSyncExternalStore(
-    (l) => {
-      listeners.add(l);
-      return () => listeners.delete(l);
-    },
-    () => current,
-    () => current,
-  );
+  timer = setTimeout(() => useToastStore.setState({ toast: null }), 2200);
 }
 
 /** Render once, at the root. */
 export function ToastHost() {
-  const toast = useToast();
+  const toast = useToastStore((s) => s.toast);
   const insets = useSafeAreaInsets();
   return (
     <View pointerEvents="none" style={[styles.host, { top: insets.top + Spacing.two }]}>

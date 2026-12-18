@@ -1,43 +1,26 @@
-import { useSyncExternalStore } from 'react';
+import type { StateStorage } from 'zustand/middleware';
 
-import type { PersistedValue } from './kv-store';
+/** Web: the same storage, kept in localStorage (expo-sqlite needs special headers on web). */
+const local = () => (typeof window === 'undefined' ? null : window.localStorage);
 
-export type { PersistedValue } from './kv-store';
-
-/** Web: the same persisted values, kept in localStorage (expo-sqlite needs special headers on web). */
-export function createPersistedValue<T>(key: string, fallback: T): PersistedValue<T> {
-  const listeners = new Set<() => void>();
-  const storage = typeof window === 'undefined' ? null : window.localStorage;
-
-  let value: T = (() => {
+export const kvStorage: StateStorage<void> = {
+  getItem: (key) => local()?.getItem(key) ?? null,
+  setItem: (key, value) => {
     try {
-      const raw = storage?.getItem(key) ?? null;
-      return raw === null ? fallback : (JSON.parse(raw) as T);
+      local()?.setItem(key, value);
     } catch (error) {
-      console.warn(`[kv-store] Could not read "${key}", using the default.`, error);
-      return fallback;
+      console.warn(`[kv-store] Could not save "${key}".`, error);
     }
-  })();
+  },
+  removeItem: (key) => local()?.removeItem(key),
+};
 
-  return {
-    get: () => value,
-    set(next: T) {
-      value = next;
-      try {
-        if (next === null || next === undefined) storage?.removeItem(key);
-        else storage?.setItem(key, JSON.stringify(next));
-      } catch (error) {
-        console.warn(`[kv-store] Could not save "${key}".`, error);
-      }
-      listeners.forEach((l) => l());
-    },
-    subscribe(listener) {
-      listeners.add(listener);
-      return () => listeners.delete(listener);
-    },
-  };
-}
-
-export function usePersistedValue<T>(store: PersistedValue<T>): T {
-  return useSyncExternalStore(store.subscribe, store.get, store.get);
+export function readStoredJson(key: string): unknown {
+  try {
+    const raw = kvStorage.getItem(key);
+    return typeof raw === 'string' ? (JSON.parse(raw) as unknown) : null;
+  } catch (error) {
+    console.warn(`[kv-store] Could not read "${key}".`, error);
+    return null;
+  }
 }
