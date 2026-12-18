@@ -15,6 +15,8 @@ export type User = {
   image?: string | null;
   /** The UPI ID friends pay them at, if they've added one. Older servers leave it out. */
   upiId?: string | null;
+  /** Your monthly budget in minor units. Only on `ledger.me`; never sent for anyone else. */
+  monthlyBudgetMinor?: number | null;
 };
 
 export type Group = {

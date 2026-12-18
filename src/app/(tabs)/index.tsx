@@ -3,7 +3,9 @@ import { Pressable, SectionList, StyleSheet, View } from 'react-native';
 
 import { useLedger, useNotifications } from '@/api';
 import { BalancePill } from '@/components/balance-pill';
+import { BudgetMeter, SetBudgetRow } from '@/components/budget-meter';
 import { IconButton } from '@/components/button';
+import { CategoryStrip } from '@/components/category-bars';
 import { Hero } from '@/components/hero';
 import { Icon } from '@/components/icon';
 import { Refresh } from '@/components/refresh';
@@ -14,6 +16,7 @@ import { TopBar } from '@/components/top-bar';
 import { Watermark } from '@/components/watermark';
 import { Colors } from '@/constants/theme';
 import { monthRange, shareOf, spentBy } from '@/domain/balances';
+import { budgetStatus, spendingByCategory } from '@/domain/insights';
 import { CATEGORY_META } from '@/features/ledger/categories';
 import { peopleBalances, totals } from '@/features/ledger/derive';
 import { ExpenseRow } from '@/features/ledger/expense-row';
@@ -58,8 +61,12 @@ export default function HomeScreen() {
     );
 
   const me = ledger.me.id;
-  const spent = spentBy(me, ledger.expenses, monthRange());
+  const month = monthRange();
+  const spent = spentBy(me, ledger.expenses, month);
   const progress = monthProgress();
+  const budget = ledger.me.monthlyBudgetMinor ?? null;
+  const byKind = spendingByCategory(me, ledger.expenses, month);
+  const openInsights = () => router.push('/insights');
   const { net } = totals(peopleBalances(ledger));
   const sections = groupByDay(ledger.expenses, (e) => e.createdAt);
   let row = 0;
@@ -78,18 +85,30 @@ export default function HomeScreen() {
         ListFooterComponentStyle={{ flex: 1, justifyContent: 'flex-end' }}
         ListHeaderComponent={
           sections.length > 0 ? (
-            <Hero
-              label={`${monthName()} so far`}
-              minor={spent}
-              caption={
-                <>
-                  <Text variant="meta">
-                    Day {progress.day} of {progress.days}
-                  </Text>
-                  <BalancePill net={net} href="/people" />
-                </>
-              }
-            />
+            <View>
+              <Hero
+                label={`${monthName()} so far`}
+                minor={spent}
+                caption={
+                  <>
+                    <Text variant="meta">
+                      Day {progress.day} of {progress.days}
+                    </Text>
+                    <BalancePill net={net} href="/people" />
+                  </>
+                }
+              />
+              {budget ? (
+                <BudgetMeter
+                  status={budgetStatus(spent, budget, progress.day, progress.days)}
+                  month={monthName()}
+                  onPress={openInsights}
+                />
+              ) : (
+                <SetBudgetRow onPress={() => router.push('/profile')} />
+              )}
+              {byKind.totalMinor > 0 && <CategoryStrip rows={byKind.rows} onPress={openInsights} />}
+            </View>
           ) : undefined
         }
         renderSectionHeader={({ section }) => (

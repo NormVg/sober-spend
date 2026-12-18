@@ -25,6 +25,8 @@ export const user = pgTable('user', {
   code: text('code').unique(),
   /** The UPI ID friends pay you at, if you've added one. */
   upiId: text('upi_id'),
+  /** Your monthly budget in minor units, if you've set one. Only ever shown to you. */
+  monthlyBudgetMinor: integer('monthly_budget_minor'),
 });
 
 export const session = pgTable(
