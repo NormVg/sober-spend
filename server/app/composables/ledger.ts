@@ -62,8 +62,11 @@ export const api = {
     amountMinor: number;
     direction: 'i_paid' | 'they_paid';
   }) => call<Settlement>('POST', '/api/settlements', input),
-  updateProfile: (input: { name?: string; upiId?: string | null }) =>
-    call<User>('PATCH', '/api/me', input),
+  updateProfile: (input: {
+    name?: string;
+    upiId?: string | null;
+    monthlyBudgetMinor?: number | null;
+  }) => call<User>('PATCH', '/api/me', input),
   deleteAccount: () => call<void>('DELETE', '/api/me'),
   removeFriend: (id: UserId) => call<void>('DELETE', `/api/friends/${encodeURIComponent(id)}`),
   leaveGroup: (id: string) =>

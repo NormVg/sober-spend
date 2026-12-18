@@ -7,11 +7,16 @@ import { db } from '../db/client';
 import { user } from '../db/schema';
 import { readInput } from '../lib/body';
 import { one } from '../lib/errors';
-import { toUser } from '../lib/ledger';
+import { toMe } from '../lib/ledger';
 import { requireUserId } from '../lib/session';
 
+/** The largest monthly budget: 1 crore (₹1,00,00,000), in minor units. */
+const MAX_BUDGET_MINOR = 10_000_000_00;
+const budgetMessage = 'Enter a monthly budget between 1 and 1,00,00,000.';
+
 /**
- * Either field may be sent alone: older apps send only `name`. An empty UPI ID removes it.
+ * Any field may be sent alone: older apps send only `name`. An empty UPI ID removes it, and
+ * so does a null budget.
  */
 const Input = z
   .object({
@@ -39,19 +44,37 @@ const Input = z
         }
         return id;
       }),
+    monthlyBudgetMinor: z
+      .number({ error: budgetMessage })
+      .int(budgetMessage)
+      .min(100, budgetMessage)
+      .max(MAX_BUDGET_MINOR, budgetMessage)
+      .nullable()
+      .optional(),
   })
-  .refine((input) => input.name !== undefined || input.upiId !== undefined, {
-    message: 'Nothing to change.',
-  });
+  .refine(
+    (input) =>
+      input.name !== undefined ||
+      input.upiId !== undefined ||
+      input.monthlyBudgetMinor !== undefined,
+    { message: 'Nothing to change.' },
+  );
 
-/** PATCH /api/me — change the name friends see, and the UPI ID they pay you at. */
+/**
+ * PATCH /api/me — change the name friends see, the UPI ID they pay you at, and your monthly
+ * budget (yours alone: friends never see it).
+ */
 export default defineEventHandler(async (event) => {
   const me = await requireUserId(event);
-  const { name, upiId } = await readInput(event, Input);
+  const { name, upiId, monthlyBudgetMinor } = await readInput(event, Input);
   const row = one(
     await db
       .update(user)
-      .set({ ...(name !== undefined && { name }), ...(upiId !== undefined && { upiId }) })
+      .set({
+        ...(name !== undefined && { name }),
+        ...(upiId !== undefined && { upiId }),
+        ...(monthlyBudgetMinor !== undefined && { monthlyBudgetMinor }),
+      })
       .where(eq(user.id, me))
       .returning({
         id: user.id,
@@ -59,7 +82,8 @@ export default defineEventHandler(async (event) => {
         code: user.code,
         image: user.image,
         upiId: user.upiId,
+        monthlyBudgetMinor: user.monthlyBudgetMinor,
       }),
   );
-  return toUser(row);
+  return toMe(row);
 });

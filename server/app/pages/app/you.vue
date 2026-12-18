@@ -55,6 +55,30 @@
         </section>
 
         <section>
+          <p class="small-caps">Monthly budget</p>
+          <form class="name-row" @submit.prevent="saveBudget">
+            <input
+              v-model="budgetText"
+              class="input"
+              maxlength="14"
+              inputmode="decimal"
+              :placeholder="`${CURRENCIES[code].symbol}20,000`"
+              autocomplete="off"
+              aria-label="Monthly budget" />
+            <button class="b b-quiet" type="submit" :disabled="!budgetChanged || savingBudget">
+              {{ savingBudget ? 'Saving…' : 'Save' }}
+            </button>
+          </form>
+          <p class="meta" :class="{ 'meta-problem': budgetInvalid }">
+            {{
+              budgetInvalid
+                ? `Enter an amount from ${CURRENCIES[code].symbol}1 to ${CURRENCIES[code].symbol}${formatDigits(MAX_BUDGET_MINOR, code)}, or leave it empty.`
+                : 'Optional. The phone app’s Home shows how much of it you’ve used this month. Only you see it.'
+            }}
+          </p>
+        </section>
+
+        <section>
           <p class="small-caps">Currency</p>
           <AppSegmented
             :model-value="code"
@@ -187,6 +211,38 @@ async function saveUpi() {
     problem.value = e instanceof Error ? e.message : 'Couldn’t save your UPI ID. Try again.';
   } finally {
     savingUpi.value = false;
+  }
+}
+
+/** The largest budget the server takes: 1 crore, in minor units. */
+const MAX_BUDGET_MINOR = 10_000_000_00;
+const budgetText = ref('');
+watch(
+  () => ledger.value?.me.monthlyBudgetMinor,
+  (v) => (budgetText.value = v ? formatDigits(v, code.value) : ''),
+  { immediate: true },
+);
+const budgetTyped = computed(() => budgetText.value.trim());
+const budget = computed(() => {
+  const minor = budgetTyped.value ? parseMinor(budgetTyped.value) : null;
+  return minor !== null && minor >= 100 && minor <= MAX_BUDGET_MINOR ? minor : null;
+});
+const budgetInvalid = computed(() => !!budgetTyped.value && budget.value === null);
+const budgetChanged = computed(
+  () => !budgetInvalid.value && budget.value !== (ledger.value?.me.monthlyBudgetMinor ?? null),
+);
+const savingBudget = ref(false);
+async function saveBudget() {
+  if (!budgetChanged.value || savingBudget.value) return;
+  savingBudget.value = true;
+  problem.value = null;
+  try {
+    await store.mutate(() => api.updateProfile({ monthlyBudgetMinor: budget.value }));
+    toast.show(budget.value ? 'Budget saved' : 'Budget removed');
+  } catch (e) {
+    problem.value = e instanceof Error ? e.message : 'Couldn’t save your budget. Try again.';
+  } finally {
+    savingBudget.value = false;
   }
 }
 

@@ -44,8 +44,12 @@ export type ConnectResult = { kind: 'friend'; user: User } | { kind: 'group'; gr
 export interface Api {
   /** Everything the signed-in user can see. Small enough to sync in one request. */
   getLedger(): Promise<Ledger>;
-  /** Either field alone; an empty or null `upiId` removes it. */
-  updateProfile(input: { name?: string; upiId?: string | null }): Promise<User>;
+  /** Any field alone; a null or empty `upiId`, or a null `monthlyBudgetMinor`, removes it. */
+  updateProfile(input: {
+    name?: string;
+    upiId?: string | null;
+    monthlyBudgetMinor?: number | null;
+  }): Promise<User>;
   /** Erase the account: personal data goes; shared history stays as “Deleted user”. */
   deleteAccount(): Promise<void>;
   /** Connect by a scanned or typed code: add a friend (U-…) or join a group (G-…). */

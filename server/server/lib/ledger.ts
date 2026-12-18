@@ -25,6 +25,13 @@ export function toUser(row: {
   };
 }
 
+/** The signed-in user as they see themselves: what friends see, plus what's only theirs. */
+export function toMe(
+  row: Parameters<typeof toUser>[0] & { monthlyBudgetMinor?: number | null },
+): User {
+  return { ...toUser(row), monthlyBudgetMinor: row.monthlyBudgetMinor ?? null };
+}
+
 export async function groupWithMembers(id: string): Promise<Group | null> {
   const [row] = await db.select().from(group).where(eq(group.id, id));
   if (!row) return null;
@@ -122,11 +129,13 @@ export async function loadLedger(me: string): Promise<Ledger> {
       code: user.code,
       image: user.image,
       upiId: user.upiId,
+      monthlyBudgetMinor: user.monthlyBudgetMinor,
     })
     .from(user)
     .where(inArray(user.id, [...visible]));
+  // `toUser` leaves the budget out, so friends never see it; only `me` carries theirs.
   const users: Record<string, User> = {};
-  for (const u of userRows) users[u.id] = toUser(u);
+  for (const u of userRows) users[u.id] = u.id === me ? toMe(u) : toUser(u);
 
   const splitsBy = new Map<string, Expense['splits']>();
   for (const s of splitRows) {
