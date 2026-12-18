@@ -20,9 +20,7 @@
       },
       "predictiveBackGestureEnabled": false,
       "package": "org.taohq.sober.spend",
-      "permissions": [
-        "android.permission.CAMERA"
-      ]
+      "permissions": ["android.permission.CAMERA"]
     },
     "web": {
       "output": "single",
@@ -50,7 +48,15 @@
         }
       ],
       "expo-secure-store",
-      "expo-web-browser"
+      "expo-web-browser",
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Sober Spend reads a payment or friend's QR code from a photo you choose.",
+          "cameraPermission": "Sober Spend uses the camera to scan payment and friend QR codes.",
+          "microphonePermission": false
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true,

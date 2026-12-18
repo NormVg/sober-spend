@@ -1,4 +1,5 @@
-import { CameraView, useCameraPermissions } from 'expo-camera';
+import { CameraView, scanFromURLAsync, useCameraPermissions } from 'expo-camera';
+import { launchImageLibraryAsync } from 'expo-image-picker';
 import { router } from 'expo-router';
 import { useRef, useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
@@ -45,6 +46,34 @@ export default function ScanScreen() {
     });
   };
 
+  // A photo of a code (a screenshot, a saved QR): read it, then treat it like a scan.
+  const [reading, setReading] = useState(false);
+  const fromPhotos = async () => {
+    setMessage(null);
+    setReading(true);
+    try {
+      const picked = await launchImageLibraryAsync({ mediaTypes: ['images'], quality: 1 });
+      const uri = picked.canceled ? null : picked.assets[0]?.uri;
+      if (!uri) return;
+      const found = await scanFromURLAsync(uri, ['qr']);
+      const text = (found.find((f) => parseUpiPayload(f.data)) ?? found[0])?.data;
+      if (!text) {
+        setMessage('No QR code in that photo. Try one where the code fills more of the picture.');
+        return;
+      }
+      handled.current = true;
+      if (open(text)) return;
+      run(text, (m) => {
+        setMessage(m);
+        handled.current = false;
+      });
+    } catch (e) {
+      setMessage(e instanceof Error ? e.message : 'Couldn’t read that photo.');
+    } finally {
+      setReading(false);
+    }
+  };
+
   // Typed or pasted: the same two things, read the same way.
   const onSubmit = () => {
     const text = code.trim();
@@ -85,6 +114,15 @@ export default function ScanScreen() {
         <Text variant="meta" color="faint" style={styles.center}>
           A friend’s code, or any payment QR.
         </Text>
+        <Button
+          label="Scan from photos"
+          variant="secondary"
+          icon="photos"
+          onPress={fromPhotos}
+          loading={reading}
+          loadingLabel="Reading photo…"
+          disabled={isPending}
+        />
 
         <Field
           label="Or paste a code"
