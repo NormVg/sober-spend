@@ -12,6 +12,7 @@ import { Numeral } from '@/components/numeral';
 import { LeaderLine, Perforation, Receipt } from '@/components/receipt';
 import { Text } from '@/components/text';
 import { Logo } from '@/components/logo';
+import { LogoLoader } from '@/components/logo-loader';
 import { Wordmark } from '@/components/top-bar';
 import { Colors, Fonts, Spacing } from '@/constants/theme';
 import { CATEGORY_META } from '@/features/ledger/categories';
@@ -46,7 +47,8 @@ export default function SignInScreen() {
         <View style={styles.bottom}>
           <View style={styles.brand}>
             <Wordmark size={40} tracking={-1.6} color={Colors.blush} />
-            <Logo size={44} />
+            {/* While Google opens, the mark is the loader: the coin drops in until it's back. */}
+            {busy ? <LogoLoader size={44} label="Opening Google" /> : <Logo size={44} />}
           </View>
           <Text variant="meta" style={styles.tagline}>
             Track your spending. Split it with friends.

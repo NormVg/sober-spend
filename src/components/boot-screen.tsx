@@ -1,42 +1,21 @@
-import { useEffect } from 'react';
 import { StyleSheet, View } from 'react-native';
-import Animated, {
-  useAnimatedStyle,
-  useSharedValue,
-  withRepeat,
-  withSequence,
-  withTiming,
-} from 'react-native-reanimated';
 
 import { Colors, Spacing } from '@/constants/theme';
 
-import { Logo } from './logo';
+import { LogoLoader } from './logo-loader';
 import { Wordmark } from './top-bar';
 
 /**
  * What the web shows while it checks the session and loads fonts (phones keep the native
- * splash up instead): the wordmark, and the raspberry rule under it breathing.
+ * splash up instead): the logo loader, the wordmark, and the raspberry rule under it. One
+ * thing moves (the coin), so the rule stays still.
  */
 export function BootScreen() {
-  const pulse = useSharedValue(0.35);
-  useEffect(() => {
-    pulse.set(
-      withRepeat(
-        withSequence(withTiming(1, { duration: 700 }), withTiming(0.35, { duration: 700 })),
-        -1,
-      ),
-    );
-  }, [pulse]);
-  const breathe = useAnimatedStyle(() => ({ opacity: pulse.value }));
-
   return (
-    <View
-      style={styles.screen}
-      accessibilityLabel="Loading Sober Spend"
-      accessibilityRole="progressbar">
-      <Logo size={96} />
+    <View style={styles.screen}>
+      <LogoLoader size={96} label="Loading Sober Spend" />
       <Wordmark size={34} tracking={-1.4} color={Colors.blush} />
-      <Animated.View style={[styles.rule, breathe]} />
+      <View style={styles.rule} />
     </View>
   );
 }

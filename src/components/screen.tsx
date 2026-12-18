@@ -1,6 +1,8 @@
-import { useEffect, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 import Animated, {
+  cancelAnimation,
+  FadeIn,
   useAnimatedStyle,
   useSharedValue,
   withRepeat,
@@ -16,7 +18,8 @@ import { Button } from './button';
 import { type IconName } from './icon';
 import { Text } from './text';
 import { Icon } from './icon';
-import { riseIn } from './motion';
+import { LogoLoader } from './logo-loader';
+import { nativeOnly, riseIn } from './motion';
 
 /** Full-screen page that respects the notch. The custom tab bar handles the bottom inset. */
 export function Screen({ children }: { children: ReactNode }) {
@@ -27,8 +30,35 @@ export function Screen({ children }: { children: ReactNode }) {
   );
 }
 
-/** Loading looks like the rows that are coming, breathing softly, so the page doesn't jump. */
+/** How long a load shows only the logo loader before the skeleton takes over. */
+const SKELETON_AFTER_MS = 600;
+
+/**
+ * Loading: for the first moment, the logo loader alone, so a quick load never flashes grey
+ * bones. If it's still loading after that, the skeleton fades in: the rows that are coming,
+ * breathing softly, so the page doesn't jump when they land.
+ */
 export function Loading({ rows = 6 }: { rows?: number }) {
+  const [slow, setSlow] = useState(false);
+  useEffect(() => {
+    const id = setTimeout(() => setSlow(true), SKELETON_AFTER_MS);
+    return () => clearTimeout(id);
+  }, []);
+
+  if (!slow)
+    return (
+      <View style={styles.loader}>
+        <LogoLoader size={48} />
+      </View>
+    );
+  return (
+    <Animated.View entering={nativeOnly(FadeIn.duration(200))}>
+      <Skeleton rows={rows} />
+    </Animated.View>
+  );
+}
+
+function Skeleton({ rows }: { rows: number }) {
   const pulse = useSharedValue(0.5);
   useEffect(() => {
     pulse.set(
@@ -37,6 +67,7 @@ export function Loading({ rows = 6 }: { rows?: number }) {
         -1,
       ),
     );
+    return () => cancelAnimation(pulse);
   }, [pulse]);
   const breathe = useAnimatedStyle(() => ({ opacity: pulse.value }));
 
@@ -189,6 +220,7 @@ export function ErrorState({ error, onRetry }: { error: Error; onRetry: () => vo
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: Colors.ink },
+  loader: { alignItems: 'center', paddingTop: Spacing.six + Spacing.five },
   skeleton: { paddingHorizontal: Spacing.four, paddingTop: Spacing.four },
   bone: { backgroundColor: Colors.surface, borderRadius: Radius.sm, borderCurve: 'continuous' },
   boneRow: {
