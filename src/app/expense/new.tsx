@@ -464,10 +464,6 @@ function ExpenseForm({
                 {recorded
                   ? 'Saved to your tab. Choose an app above, then tap Open.'
                   : 'The expense saves first. Then your chosen app opens.'}
-                {/* UPI apps decline a payment to a person when another app fills in the amount. */}
-                {!payCode.merchant && !payCode.amountMinor && amountMinor
-                  ? ` Enter ${money(amountMinor)} there yourself.`
-                  : null}
               </Text>
             </View>
           ) : null}

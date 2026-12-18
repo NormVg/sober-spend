@@ -150,14 +150,8 @@ describe('upiAppUri', () => {
 });
 
 describe('qrSharePayload', () => {
-  it('never sets an amount for a person: UPI apps decline that as risky', () => {
-    expect(qrSharePayload(parseUpiPayload(PERSON)!, 85000)).toBe(PERSON);
-  });
-
-  it('keeps an amount a person’s own code asked for', () => {
-    expect(qrSharePayload(parseUpiPayload(`${PERSON}&am=120.00`)!, 85000)).toBe(
-      `${PERSON}&am=120.00`,
-    );
+  it('sets the typed amount for a person', () => {
+    expect(qrSharePayload(parseUpiPayload(PERSON)!, 85000)).toBe(`${PERSON}&am=850.00`);
   });
 
   it('sets the typed amount for a shop', () => {

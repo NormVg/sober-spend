@@ -196,12 +196,9 @@ export function upiAppUri(
 /**
  * The payment link encoded into the QR image handed to a UPI app on Android.
  *
- * The same rules as `handoffUri`, because the UPI app treats this QR like one it scanned:
- * - a shop's unsigned code gets the typed amount, like a counter code printed with `am=`;
- * - a signed code is returned as scanned, so its signature stays valid;
- * - a person's code is returned as scanned too. A person-to-person payment with an amount
- *   set by another app is declined by UPI apps (often as a bank-limit error), so the
- *   amount is typed in the UPI app instead.
+ * Unlike `handoffUri`, the typed amount is set here, for a person and a shop alike, so the
+ * UPI app opens ready to pay. A signed code is the one exception: it is returned as scanned,
+ * so its signature stays valid, and the amount is typed in the UPI app instead.
  */
 export function qrSharePayload(payment: UpiPayment, amountMinor: number | null = null): string {
   // Android intent matching is case-sensitive on schemes; QRs may print UPI://.
@@ -215,7 +212,6 @@ export function qrSharePayload(payment: UpiPayment, amountMinor: number | null =
     .filter(Boolean);
   const keyOf = (pair: string) => decode(pair.split('=')[0] ?? '').toLowerCase();
 
-  if (!payment.merchant) return raw;
   if (pairs.some((pair) => keyOf(pair) === 'sign' || keyOf(pair) === 'orgid')) return raw;
 
   const kept = pairs.filter((pair) => keyOf(pair) !== 'am');
