@@ -3,8 +3,7 @@
     <p class="label">Connect an app</p>
     <h1>Sign in to Sober Spend</h1>
     <p class="muted">
-      An app wants to use your Sober Spend. Sign in first; next you’ll see what it’s asking for, and
-      you choose.
+      An app wants to use your Sober Spend account. Sign in, then choose what it can do.
     </p>
     <div class="perf" />
     <button type="button" class="btn btn-primary wide" :disabled="busy" @click="signIn">
@@ -42,7 +41,7 @@ async function signIn() {
   });
   if (failed) {
     busy.value = false;
-    error.value = failed.message ?? 'Google sign-in didn’t start. Try again.';
+    error.value = failed.message ?? 'Couldn’t open Google. Try again.';
   }
   // On success the browser is on its way to Google: stay busy until it leaves.
 }

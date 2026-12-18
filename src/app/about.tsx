@@ -23,13 +23,12 @@ export default function AboutScreen() {
             Track your spending, and split bills with friends without the awkward maths.
           </Text>
           <Text style={styles.body}>
-            Add what you spend, alone or with friends. Your own month stays in view, day by day, and
-            when you share a bill Sober Spend keeps one running balance with each person across
-            every group.
+            Add what you spend, alone or with friends. Your month stays in view, day by day. When
+            you share a bill, Sober Spend keeps one balance with each person across every group.
           </Text>
           <Text style={styles.body}>
-            When money changes hands, record it and you’re square. No ads, no tracking, and your
-            data is never sold. Friends see only what you share with them.
+            When someone pays, record it and you’re settled up. No ads, no tracking, and your data
+            is never sold. Friends see only what you share with them.
           </Text>
           <View style={styles.facts}>
             <Fact label="Version" value={Constants.expoConfig?.version ?? '—'} />

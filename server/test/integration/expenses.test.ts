@@ -95,20 +95,20 @@ describe('adding an expense', () => {
 
   it('refuses to split with someone you are not connected to', async () => {
     await expect(addExpense(asha, input({ participantIds: [asha, dev] }))).rejects.toMatchObject(
-      refusal('invalid', 'You can only split with your friends.'),
+      refusal('invalid', 'You can only split with people you’re connected to.'),
     );
   });
 
   it('refuses a stranger as the payer', async () => {
     await expect(addExpense(asha, input({ paidBy: dev }))).rejects.toMatchObject(
-      refusal('invalid', 'You can only split with your friends.'),
+      refusal('invalid', 'You can only split with people you’re connected to.'),
     );
   });
 
   it('refuses an expense between friends that you are not part of', async () => {
     await expect(
       addExpense(asha, input({ paidBy: bina, participantIds: [bina] })),
-    ).rejects.toMatchObject(refusal('invalid', 'You need to be part of the expense.'));
+    ).rejects.toMatchObject(refusal('invalid', 'Add yourself as the payer or to the split.'));
   });
 
   it('refuses exact amounts that add up to more than the total', async () => {
@@ -142,13 +142,13 @@ describe('adding an expense in a group', () => {
   it('refuses anyone who is not in the group, even a friend', async () => {
     await expect(
       addExpense(asha, input({ groupId: trip, participantIds: [asha, bina] })),
-    ).rejects.toMatchObject(refusal('invalid', 'Everyone must be in the group.'));
+    ).rejects.toMatchObject(refusal('invalid', 'Everyone in the split must be in the group.'));
   });
 
   it('treats a group you are not in as not existing', async () => {
     await expect(
       addExpense(asha, input({ groupId: devsGroup, paidBy: dev, participantIds: [dev] })),
-    ).rejects.toMatchObject(refusal('not_found', 'That group doesn’t exist.'));
+    ).rejects.toMatchObject(refusal('not_found', 'You’re not in that group anymore.'));
   });
 });
 
@@ -177,7 +177,9 @@ describe('editing an expense', () => {
     const e = await addExpense(asha, input({}));
     await expect(
       editExpense(asha, e.id, input({ participantIds: [asha, dev] })),
-    ).rejects.toMatchObject(refusal('invalid', 'You can only split with your friends.'));
+    ).rejects.toMatchObject(
+      refusal('invalid', 'You can only split with people you’re connected to.'),
+    );
     expect(await storedShares(e.id)).toEqual({ [asha]: 1500, [bina]: 1500 });
   });
 });

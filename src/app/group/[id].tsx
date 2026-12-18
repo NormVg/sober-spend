@@ -103,8 +103,8 @@ export default function GroupScreen() {
       const first = openWith[0]!;
       const names = openWith.map((m) => ledger.users[m]?.name ?? 'someone').join(', ');
       showDialog({
-        title: 'Settle up before leaving',
-        message: `You still have open balances in ${group.name} with ${names}. Settle them, then you can leave.`,
+        title: 'Settle up before you leave',
+        message: `Settle up with ${names}, then you can leave ${group.name}.`,
         actions: [
           {
             label: 'Settle up',
@@ -154,7 +154,7 @@ export default function GroupScreen() {
             </View>
             <Hero
               label={
-                myNet === 0 ? 'You’re all square' : myNet > 0 ? 'You get back' : 'You owe the group'
+                myNet === 0 ? 'You’re settled up' : myNet > 0 ? 'You get back' : 'You owe the group'
               }
               minor={Math.abs(myNet)}
               color={myNet === 0 ? 'settled' : words.color}
@@ -191,7 +191,7 @@ export default function GroupScreen() {
                   numeralColor={net === 0 ? 'settled' : 'text'}
                   title={name}
                   note={{
-                    text: net > 0 ? 'gets back' : net < 0 ? 'owes' : 'all square',
+                    text: net > 0 ? 'gets back' : net < 0 ? 'owes' : 'settled up',
                     color: w.color,
                   }}
                   onPress={isMe ? undefined : () => router.push(`/person/${memberId}`)}
@@ -203,7 +203,7 @@ export default function GroupScreen() {
               <ActionRow
                 icon="plus"
                 title="Add people"
-                meta="Pick from people you already know"
+                meta="From people you’re connected to"
                 onPress={() =>
                   router.push({ pathname: '/group/add', params: { groupId: group.id } })
                 }
@@ -241,7 +241,7 @@ export default function GroupScreen() {
               { icon: 'food', color: CATEGORY_META.food.color },
             ]}
             title="No expenses in this group yet"
-            body="Add the first one and it’s split between everyone in the group automatically."
+            body="Add a bill and it splits between everyone in the group."
             primary={{
               label: 'Add the first expense',
               icon: 'plus',

@@ -83,7 +83,7 @@ export default function PersonScreen() {
       ? `${user.name} owes you`
       : balanceMinor < 0
         ? `You owe ${user.name}`
-        : 'All settled up';
+        : 'Settled up';
   const breakdown = [...byGroup.entries()].filter(([, v]) => v !== 0);
   const expenses = sharedExpenses(ledger, user.id);
   const first = user.name.split(' ')[0] ?? user.name;
@@ -97,7 +97,7 @@ export default function PersonScreen() {
       const only = sharedGroups[0];
       showDialog({
         title: `${first} is in your groups`,
-        message: `You’re connected through ${names}, not as friends, so there’s no one to remove. To stop sharing expenses with ${first}, leave ${sharedGroups.length === 1 ? 'that group' : 'those groups'}.`,
+        message: `You’re connected through ${names}, not as friends, so there’s nothing to remove. To stop splitting with ${first}, leave ${sharedGroups.length === 1 ? 'that group' : 'those groups'}.`,
         actions:
           only && sharedGroups.length === 1
             ? [
@@ -115,7 +115,7 @@ export default function PersonScreen() {
     if (balanceMinor !== 0) {
       showDialog({
         title: `Settle up with ${first} first`,
-        message: `You can remove ${first} once the balance between you is settled.`,
+        message: `You can remove ${first} once you’re settled up.`,
         actions: [
           {
             label: 'Settle up',
@@ -172,7 +172,7 @@ export default function PersonScreen() {
                   showToast('UPI ID copied');
                 }}
                 accessibilityRole="button"
-                accessibilityLabel={`UPI ID ${user.upiId}. Copy.`}
+                accessibilityLabel={`Copy UPI ID ${user.upiId}`}
                 style={styles.upi}>
                 <Text variant="meta" color="muted" numberOfLines={1} style={styles.upiText}>
                   UPI · {user.upiId}
@@ -258,9 +258,9 @@ export default function PersonScreen() {
               { icon: 'fun', color: CATEGORY_META.fun.color },
             ]}
             title={`Nothing with ${user.name.split(' ')[0]} yet`}
-            body="Split a bill with them and it shows here, along with what each of you owes."
+            body="Expenses you share with them show up here."
             primary={{
-              label: `Split something with ${user.name.split(' ')[0]}`,
+              label: `Split a bill with ${user.name.split(' ')[0]}`,
               icon: 'plus',
               onPress: () =>
                 router.push({ pathname: '/expense/new', params: { friendId: user.id } }),

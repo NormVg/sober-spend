@@ -125,7 +125,7 @@ export default function GroupsScreen() {
                   <ActionRow
                     icon="scan"
                     title="Join with a code"
-                    meta="Scan a group’s QR"
+                    meta="Scan a group’s code"
                     onPress={() => router.push('/scan')}
                   />
                 </>
@@ -148,7 +148,7 @@ export default function GroupsScreen() {
                 { icon: 'stay', color: CATEGORY_META.stay.color },
               ]}
               title="No groups yet"
-              body="Make one for a trip, a flat or Friday dinners. Everyone in it splits from the same tab."
+              body="A group keeps the shared bills for a trip, a flat or Friday dinners in one place."
               primary={{
                 label: 'Start a group',
                 icon: 'plus',

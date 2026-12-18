@@ -96,7 +96,7 @@ export function balanceWords(minor: number): { phrase: string; tone: Tone } {
 export function groupWords(minor: number): { phrase: string; tone: Tone } {
   if (minor > 0) return { phrase: 'you get back', tone: 'owed' };
   if (minor < 0) return { phrase: 'you owe', tone: 'owe' };
-  return { phrase: 'all square', tone: 'settled' };
+  return { phrase: 'settled up', tone: 'settled' };
 }
 
 export const nameOf = (ledger: Ledger, id: UserId) =>

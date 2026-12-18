@@ -1,6 +1,6 @@
 <template>
   <AppSkeleton v-if="!ledger" :rows="2" />
-  <p v-else-if="!friend" class="missing meta">This person isn’t in your tab.</p>
+  <p v-else-if="!friend" class="missing meta">You’re not connected with this person anymore.</p>
   <SheetBody v-else @submit="save">
     <AppAmount v-model="amount" autofocus />
     <div class="chips">
@@ -20,10 +20,10 @@
       </button>
     </div>
     <p class="meta">
-      Record money that changed hands outside the app — cash, UPI, a bank transfer. It reduces
-      what’s owed across all your groups with {{ first }}.
+      Records a payment made by cash, UPI or bank transfer. It doesn’t send money, and it counts
+      across every group you share with {{ first }}.
       <template v-if="balance !== 0"
-        >Right now {{ balance > 0 ? `${first} owes you` : `you owe ${first}` }}
+        >Now {{ balance > 0 ? `${first} owes you` : `you owe ${first}` }}
         {{ money(Math.abs(balance)) }}.</template
       >
     </p>

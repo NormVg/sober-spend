@@ -59,7 +59,9 @@ describe('settling up', () => {
     const { asha, dev } = await world();
     await expect(
       settleUp(asha, { withUserId: dev, amountMinor: 100, direction: 'i_paid' }),
-    ).rejects.toMatchObject(refusal('not_found', 'You can only settle up with your friends.'));
+    ).rejects.toMatchObject(
+      refusal('not_found', 'You can only settle up with people you’re connected to.'),
+    );
     expect((await loadLedger(dev)).settlements).toEqual([]);
   });
 
@@ -67,7 +69,9 @@ describe('settling up', () => {
     const { asha } = await world();
     await expect(
       settleUp(asha, { withUserId: asha, amountMinor: 100, direction: 'i_paid' }),
-    ).rejects.toMatchObject(refusal('not_found', 'You can only settle up with your friends.'));
+    ).rejects.toMatchObject(
+      refusal('not_found', 'You can only settle up with people you’re connected to.'),
+    );
   });
 
   it('records who paid whom from the direction you chose', async () => {
@@ -135,7 +139,7 @@ describe('ending a connection', () => {
     expect([...(await friendIds(db, asha))]).toEqual([]);
     expect((await loadLedger(asha)).expenses).toHaveLength(1);
     await expect(removeFriend(asha, bina)).rejects.toMatchObject(
-      refusal('not_found', 'They’re not in your friends any more.'),
+      refusal('not_found', 'This person isn’t your friend anymore.'),
     );
   });
 
@@ -173,7 +177,7 @@ describe('ending a connection', () => {
   it('refuses to add people to a group you are not in', async () => {
     const { dev, trip } = await world();
     await expect(addGroupMembers(dev, trip, [])).rejects.toMatchObject(
-      refusal('not_found', 'You’re not in that group any more.'),
+      refusal('not_found', 'You’re not in that group anymore.'),
     );
   });
 });

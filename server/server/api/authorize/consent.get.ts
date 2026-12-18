@@ -36,10 +36,7 @@ export default defineEventHandler(async (event) => {
   const query = new URLSearchParams([...params].filter(([key]) => signed.has(key)));
   const { secret } = await auth.$context;
   if (!(await verifyOAuthQueryParams(query.toString(), secret)))
-    throw apiError(
-      'invalid',
-      'This request expired or was changed. Go back to the app and try again.',
-    );
+    throw apiError('invalid', 'This link expired or isn’t valid. Start again from the AI app.');
 
   const session = await auth.api.getSession({ headers: event.headers });
   if (!session) throw apiError('unauthorized', 'Sign in to continue.');
@@ -48,7 +45,8 @@ export default defineEventHandler(async (event) => {
   const client = await auth.api
     .getOAuthClientPublic({ query: { client_id: clientId }, headers: event.headers })
     .catch(() => null);
-  if (!client) throw apiError('not_found', 'That app isn’t registered here any more.');
+  if (!client)
+    throw apiError('not_found', 'This AI app is no longer set up. Add Sober Spend to it again.');
 
   const scopes = (query.get('scope') ?? '').split(' ').filter(Boolean);
   return {

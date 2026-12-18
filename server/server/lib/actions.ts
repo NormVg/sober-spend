@@ -54,15 +54,17 @@ async function resolveExpense(me: string, input: ExpenseInput) {
         and(eq(groupMember.groupId, input.groupId), inArray(groupMember.userId, [...everyone, me])),
       );
     const members = new Set(rows.map((r) => r.userId));
-    if (!members.has(me)) throw apiError('not_found', 'That group doesn’t exist.');
+    if (!members.has(me)) throw apiError('not_found', 'You’re not in that group anymore.');
     for (const id of everyone)
-      if (!members.has(id)) throw apiError('invalid', 'Everyone must be in the group.');
+      if (!members.has(id))
+        throw apiError('invalid', 'Everyone in the split must be in the group.');
   } else {
     const allowed = await connectedTo(db, me);
     allowed.add(me);
     for (const id of everyone)
-      if (!allowed.has(id)) throw apiError('invalid', 'You can only split with your friends.');
-    if (!everyone.has(me)) throw apiError('invalid', 'You need to be part of the expense.');
+      if (!allowed.has(id))
+        throw apiError('invalid', 'You can only split with people you’re connected to.');
+    if (!everyone.has(me)) throw apiError('invalid', 'Add yourself as the payer or to the split.');
   }
 
   const fixed = input.fixedShares ?? {};
@@ -169,7 +171,7 @@ export type SettlementInput = z.infer<typeof SettlementInput>;
 export async function settleUp(me: string, input: SettlementInput): Promise<Settlement> {
   const { withUserId, amountMinor, direction } = input;
   if (!(await connectedTo(db, me)).has(withUserId))
-    throw apiError('not_found', 'You can only settle up with your friends.');
+    throw apiError('not_found', 'You can only settle up with people you’re connected to.');
   const row = one(
     await db
       .insert(settlement)

@@ -166,8 +166,8 @@ export default function ProfileScreen() {
         />
         <Text variant="meta" color={upiInvalid ? 'owe' : undefined}>
           {upiInvalid
-            ? 'That doesn’t look like a UPI ID. It looks like name@bank — find it in your UPI app’s profile.'
-            : 'Optional. Type it, or tap the photo button to read it from your payment QR. Friends can pay you here from Settle up.'}
+            ? 'A UPI ID looks like name@bank. Find yours in your UPI app’s profile.'
+            : 'Optional. Type it, or read it from a photo of your payment QR. Friends can then pay you from Settle up.'}
         </Text>
 
         <Field

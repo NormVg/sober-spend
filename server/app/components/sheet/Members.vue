@@ -1,10 +1,10 @@
 <template>
   <AppSkeleton v-if="!ledger" :rows="2" />
   <SheetBody v-else @submit="save">
-    <p v-if="!group" class="meta">This group isn’t in your tab any more.</p>
+    <p v-if="!group" class="meta">You’re not in this group anymore.</p>
     <template v-else>
       <p class="meta">
-        Everyone you’re connected to, straight into {{ group.name }}. No code to scan.
+        Add people you’re connected to straight into {{ group.name }}. No code needed.
       </p>
       <AppSearch v-if="candidates.length" v-model="query" placeholder="Search your people" />
       <ul v-if="shown.length" class="people">

@@ -17,27 +17,27 @@ const FAQ: { q: string; a: string }[] = [
   },
   {
     q: 'How do groups work?',
-    a: 'Make a group from Groups, then share its code: anyone who scans it joins. Expenses in a group are split among the people you pick from it.',
+    a: 'Create one in Groups and share its code: anyone who scans it joins. Each expense in a group is split between the members you pick.',
   },
   {
     q: 'How is “who owes whom” worked out?',
-    a: 'Sober Spend keeps one balance per person. It adds up every group you share and every expense between just the two of you, so you only ever settle one amount with each friend.',
+    a: 'Sober Spend keeps one balance per person. It adds up every group you share and every expense between the two of you, so you settle one amount with each person.',
   },
   {
     q: 'Does Settle up send money?',
-    a: 'No. Pay the way you normally do (cash, UPI or a bank transfer), then record it with Settle up so both of your balances update.',
+    a: 'It records a payment so both balances update. If your friend has added a UPI ID, it can also open your UPI app to pay them. Otherwise, pay by cash, UPI or bank transfer, then record it.',
   },
   {
     q: 'Can I split unequally?',
-    a: 'Yes. When you add an expense, switch “Between” from Equally to Exact and type each person’s share. Shares always have to add up to the total.',
+    a: 'Yes. When you add an expense, switch “Between” from Equally to Exact and type the shares you know. Anyone left blank splits what’s left. Shares must add up to the total.',
   },
   {
-    q: 'How do I fix or delete an expense?',
-    a: 'Open the expense and tap Delete expense, then add it again correctly. Only the person who added it can delete it, and it’s removed for everyone.',
+    q: 'How do I edit or delete an expense?',
+    a: 'Open the expense and tap Edit expense or Delete expense. Only the person who added it can change it, and the change shows for everyone in it.',
   },
   {
     q: 'How do I remove a friend or leave a group?',
-    a: 'Open the person or the group and tap Remove or Leave group at the bottom. You need to be settled up first, so no one is left with a balance that doesn’t add up.',
+    a: 'Open the person or group and tap Remove or Leave group at the bottom. Settle up first, so every balance still adds up.',
   },
   {
     q: 'What does the currency setting change?',

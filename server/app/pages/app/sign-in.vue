@@ -14,7 +14,7 @@
           }}
         </button>
         <p v-if="problem" class="meta t-danger" role="alert">{{ problem }}</p>
-        <p class="meta">Friends see your name and your code, nothing else.</p>
+        <p class="meta">Friends see your name and photo, never your email.</p>
       </div>
       <p class="legal meta">
         <NuxtLink to="/privacy">Privacy</NuxtLink><NuxtLink to="/terms">Terms</NuxtLink

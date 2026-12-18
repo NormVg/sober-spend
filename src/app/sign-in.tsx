@@ -61,7 +61,7 @@ export default function SignInScreen() {
             loadingLabel="Opening Google…"
           />
           <Text variant="meta" style={styles.note}>
-            Friends see your name and your code, nothing else.
+            Friends see your name and photo, never your email.
           </Text>
         </View>
       </View>

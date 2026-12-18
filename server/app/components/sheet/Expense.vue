@@ -7,8 +7,8 @@
         { icon: 'trash', color: '#9A8990' },
         { icon: 'tab', color: '#5B4B52' },
       ]"
-      title="This expense is gone"
-      body="It was deleted, so it no longer counts toward anyone’s balance."
+      title="This expense was deleted"
+      body="It no longer counts toward anyone’s balance."
       :primary="{ label: 'Close', run: () => sheet.close() }" />
   </div>
   <SheetBody v-else @submit="remove">
@@ -61,7 +61,10 @@
     <template v-if="expense.createdBy === ledger.me.id" #footer>
       <p v-if="problem" class="meta t-danger" role="alert">{{ problem }}</p>
       <div v-if="confirming" class="confirm">
-        <p class="meta">Delete it for everyone in it? This can’t be undone.</p>
+        <p class="meta">
+          Delete this expense? It’s removed for everyone in it, and balances update. This can’t be
+          undone.
+        </p>
         <div class="confirm-acts">
           <button class="b b-quiet" type="button" @click="confirming = false">Keep it</button>
           <button class="b b-danger" type="submit" :disabled="busy" autofocus>
@@ -137,8 +140,8 @@ const outcome = computed(() => {
   if (i.kind === 'lent')
     return `You paid, so ${list} ${names.length === 1 ? 'owes' : 'owe'} you ${money(i.amountMinor)}.`;
   if (i.kind === 'borrowed') return `${payer.value} paid, so you owe ${money(i.amountMinor)}.`;
-  if (i.kind === 'not_involved') return `${payer.value} paid; it doesn’t change what you owe.`;
-  return 'Just yours: it counts toward your own spending.';
+  if (i.kind === 'not_involved') return 'You’re not in this expense.';
+  return 'Only yours. It counts toward your own spending.';
 });
 
 const confirming = ref(false);
@@ -153,7 +156,7 @@ async function remove() {
     sheet.close();
     toast.show('Expense deleted');
   } catch (e) {
-    problem.value = e instanceof Error ? e.message : 'Couldn’t delete it. Try again.';
+    problem.value = e instanceof Error ? e.message : 'Couldn’t delete the expense. Try again.';
   } finally {
     busy.value = false;
   }

@@ -59,8 +59,8 @@ export default function ExpenseScreen() {
       <Screen>
         <TopBar back />
         <EmptyState
-          title="This expense is gone"
-          body="It was deleted, so it no longer counts toward anyone’s balance."
+          title="This expense was deleted"
+          body="It no longer counts toward anyone’s balance."
           primary={{ label: 'Back', icon: 'back', onPress: () => goBack() }}
         />
       </Screen>
@@ -70,8 +70,7 @@ export default function ExpenseScreen() {
   const confirmDelete = () =>
     confirmAction({
       title: 'Delete this expense?',
-      message:
-        'It’s removed for everyone it’s split with, and balances update. This can’t be undone.',
+      message: 'It’s removed for everyone in it, and balances update. This can’t be undone.',
       confirmLabel: 'Delete expense',
       destructive: true,
       onConfirm: () =>
@@ -238,7 +237,7 @@ function Outcome({ expense, ledger }: { expense: Expense; ledger: Ledger }) {
       color: 'owe',
     };
   else if (impact.kind === 'personal') return null;
-  else sentence = { lead: 'You weren’t part of this one.' };
+  else sentence = { lead: 'You’re not in this expense.' };
 
   return (
     <View style={styles.outcome}>

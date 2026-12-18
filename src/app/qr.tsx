@@ -29,8 +29,8 @@ export default function GroupInviteScreen() {
             { icon: 'group', color: Colors.muted },
             { icon: 'person', color: Colors.faint },
           ]}
-          title="This group is gone"
-          body="It isn’t in your tab anymore, so there’s no code to share."
+          title="Group not found"
+          body="You may have left it, or it was deleted."
           primary={{ label: 'Back to groups', onPress: () => goBack('/groups') }}
         />
       ) : (

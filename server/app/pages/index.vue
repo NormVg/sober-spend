@@ -175,7 +175,7 @@
           <span class="num month-num"
             ><span class="sym">₹</span><GlideNum :value="18240" :go="tabIn" :duration="1100"
           /></span>
-          <span class="muted small">23 receipts · about ₹1,400 a day</span>
+          <span class="muted small">23 receipts · ₹1,400 a day</span>
         </div>
       </div>
       <ClientOnly>
@@ -388,7 +388,7 @@ const FRIENDS: Record<string, Friend> = {
 /** At rest the figure lights Riya: the column that nets. */
 const friend = (code: string): Friend => FRIENDS[code] ?? FRIENDS.riya!;
 const netOf = (code: string) => friend(code).parts.reduce((s, [, v]) => s + v, 0);
-const note = (v: number) => (v > 0 ? 'owes you' : v < 0 ? 'you owe' : 'settled');
+const note = (v: number) => (v > 0 ? 'owes you' : v < 0 ? 'you owe' : 'settled up');
 const tone = (v: number) => (v > 0 ? 'var(--owed)' : v < 0 ? 'var(--owe)' : 'var(--muted)');
 
 /* Pass */
