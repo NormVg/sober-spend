@@ -20,7 +20,7 @@ export function StickyFooter({ children }: { children: ReactNode }) {
 }
 
 /**
- * The main action with a quieter alternative beside it ("Just record it", "Done"), on one line
+ * The main action with a quieter alternative beside it ("Record only", "Done"), on one line
  * so the footer stays one button tall. Pass the alternative as a `ghost` Button.
  */
 export function FooterPair({ secondary, children }: { secondary: ReactNode; children: ReactNode }) {

@@ -262,7 +262,11 @@ const status = computed((): { text: string; tone?: Tone | 'danger' } => {
           : `${money(s.differenceMinor)} still to assign`,
       tone: 'danger',
     };
-  if (!exactMode.value) return { text: `Split equally, ${n} ${n === 1 ? 'person' : 'ways'}` };
+  if (!exactMode.value)
+    return {
+      text:
+        n === 1 ? 'Only you so far. Tick the people who share it.' : `Split equally between ${n}`,
+    };
   const auto = participants.value.filter((id) => fixed.value[id] === undefined);
   if (!auto.length) return { text: 'Adds up exactly.', tone: 'owed' };
   return {

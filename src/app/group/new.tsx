@@ -44,7 +44,7 @@ export default function NewGroupScreen() {
           // Started from the expense form: go back to it with this group selected.
           if (from === 'expense') lastGroupSetting.set(group.id);
           else router.push(`/group/${group.id}`);
-          showToast(`${group.name} is ready`);
+          showToast(`Created ${group.name}`);
         },
         onError: (e) => showError('Couldn’t create the group', e.message),
       },

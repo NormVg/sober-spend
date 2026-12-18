@@ -418,7 +418,7 @@ function ExpenseForm({
               note={
                 recorded
                   ? 'Saved to your tab. Choose an app above, then tap Open.'
-                  : 'The expense saves first. Then your chosen app opens.'
+                  : 'Saved first, then your app opens.'
               }
             />
           ) : null}
@@ -472,7 +472,7 @@ function ExpenseForm({
             <FooterPair
               secondary={
                 <Button
-                  label="Just record it"
+                  label="Record only"
                   variant="ghost"
                   style={footerSecondary}
                   onPress={() => save(false)}
@@ -588,7 +588,10 @@ function SplitPeople({
                 }
             : !exactMode
               ? {
-                  text: `Split equally, ${participants.length} ${participants.length === 1 ? 'person' : 'ways'}`,
+                  text:
+                    participants.length === 1
+                      ? 'Only you so far. Tick the people who share it.'
+                      : `Split equally between ${participants.length}`,
                   color: 'muted' as const,
                 }
               : autoIds.length === 0

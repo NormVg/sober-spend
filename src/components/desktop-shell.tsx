@@ -101,7 +101,7 @@ function Sidebar() {
       <View style={styles.actions}>
         <Button label="Add expense" icon="plus" onPress={() => router.push('/expense/new')} />
         <QuietLink icon="scan" label="Scan a code" onPress={() => router.push('/scan')} />
-        <QuietLink icon="qr" label="My code" onPress={() => router.push('/qr')} />
+        <QuietLink icon="qr" label="My code" onPress={() => router.push('/you')} />
       </View>
     </View>
   );
