@@ -1,9 +1,10 @@
 # Sober Spend
 
-**Know your money. Split it with friends.**
+**Know where your money goes. Split the rest with friends, without the awkward part.**
 
-Track what you spend, month by month — and when you share a bill, keep one honest number per person
-across every trip, flat and dinner.
+Sober Spend is a money app for your own spending first. When you share a bill, the same app keeps
+one honest number between you and each friend. It is calm, dark and quick, and it never asks you to
+do maths.
 
 <div>
 
@@ -17,13 +18,105 @@ across every trip, flat and dinner.
 
 </div>
 
-> **Proprietary software.** This repository is public so it can be read, not reused. All rights are
-> reserved — see [License](#license). The Android APK is free to use as a user of the app.
+> **Proprietary software.** This repository is public so people can read it, not reuse it. All
+> rights are reserved. See [License](#license). The Android app is free to use.
 
 ## Contents
 
-- [What it is](#what-it-is)
-- [Features](#features)
+- [Why it exists](#why-it-exists)
+- [What you can do](#what-you-can-do)
+- [How it feels](#how-it-feels)
+- [Your privacy](#your-privacy)
+- [Get it](#get-it)
+- [For developers](#for-developers)
+
+## Why it exists
+
+Most money apps make you choose. A budget app does not know about the dinner you split. A
+bill-splitting app does not know what you spent on your own. So the month never adds up.
+
+Sober Spend keeps both in one place. Your tab counts only your share of each bill. A loan to a friend
+is not spending. A friend paying you back is not income. The number at the top is what you really
+spent this month.
+
+## What you can do
+
+### Track your month
+
+- **See the month at a glance.** One bar shows your budget and where it went, by kind: food, travel,
+  bills, fun and more. A small mark shows where you should be today if you spend evenly.
+- **Add an expense in seconds.** Type the amount (sums like `250*2+40` work), pick a kind, save.
+- **Set a monthly budget.** Only you see it. Home tells you how much is left and how many days remain.
+- **Look back.** See any month by kind, compare it with the month before, and search every expense
+  by date, kind or person.
+
+### Pay with a scan
+
+- **Scan any UPI QR code** at a shop or from a friend. The amount and the kind fill in for you. Save
+  it, split it if you shared it, and Sober Spend hands the payment to your UPI app.
+- **Pay a friend who uses Sober Spend.** The app knows their UPI ID, so it counts the payment as
+  money you gave them, not as spending.
+
+### Split with friends
+
+- **Connect with a scan.** Every person and every group has a QR code. Scan it, see who it is, then
+  choose to connect. No usernames and no phone numbers.
+- **One balance per person.** Trips, the flat, a dinner: Sober Spend adds them up into one number for
+  each friend. "Riya owes you ₹850" is the whole answer.
+- **Split equally or exactly.** Give one person their exact share and split the rest. Shares always
+  add up to the total, to the paisa.
+- **Groups that ask first.** Turn on "Ask before people join" and new people wait until someone in
+  the group lets them in.
+
+### Lend, borrow and settle
+
+- **Gave and Got.** Lent a friend ₹3,000? Paid someone back? Record it in two taps. It changes what
+  you owe each other and never touches your spending.
+- **Settle up.** Pay the exact balance through UPI, or record a payment made some other way.
+
+### Plan ahead
+
+- **Subscriptions.** Add Netflix, the gym or your phone plan, monthly or yearly. Sober Spend records
+  each renewal for you, or asks first if you prefer. It can spot a subscription from a UPI AutoPay
+  code.
+- **Wishlist.** Keep a list of things you want to buy later. Each one shows whether it fits what is
+  left of this month's budget, and how long you have wanted it. Bought it? One tap records it.
+
+### Ask your AI
+
+- **Use Sober Spend from Claude or ChatGPT.** Ask "Who owes me?" in your own words. Send a photo
+  of a bill and say "split this with Piyush and Ankit". Paste your bank messages and say "add
+  these". It answers from your real numbers.
+
+## How it feels
+
+- **Calm.** A dark ledger with one bright thing on each screen: the number that matters.
+- **Honest colours.** Mint means money comes to you. Coral means you owe. Red is only for things you
+  cannot undo, and those always ask first.
+- **Small rewards.** A tick draws itself when you save. A coin drops into the chai when you settle
+  up. Confetti is rare: you have to earn it.
+- **Quiet sounds.** Short, soft sounds for saving, paying and connecting. Turn them off any time.
+
+## Your privacy
+
+- **Your budget, wishlist and subscriptions are yours.** Friends never see them, and neither does
+  your AI app.
+- **Friends see only what you share:** the expenses and payments between you.
+- **Sign in with Google.** Sober Spend never sees your Google password.
+- **Delete your account any time** from Settings. Your personal data goes with it.
+
+## Get it
+
+- **Android:** [download the latest app](https://github.com/NormVg/sober-spend/releases/latest/download/sober-spend-android.apk).
+- **Any browser:** [open the web app](https://soberspend.taohq.org/app).
+- **Website:** [soberspend.taohq.org](https://soberspend.taohq.org).
+
+---
+
+# For developers
+
+Everything below is technical: how the app is built, run and released.
+
 - [Architecture](#architecture)
 - [Repository layout](#repository-layout)
 - [Tech stack](#tech-stack)
@@ -39,47 +132,6 @@ across every trip, flat and dinner.
 - [CI](#ci)
 - [Security](#security)
 - [License](#license)
-
-## What it is
-
-Sober Spend is a personal money tracker first: every expense lands in your own tab, day by day, with
-a month total that counts what you actually spent — your share, not the whole bill.
-
-Splitting is the second half of the same ledger. Everyone has an account, everyone has a code, and
-every account and group has a QR pass (`soberspend://connect/<CODE>`; `U-…` adds a friend, `G-…` joins
-a group). Balances are **person-wise**: one number per person, netted across every group and every
-direct expense, so "Riya is up ₹1,130 on the trip and down ₹280 on the flat" reads as **she owes you
-₹850**.
-
-The same ledger is available three ways:
-
-| Surface          | Where                 | Notes                                           |
-| ---------------- | --------------------- | ----------------------------------------------- |
-| iPhone / Android | Expo app (`src/`)     | The full experience, custom dark UI             |
-| Browser          | `/app` on the website | Same API, same rules, sidebar on desktop        |
-| Your AI app      | `/mcp`                | MCP connector for Claude, ChatGPT, Cursor, etc. |
-
-The Android app is distributed as an APK through [GitHub Releases](https://github.com/NormVg/sober-spend/releases);
-the website's download button always points at the newest one.
-
-## Features
-
-- **Your own tab first.** Month-to-date hero, every expense grouped by day, each tagged by kind and
-  saying what it means for you ("you lent ₹600", "owes you").
-- **Person-wise balances.** One balance per person, combining every shared group and direct expense,
-  with a per-group breakdown.
-- **Groups.** Create a group, add people you're connected to, or hand out the group's QR pass.
-- **Equal or exact splits.** Type a few exact shares and the rest is split equally; the remainder is
-  assigned automatically so shares always sum to the total, to the paisa.
-- **Settle up.** Record what was paid either way; balances move, the history stays.
-- **QR connect.** Scan a friend or group pass to connect — no usernames, no emails to type.
-- **Edit and delete.** Only the person who added an expense can change or remove it; everyone it
-  touched is told.
-- **Notifications.** A quiet log of what happened while you were away — an expense landed, a group
-  gained someone, a payment was recorded.
-- **A sum in the amount field.** `25*2+10+43` is accepted, so a bill worked out on paper can be
-  typed in one go.
-- **One currency.** INR or USD, chosen in **You**, applied to every amount in the app.
 
 ## Architecture
 
