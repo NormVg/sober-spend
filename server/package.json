@@ -12,7 +12,8 @@
     "db:generate": "drizzle-kit generate",
     "db:migrate": "sh -c 'set -a && . ./.env && drizzle-kit migrate'",
     "start": "node .output/server/index.mjs",
-    "db:migrate:prod": "sh -c 'set -a && . ./.env.production.local && drizzle-kit migrate'"
+    "db:migrate:prod": "sh -c 'set -a && . ./.env.production.local && drizzle-kit migrate'",
+    "test": "vitest run"
   },
   "dependencies": {
     "@better-auth/cimd": "1.7.30",
@@ -37,6 +38,7 @@
     "@types/node": "^24.19.5",
     "drizzle-kit": "0.31.11",
     "typescript": "^6.0.3",
+    "vitest": "^5.1.2",
     "vue-tsc": "^3.4.1"
   }
 }
