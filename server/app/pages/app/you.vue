@@ -48,8 +48,8 @@
           <p class="meta" :class="{ 'meta-problem': upiInvalid }">
             {{
               upiInvalid
-                ? 'That doesn’t look like a UPI ID. It looks like name@bank — find it in your UPI app’s profile.'
-                : 'Optional. Friends can pay you here from Settle up in the phone app. Leave it empty to remove it.'
+                ? 'A UPI ID looks like name@bank. Find yours in your UPI app’s profile.'
+                : 'Optional. Friends can then pay you from Settle up in the phone app. Leave it empty to remove it.'
             }}
           </p>
         </section>
@@ -90,11 +90,11 @@
               }))
             "
             @update:model-value="set" />
-          <p class="meta">Every amount uses this, in this browser.</p>
+          <p class="meta">Changes the symbol in this browser only. Amounts aren’t converted.</p>
         </section>
 
         <section>
-          <p class="small-caps">In your AI app</p>
+          <p class="small-caps">AI apps</p>
           <p class="lead">
             Add Sober Spend as a connector in Claude, ChatGPT or Cursor, then ask it who owes you or
             to split a bill. You approve what it can do when you connect.
@@ -278,12 +278,12 @@ async function leave(run: () => Promise<unknown>) {
 }
 const CONFIRM = {
   out: {
-    text: 'Sign out of this browser? Your tab stays saved; sign back in any time.',
+    text: 'Sign out of this browser? Your tab stays saved. Sign in again any time.',
     label: 'Sign out',
     run: () => leave(async () => {}),
   },
   delete: {
-    text: 'Delete your account? Your name, email, code and personal expenses are erased, and you leave every group. Shared expenses stay on your friends’ tabs as “Deleted user”. This can’t be undone.',
+    text: 'Delete your account? Your profile, code and personal expenses are erased, and you leave every group. Shared expenses stay on your friends’ tabs as “Deleted user”. This can’t be undone.',
     label: 'Delete account',
     run: () => leave(() => api.deleteAccount()),
   },

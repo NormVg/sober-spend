@@ -27,7 +27,7 @@
           { icon: 'person', color: personColor('Zoya') },
         ]"
         title="No one to split with yet"
-        body="Friends join your tab by scanning your code, or you scan theirs. Balances with each person show up here."
+        body="Scan a friend’s code, or have them scan yours. Your balance with each person shows here."
         :primary="{ label: 'Scan or enter a code', icon: 'scan', run: () => sheet.open('scan') }"
         :secondary="{ label: 'Show my code', icon: 'qr', run: () => sheet.open('code') }" />
       <AppSplit
@@ -150,9 +150,9 @@
                 { icon: 'fun', color: CATEGORY_META.fun.color },
               ]"
               :title="`Nothing with ${first} yet`"
-              body="Split a bill with them and it shows here, along with what each of you owes."
+              body="Expenses you share with them show up here."
               :primary="{
-                label: `Split something with ${first}`,
+                label: `Split a bill with ${first}`,
                 icon: 'plus',
                 run: () => sheet.open('add', { friend: open!.user.id }),
               }" />
@@ -163,7 +163,7 @@
               icon="person"
               :title="`Remove ${first}?`"
               :body="removeBody"
-              confirm-label="Remove"
+              confirm-label="Remove friend"
               :blocked="removeBlocked"
               :run="removeFriend" />
           </article>
@@ -195,7 +195,7 @@ const open = computed(
 const first = computed(() => open.value?.user.name.split(' ')[0] ?? '');
 const headline = computed(() => {
   const b = open.value?.balanceMinor ?? 0;
-  return b > 0 ? `${first.value} owes you` : b < 0 ? `You owe ${first.value}` : 'All settled up';
+  return b > 0 ? `${first.value} owes you` : b < 0 ? `You owe ${first.value}` : 'Settled up';
 });
 const sources = computed(() =>
   open.value && ledger.value
@@ -224,9 +224,9 @@ const sharedGroups = computed(() =>
 );
 const removeBody = computed(
   () =>
-    'They won’t be in your friends, and you can’t split with them outside groups. Past expenses stay in your history.' +
+    `You won’t be able to split with ${first.value} outside groups. Past expenses stay in your history.` +
     (sharedGroups.value.length
-      ? ` You’ll still see each other in ${sharedGroups.value.map((g) => g.name).join(', ')}.`
+      ? ` You’ll still share ${sharedGroups.value.map((g) => g.name).join(', ')}.`
       : ''),
 );
 // What stands in the way of removing them, if anything: money still open, or no direct
@@ -238,8 +238,8 @@ const removeBlocked = computed(() => {
     const names = sharedGroups.value.map((g) => g.name).join(', ');
     const only = sharedGroups.value.length === 1 ? sharedGroups.value[0] : null;
     return {
-      title: `${first.value} is here through ${names}`,
-      body: `You’re not friends directly: you see each other because you’re both in ${names}. To stop splitting with ${first.value}, leave ${only ? 'that group' : 'those groups'}, or ask them to.`,
+      title: `${first.value} is in your groups`,
+      body: `You’re connected through ${names}, not as friends, so there’s nothing to remove. To stop splitting with ${first.value}, leave ${only ? 'that group' : 'those groups'}.`,
       action: only ? `Open ${only.name}` : 'See your groups',
       run: () => navigateTo(only ? `/app/groups/${only.id}` : '/app/groups'),
     };
@@ -247,7 +247,7 @@ const removeBlocked = computed(() => {
   if (p.balanceMinor)
     return {
       title: `Settle up with ${first.value} first`,
-      body: 'There’s still money between you. Record the payment, then you can remove them.',
+      body: `You can remove ${first.value} once you’re settled up.`,
       action: 'Settle up',
       run: () => sheet.open('settle', { friend: p.user.id }),
     };
@@ -262,7 +262,7 @@ async function removeFriend() {
 }
 const groupsOf = (p: PersonBalance) => {
   const n = [...p.byGroup.keys()].filter((k) => k !== null).length;
-  return n ? `${n} shared ${n === 1 ? 'group' : 'groups'}` : 'Direct';
+  return n ? `${n} shared ${n === 1 ? 'group' : 'groups'}` : 'No shared groups';
 };
 useHead({ title: () => found.value?.user.name ?? 'People' });
 </script>

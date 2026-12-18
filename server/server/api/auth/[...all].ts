@@ -47,7 +47,7 @@ export default defineEventHandler(async (event) => {
   return Response.json(
     {
       error: 'server_error',
-      error_description: 'Sober Spend could not finish signing in. Try again.',
+      error_description: 'Couldn’t sign in. Try again.',
     },
     { status: 500, headers: { 'cache-control': 'no-store' } },
   );

@@ -23,7 +23,7 @@ export async function removeFriend(me: string, friendId: string): Promise<{ name
   const ledger = await loadLedger(me);
   const friend = ledger.users[friendId];
   if (!friend || !ledger.directFriendIds.includes(friendId))
-    throw apiError('not_found', 'They’re not in your friends any more.');
+    throw apiError('not_found', 'This person isn’t your friend anymore.');
   if (pairBalance(me, friendId, ledger.expenses, ledger.settlements).totalMinor !== 0)
     throw apiError('conflict', `Settle up with ${friend.name} first.`);
   await db.delete(friendship).where(and(...pairWhere(me, friendId)));
@@ -37,7 +37,7 @@ export async function leaveGroup(
 ): Promise<{ name: string; deleted: boolean }> {
   const ledger = await loadLedger(me);
   const g = ledger.groups.find((x) => x.id === groupId);
-  if (!g) throw apiError('not_found', 'You’re not in that group any more.');
+  if (!g) throw apiError('not_found', 'You’re not in that group anymore.');
   const open = g.memberIds.filter(
     (id) => id !== me && pairBalance(me, id, ledger.expenses, ledger.settlements).totalMinor !== 0,
   );
@@ -68,7 +68,7 @@ export async function addGroupMembers(
 ): Promise<Group> {
   const ledger = await loadLedger(me);
   const g = ledger.groups.find((x) => x.id === groupId);
-  if (!g) throw apiError('not_found', 'You’re not in that group any more.');
+  if (!g) throw apiError('not_found', 'You’re not in that group anymore.');
 
   const wanted = [...new Set(userIds)].filter((id) => id !== me);
   const connected = new Set(ledger.friendIds);

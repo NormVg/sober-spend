@@ -74,8 +74,8 @@ export default function NotificationsScreen() {
               { icon: 'tab', color: Colors.blush },
               { icon: 'settle', color: Colors.muted },
             ]}
-            title="Nothing yet"
-            body="When someone adds an expense, puts you in a group, or settles up, it lands here."
+            title="No notifications yet"
+            body="Expenses, payments and groups your friends add you to show up here."
           />
         }
       />
@@ -95,14 +95,14 @@ function Row({ n, ledger }: { n: Notification; ledger: Ledger }) {
     n.kind === 'expense'
       ? group
         ? `${who} added ${amount ?? 'an expense'} to ${group}`
-        : `${who} added ${amount ?? 'an expense'} with you`
+        : `${who} split ${amount ?? 'an expense'} with you`
       : n.kind === 'edit'
         ? `${who} changed an expense to ${amount ?? 'a new amount'}${group ? ` in ${group}` : ''}`
         : n.kind === 'delete'
-          ? `${who} removed ${amount ?? 'an expense'}${group ? ` from ${group}` : ''}`
+          ? `${who} deleted ${amount ? `a ${amount} expense` : 'an expense'}${group ? ` in ${group}` : ''}`
           : n.kind === 'member'
             ? `${who} added you to ${group ?? 'a group'}`
-            : `${who} recorded ${amount ?? 'a payment'} with you`;
+            : `${who} recorded ${amount ? `a ${amount} payment` : 'a payment'} with you`;
 
   const open = () => {
     if ((n.kind === 'expense' || n.kind === 'edit') && n.expenseId)

@@ -11,5 +11,5 @@ export function balanceWords(balanceMinor: number): { phrase: string; color: Col
 export function groupWords(netMinor: number): { phrase: string; color: ColorName } {
   if (netMinor > 0) return { phrase: 'you get back', color: 'owed' };
   if (netMinor < 0) return { phrase: 'you owe', color: 'owe' };
-  return { phrase: 'all square', color: 'settled' };
+  return { phrase: 'settled up', color: 'settled' };
 }

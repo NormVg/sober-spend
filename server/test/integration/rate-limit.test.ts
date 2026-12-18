@@ -19,7 +19,7 @@ describe('rate limits', () => {
       statusCode: 429,
       data: {
         code: 'rate_limited',
-        message: 'That’s a lot in a short time. Wait a minute and try again.',
+        message: 'Too many tries. Wait a minute and try again.',
       },
     });
   });

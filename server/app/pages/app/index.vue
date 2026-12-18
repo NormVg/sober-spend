@@ -33,12 +33,12 @@
           <section>
             <p class="small-caps">Your share · {{ monthName() }}</p>
             <AppMoney :minor="spent" size="large" tone="blush" symbol animate />
-            <p class="meta">about {{ money(Math.round(spent / progress.day)) }} a day</p>
+            <p class="meta">{{ money(Math.round(spent / progress.day)) }} a day</p>
             <div class="rule" />
           </section>
 
           <section v-if="byKind.length">
-            <p class="small-caps label">What it went on</p>
+            <p class="small-caps label">By kind</p>
             <ul class="kinds">
               <li v-for="k in byKind" :key="k.c">
                 <span class="kind-head">

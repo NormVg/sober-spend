@@ -57,7 +57,7 @@ const Input = z
       input.name !== undefined ||
       input.upiId !== undefined ||
       input.monthlyBudgetMinor !== undefined,
-    { message: 'Nothing to change.' },
+    { message: 'No changes to save.' },
   );
 
 /**

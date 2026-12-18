@@ -23,11 +23,7 @@ export default function YouScreen() {
       title="You"
       right={
         <>
-          <IconButton
-            icon="scan"
-            label="Scan someone’s code"
-            onPress={() => router.push('/scan')}
-          />
+          <IconButton icon="scan" label="Scan a code" onPress={() => router.push('/scan')} />
           <IconButton icon="settings" label="Settings" onPress={() => router.push('/settings')} />
         </>
       }
@@ -89,7 +85,7 @@ export default function YouScreen() {
               <ActionRow
                 icon="wallet"
                 title="Add your UPI ID"
-                meta="Then your code works in any UPI app too, so friends can pay you"
+                meta="So friends can pay you from any UPI app"
                 onPress={() => router.push('/profile')}
               />
             </View>

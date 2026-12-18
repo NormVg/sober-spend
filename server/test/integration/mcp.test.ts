@@ -126,7 +126,7 @@ describe('the AI connector', () => {
       split_with: ['Bina'],
       group: 'goa',
     });
-    expect(answer).toEqual({ isError: true, text: 'Everyone must be in the group.' });
+    expect(answer).toEqual({ isError: true, text: 'Everyone in the split must be in the group.' });
     const ok = json(
       await callTool(asha, 'add_expense', {
         amount: 30,

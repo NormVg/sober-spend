@@ -75,7 +75,7 @@ export default function PaymentAppScreen() {
       <SheetHeader title="Payment app" />
       <ScrollView contentContainerStyle={styles.content}>
         <Text variant="meta" color="muted" style={styles.intro}>
-          Where Pay sends a scanned payment. The expense saves first.
+          Pay opens this app. The expense or payment is saved first.
         </Text>
 
         <View accessibilityRole="radiogroup" accessibilityLabel="Payment app">

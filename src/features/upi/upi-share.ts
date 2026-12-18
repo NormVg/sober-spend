@@ -22,7 +22,7 @@ export function listInstalledUpiApps(): Promise<InstalledUpiApp[] | null> {
 /** Hands the QR PNG to one installed UPI app by package name. */
 export function shareQrToUpiApp(pngBase64: string, packageName: string): Promise<boolean> {
   if (!UpiShareNative)
-    return Promise.reject(new Error('QR sharing is only available in the Android build.'));
+    return Promise.reject(new Error('Sharing a payment QR works only in the Android app.'));
   return UpiShareNative.shareQrToApp(pngBase64, packageName);
 }
 

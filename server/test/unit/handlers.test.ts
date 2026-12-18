@@ -114,7 +114,7 @@ describe('PATCH /api/me', () => {
 
   it('refuses a request that changes nothing', async () => {
     await expect(call(updateMe, {})).rejects.toMatchObject({
-      data: { code: 'invalid', message: 'Nothing to change.' },
+      data: { code: 'invalid', message: 'No changes to save.' },
     });
   });
 });

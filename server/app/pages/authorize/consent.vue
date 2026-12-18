@@ -91,7 +91,7 @@ onMounted(async () => {
       window.location.replace(`/authorize/sign-in${window.location.search}`);
       return;
     }
-    error.value = data?.message ?? 'Something went wrong loading this request.';
+    error.value = data?.message ?? 'Couldn’t load this page.';
   }
 });
 
@@ -101,7 +101,7 @@ async function decide(accept: boolean) {
   const { error: e } = await authClient.oauth2.consent({ accept });
   if (e) {
     busy.value = null;
-    failed.value = e.message ?? 'That didn’t go through. Try again.';
+    failed.value = e.message ?? 'Couldn’t save your choice. Try again.';
   }
   // Otherwise the browser is on its way back to the app.
 }

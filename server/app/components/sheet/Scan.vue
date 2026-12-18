@@ -57,7 +57,7 @@ let done = false;
 const camText = computed(
   () =>
     ({
-      idle: 'Point your camera at a Sober Spend pass.',
+      idle: 'Point your camera at a Sober Spend code.',
       starting: 'Opening the camera…',
       denied:
         'The camera is blocked for this site. Allow it in the browser’s address bar, or type the code.',

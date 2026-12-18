@@ -23,7 +23,7 @@ describe('what a balance means, in words and color', () => {
   it('words a group position from my side', () => {
     expect(groupWords(500)).toEqual({ phrase: 'you get back', color: 'owed' });
     expect(groupWords(-500)).toEqual({ phrase: 'you owe', color: 'owe' });
-    expect(groupWords(0)).toEqual({ phrase: 'all square', color: 'settled' });
+    expect(groupWords(0)).toEqual({ phrase: 'settled up', color: 'settled' });
   });
 });
 

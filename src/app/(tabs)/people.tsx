@@ -76,9 +76,7 @@ export default function PeopleScreen() {
           everyone.length > 0 ? (
             <>
               <Hero
-                label={
-                  net > 0 ? 'Overall, you’re owed' : net < 0 ? 'Overall, you owe' : 'All settled'
-                }
+                label={net > 0 ? 'You’re owed overall' : net < 0 ? 'You owe overall' : 'Settled up'}
                 minor={Math.abs(net)}
                 color={net === 0 ? 'settled' : words.color}
                 caption={
@@ -121,7 +119,11 @@ export default function PeopleScreen() {
               minor={Math.abs(item.balanceMinor)}
               numeralColor={item.balanceMinor === 0 ? 'settled' : 'text'}
               title={item.user.name}
-              meta={groups > 0 ? `${groups} shared ${groups === 1 ? 'group' : 'groups'}` : 'Direct'}
+              meta={
+                groups > 0
+                  ? `${groups} shared ${groups === 1 ? 'group' : 'groups'}`
+                  : 'No shared groups'
+              }
               note={{ text: w.phrase, color: w.color }}
               onPress={() => router.push(`/person/${item.user.id}`)}
             />
@@ -154,7 +156,7 @@ export default function PeopleScreen() {
                 { icon: 'person', color: personColor('Zoya') },
               ]}
               title="No one to split with yet"
-              body="Friends join your tab by scanning your code, or you scan theirs. Balances with each person show up here."
+              body="Scan a friend’s code, or have them scan yours. Your balance with each person shows here."
               primary={{
                 label: 'Scan a friend’s code',
                 icon: 'scan',

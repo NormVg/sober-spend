@@ -55,5 +55,5 @@ export async function limit(
 
   const retryAfter = Math.max(1, Math.ceil((row.startedAt + WINDOW_MS - now) / 1000));
   if (event) setResponseHeader(event, 'retry-after', retryAfter);
-  throw apiError('rate_limited', 'That’s a lot in a short time. Wait a minute and try again.');
+  throw apiError('rate_limited', 'Too many tries. Wait a minute and try again.');
 }

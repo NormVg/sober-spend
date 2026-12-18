@@ -16,7 +16,7 @@ const Input = z.object({
 /** POST /api/groups/:id/members — add people you're connected to straight into a group. */
 export default defineEventHandler(async (event) => {
   const me = await requireUserId(event);
-  const id = routeId(event, 'You’re not in that group any more.');
+  const id = routeId(event, 'You’re not in that group anymore.');
   const { userIds } = await readInput(event, Input);
   await limit('write', me, event);
   return addGroupMembers(me, id, userIds);

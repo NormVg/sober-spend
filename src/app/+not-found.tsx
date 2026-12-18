@@ -15,7 +15,7 @@ export default function NotFoundScreen() {
           { icon: 'scan', color: '#9A8990' },
         ]}
         title="Nothing at this link"
-        body="It may be an old or mistyped link. Scan the person’s or group’s code again, or head home."
+        body="The link may be old or mistyped. Scan the code again, or go home."
         primary={{ label: 'Go home', icon: 'home', onPress: () => router.replace('/') }}
         secondary={{ label: 'Scan a code', icon: 'scan', onPress: () => router.push('/scan') }}
       />

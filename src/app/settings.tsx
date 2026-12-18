@@ -41,8 +41,7 @@ export default function SettingsScreen() {
   const confirmSignOut = () =>
     confirmAction({
       title: 'Sign out?',
-      message:
-        'Everything stays saved to your account. Sign in again to pick up where you left off.',
+      message: 'Your tab stays saved. Sign in again any time.',
       confirmLabel: 'Sign out',
       destructive: true,
       onConfirm: () => void signOut(),
@@ -52,7 +51,7 @@ export default function SettingsScreen() {
     confirmAction({
       title: 'Delete your account?',
       message:
-        'This permanently erases your profile and personal expenses, and removes you from every group. Expenses you shared stay with your friends, shown as “Deleted user”. This can’t be undone.',
+        'Your profile, code and personal expenses are erased, and you leave every group. Shared expenses stay on your friends’ tabs as “Deleted user”. This can’t be undone.',
       confirmLabel: 'Delete account',
       destructive: true,
       onConfirm: () =>
@@ -77,7 +76,7 @@ export default function SettingsScreen() {
             <Row
               leading={me ? <Avatar name={me.name} image={me.image} size={40} /> : undefined}
               title={me?.name ?? 'Your name'}
-              meta="Change the name friends see"
+              meta="Name, UPI ID and budget"
               onPress={() => router.push('/profile')}
             />
             <Row
@@ -95,7 +94,7 @@ export default function SettingsScreen() {
 
           <Group
             label="Currency"
-            note="Every amount in the app shows in this, on this phone. It doesn’t convert anything.">
+            note="Changes the symbol on this phone only. Amounts aren’t converted.">
             <View style={styles.inset}>
               <Segmented
                 label="Currency"

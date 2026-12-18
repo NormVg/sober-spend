@@ -2,7 +2,7 @@
   <NuxtLayout name="focus">
     <div class="error">
       <p class="label">{{ missing ? 'Not found' : 'Something went wrong' }}</p>
-      <h1>{{ missing ? 'There’s nothing at this address.' : 'This page didn’t load.' }}</h1>
+      <h1>{{ missing ? 'Nothing at this link.' : 'This page didn’t load.' }}</h1>
       <p class="meta">
         {{
           missing ? 'The link may be old or mistyped.' : 'It’s on our side. Try again in a moment.'

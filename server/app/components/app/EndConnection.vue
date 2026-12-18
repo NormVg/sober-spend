@@ -57,7 +57,7 @@ async function go() {
     await props.run();
     asking.value = false;
   } catch (error) {
-    problem.value = error instanceof Error ? error.message : 'That didn’t work. Try again.';
+    problem.value = error instanceof Error ? error.message : 'Something went wrong. Try again.';
   } finally {
     busy.value = false;
   }

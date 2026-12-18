@@ -47,7 +47,7 @@ export default function SettleScreen() {
             { icon: 'person', color: Colors.faint },
           ]}
           title="Not connected"
-          body="This person isn’t in your tab anymore, so there’s nothing to settle."
+          body="You’re not connected with this person anymore, so there’s nothing to settle."
           primary={{ label: 'Back to people', onPress: () => goBack('/people') }}
         />
       )}
@@ -169,7 +169,7 @@ function SettleForm({ ledger, friend }: { ledger: Ledger; friend: User }) {
             note={
               recorded
                 ? 'Recorded. Choose an app above, then tap Open.'
-                : `Pays ${name}’s UPI ID, ${upiId}. Recorded first, then your app opens.`
+                : `Pays ${name} at ${upiId}. Recorded first, then your app opens.`
             }
           />
         ) : null}
@@ -208,7 +208,7 @@ function SettleForm({ ledger, friend }: { ledger: Ledger; friend: User }) {
             <FooterPair
               secondary={
                 <Button
-                  label="Just record it"
+                  label="Record only"
                   variant="ghost"
                   style={footerSecondary}
                   onPress={() => save(false)}
@@ -226,7 +226,7 @@ function SettleForm({ ledger, friend }: { ledger: Ledger; friend: User }) {
         ) : (
           <>
             <Text variant="meta" style={styles.footNote}>
-              This only records it. Pay by cash, UPI or bank as usual.
+              Records the payment only. Pay by cash, UPI or bank transfer as usual.
             </Text>
             <Button
               label={amountMinor ? `Record ${money(amountMinor)}` : 'Enter an amount'}

@@ -18,7 +18,7 @@
           { icon: 'stay', color: CATEGORY_META.stay.color },
         ]"
         title="No groups yet"
-        body="Make one for a trip, a flat or Friday dinners. Everyone in it splits from the same tab."
+        body="A group keeps the shared bills for a trip, a flat or Friday dinners in one place."
         :primary="{ label: 'Start a group', icon: 'plus', run: () => sheet.open('group') }"
         :secondary="{ label: 'Join with a code', icon: 'scan', run: () => sheet.open('scan') }" />
       <AppSplit
@@ -88,7 +88,7 @@
                 <p class="small-caps">
                   {{
                     summary.myNet === 0
-                      ? 'You’re all square'
+                      ? 'You’re settled up'
                       : summary.myNet > 0
                         ? 'You get back'
                         : 'You owe the group'
@@ -130,7 +130,7 @@
                 <span class="words">
                   <span class="title">{{ nameOf(ledger, id) }}</span>
                   <span class="meta" :class="`t-${groupWords(net(id)).tone}`">{{
-                    net(id) > 0 ? 'gets back' : net(id) < 0 ? 'owes' : 'all square'
+                    net(id) > 0 ? 'gets back' : net(id) < 0 ? 'owes' : 'settled up'
                   }}</span>
                 </span>
                 <b :class="net(id) ? 't-text' : 't-settled'">{{ money(Math.abs(net(id))) }}</b>
@@ -158,7 +158,7 @@
                 { icon: 'food', color: CATEGORY_META.food.color },
               ]"
               title="No expenses in this group yet"
-              body="Add the first one and it’s split between everyone in the group automatically."
+              body="Add a bill and it splits between everyone in the group."
               :primary="{
                 label: 'Add the first expense',
                 icon: 'plus',
@@ -177,15 +177,15 @@
               :title="lastOne ? `Delete ${open.name}?` : `Leave ${open.name}?`"
               :body="
                 lastOne
-                  ? 'You’re the only one in it, so leaving deletes the group and its expenses. This can’t be undone.'
-                  : 'You won’t see its expenses any more, and nobody can add you to new ones. Your past expenses stay in it for the others.'
+                  ? 'You’re the last member, so leaving deletes the group and all its expenses. This can’t be undone.'
+                  : 'You’ll stop seeing its expenses and won’t be added to new ones. Expenses you’re already in stay visible to the others.'
               "
-              :confirm-label="lastOne ? 'Delete' : 'Leave'"
+              :confirm-label="lastOne ? 'Delete group' : 'Leave group'"
               :blocked="
                 openWith.length
                   ? {
-                      title: 'Settle up first',
-                      body: `You can leave ${open.name} once you’re square with everyone in it. Still open: ${openWith.map((m) => nameOf(ledger!, m)).join(', ')}.`,
+                      title: 'Settle up before you leave',
+                      body: `Settle up with ${openWith.map((m) => nameOf(ledger!, m)).join(', ')}, then you can leave ${open.name}.`,
                       action: 'Settle up',
                       run: () => sheet.open('settle', { friend: openWith[0]! }),
                     }
