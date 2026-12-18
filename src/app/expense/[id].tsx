@@ -94,29 +94,32 @@ export default function ExpenseScreen() {
           <Animated.View entering={riseIn(0)}>
             <ExpenseSummary expense={expense} ledger={ledger} />
           </Animated.View>
-          <Animated.View entering={riseIn(120)}>
-            <MonthContext expense={expense} ledger={ledger} />
-          </Animated.View>
           {canDelete && (
-            <Animated.View entering={riseIn(180)} style={styles.actions}>
+            <Animated.View entering={riseIn(120)} style={styles.actions}>
               <Button
                 label="Edit expense"
                 icon="edit"
                 variant="secondary"
-                style={styles.action}
                 onPress={() =>
                   router.push({ pathname: '/expense/new', params: { expenseId: expense.id } })
                 }
               />
+            </Animated.View>
+          )}
+          <Animated.View entering={riseIn(180)}>
+            <MonthContext expense={expense} ledger={ledger} />
+          </Animated.View>
+          {/* Destructive last, on its own, as on a person's or a group's page. */}
+          {canDelete && (
+            <View style={styles.danger}>
               <Button
-                label="Delete"
+                label="Delete expense"
                 icon="trash"
                 variant="dangerGhost"
-                style={styles.action}
                 onPress={confirmDelete}
                 loading={remove.isPending}
               />
-            </Animated.View>
+            </View>
           )}
         </View>
         <Watermark />
@@ -317,11 +320,10 @@ const styles = StyleSheet.create({
     gap: Spacing.three,
   },
   totalWords: { gap: 2, paddingBottom: 8 },
-  added: { marginTop: Spacing.one },
   context: { marginHorizontal: -Spacing.three, paddingTop: Spacing.two },
   contextEmpty: { paddingHorizontal: Spacing.four, paddingTop: Spacing.two },
-  actions: { flexDirection: 'row', gap: Spacing.two, marginTop: Spacing.four },
-  action: { flex: 1 },
+  actions: { marginTop: Spacing.four },
+  danger: { paddingTop: Spacing.five },
   outcome: {
     paddingHorizontal: Spacing.two,
     paddingTop: Spacing.four,

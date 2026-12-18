@@ -81,7 +81,7 @@ export default function SettingsScreen() {
               onPress={() => router.push('/profile')}
             />
             <Row
-              icon="qr"
+              icon="copy"
               title="Copy your code"
               action
               meta={me?.code ? `${me.code} · friends type it to add you` : undefined}
@@ -266,7 +266,7 @@ const styles = StyleSheet.create({
     minHeight: 56,
     paddingHorizontal: Spacing.three,
     paddingVertical: Spacing.two,
-    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomWidth: StyleSheet.hairlineWidth * 2,
     borderBottomColor: Colors.hairline,
   },
   rowWords: { flex: 1, gap: 2 },
