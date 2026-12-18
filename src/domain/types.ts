@@ -27,6 +27,15 @@ export type Group = {
   inviteCode: string;
   createdBy: UserId;
   createdAt: string;
+  /** On: scanning the code sends a request, and someone in the group lets them in. */
+  askBeforeJoin: boolean;
+};
+
+/** Someone waiting to be let into a group I'm in. */
+export type JoinRequest = {
+  groupId: GroupId;
+  user: User;
+  createdAt: string;
 };
 
 export const CATEGORIES = ['food', 'travel', 'stay', 'fun', 'bills', 'shopping', 'other'] as const;
@@ -59,8 +68,10 @@ export type Settlement = {
 };
 
 /** What happened, for the person it happened to: an expense landed, a group gained
- * someone, or a payment between you two was recorded. `readAt` is null until seen. */
-export type NotificationKind = 'expense' | 'edit' | 'delete' | 'member' | 'settle';
+ * someone, a payment between you two was recorded, someone asked to join a group you're in
+ * (`request`), or you were let into one (`joined`). `readAt` is null until seen. */
+export type NotificationKind =
+  'expense' | 'edit' | 'delete' | 'member' | 'settle' | 'request' | 'joined';
 export type Notification = {
   id: string;
   kind: NotificationKind;
@@ -73,6 +84,25 @@ export type Notification = {
   readAt: string | null;
 };
 
+/** A face in a group's preview: what a stranger holding the code may see, nothing more. */
+export type PublicFace = { name: string; image: string | null };
+
+/**
+ * What a scanned or typed code leads to, before anything happens. A group's preview never
+ * carries its id or its members' ids: the person looking may not be in it.
+ */
+export type ConnectPreview =
+  | { kind: 'friend'; user: User; already: boolean }
+  | {
+      kind: 'group';
+      group: { name: string; memberCount: number; people: PublicFace[] };
+      already: boolean;
+      /** The group asks before people join: scanning sends a request. */
+      askFirst: boolean;
+      /** You've already asked, and no one has decided yet. */
+      requested: boolean;
+    };
+
 /** Everything the signed-in user is allowed to see. */
 export type Ledger = {
   me: User;
@@ -82,6 +112,8 @@ export type Ledger = {
   /** Only the people I added directly (by code). These are the ones I can remove. */
   directFriendIds: UserId[];
   groups: Group[];
+  /** People waiting to join the groups I'm in, oldest first. */
+  joinRequests: JoinRequest[];
   expenses: Expense[];
   settlements: Settlement[];
 };

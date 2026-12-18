@@ -1,5 +1,14 @@
 import { sql } from 'drizzle-orm';
-import { check, index, integer, pgTable, primaryKey, text, timestamp } from 'drizzle-orm/pg-core';
+import {
+  boolean,
+  check,
+  index,
+  integer,
+  pgTable,
+  primaryKey,
+  text,
+  timestamp,
+} from 'drizzle-orm/pg-core';
 
 import { user } from './auth-schema';
 
@@ -33,6 +42,8 @@ export const group = pgTable('group', {
     .notNull()
     .references(() => user.id),
   createdAt: timestamp({ withTimezone: true }).defaultNow().notNull(),
+  /** On: a scanned code sends a request, and someone already in the group lets them in. */
+  askBeforeJoin: boolean().notNull().default(false),
 });
 
 export const groupMember = pgTable(
@@ -49,6 +60,24 @@ export const groupMember = pgTable(
   (t) => [
     primaryKey({ columns: [t.groupId, t.userId] }),
     index('group_member_user_idx').on(t.userId),
+  ],
+);
+
+/** Someone who scanned a group's code while it asks first, waiting for a member to decide. */
+export const groupJoinRequest = pgTable(
+  'group_join_request',
+  {
+    groupId: text()
+      .notNull()
+      .references(() => group.id, { onDelete: 'cascade' }),
+    userId: text()
+      .notNull()
+      .references(() => user.id, { onDelete: 'cascade' }),
+    createdAt: timestamp({ withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.groupId, t.userId] }),
+    index('group_join_request_user_idx').on(t.userId),
   ],
 );
 

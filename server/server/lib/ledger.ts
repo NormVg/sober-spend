@@ -1,9 +1,25 @@
 import { and, desc, eq, exists, inArray, isNull, or } from 'drizzle-orm';
 
-import type { Category, Expense, Group, Ledger, Settlement, User } from '#domain/types';
+import type {
+  Category,
+  Expense,
+  Group,
+  JoinRequest,
+  Ledger,
+  Settlement,
+  User,
+} from '#domain/types';
 
 import { db } from '../db/client';
-import { expense, expenseSplit, group, groupMember, settlement, user } from '../db/schema';
+import {
+  expense,
+  expenseSplit,
+  group,
+  groupJoinRequest,
+  groupMember,
+  settlement,
+  user,
+} from '../db/schema';
 import { apiError } from './errors';
 import { friendIds } from './graph';
 
@@ -47,6 +63,7 @@ export function toGroup(row: typeof group.$inferSelect, memberIds: string[]): Gr
     createdBy: row.createdBy,
     createdAt: row.createdAt.toISOString(),
     memberIds,
+    askBeforeJoin: row.askBeforeJoin,
   };
 }
 
@@ -95,8 +112,9 @@ export async function groupWithMembers(id: string): Promise<Group | null> {
  * Everything `me` may see: their groups, expenses in those groups or that involve them,
  * settlements in their groups or with them, and the people behind all of it.
  *
- * Four round trips: my groups; then their members, the expenses, the settlements and my
- * friends together; then the splits and the people together.
+ * Four round trips: my groups; then their members, the expenses, the settlements, my
+ * friends and the requests to join my groups together; then the splits and the people
+ * together.
  */
 export async function loadLedger(me: string): Promise<Ledger> {
   const groupRows = await db
@@ -123,7 +141,7 @@ export async function loadLedger(me: string): Promise<Ledger> {
     or(eq(settlement.fromId, me), eq(settlement.toId, me)),
   );
 
-  const [memberRows, expenseRows, settlementRows, direct] = await Promise.all([
+  const [memberRows, expenseRows, settlementRows, direct, requestRows] = await Promise.all([
     groupIds.length
       ? db
           .select()
@@ -146,6 +164,16 @@ export async function loadLedger(me: string): Promise<Ledger> {
       )
       .orderBy(desc(settlement.createdAt)),
     friendIds(db, me),
+    // Who's waiting to join my groups. They aren't connected to me yet, so they come with
+    // their public details here rather than in `users`.
+    groupIds.length
+      ? db
+          .select({ request: groupJoinRequest, user: publicUserColumns })
+          .from(groupJoinRequest)
+          .innerJoin(user, eq(user.id, groupJoinRequest.userId))
+          .where(inArray(groupJoinRequest.groupId, groupIds))
+          .orderBy(groupJoinRequest.createdAt)
+      : [],
   ]);
 
   // Everyone I can split with: direct friends and everyone in my groups (graph.connectedTo,
@@ -203,6 +231,11 @@ export async function loadLedger(me: string): Promise<Ledger> {
     friendIds: [...connected],
     directFriendIds: [...direct],
     groups: groupRows.map(({ group: g }) => toGroup(g, membersBy.get(g.id) ?? [])),
+    joinRequests: requestRows.map((r): JoinRequest => ({
+      groupId: r.request.groupId,
+      user: toUser(r.user),
+      createdAt: r.request.createdAt.toISOString(),
+    })),
     expenses: expenseRows.map((e) => toExpense(e, splitsBy.get(e.id) ?? [])),
     settlements: settlementRows.map(toSettlement),
   };

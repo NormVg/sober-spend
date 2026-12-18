@@ -1,10 +1,11 @@
 import { and, eq } from 'drizzle-orm';
 
 import { pairBalance } from '#domain/balances';
+import { canChangeJoinSetting } from '#domain/joining';
 import type { Group } from '#domain/types';
 
 import { db } from '../db/client';
-import { friendship, group, groupMember } from '../db/schema';
+import { friendship, group, groupJoinRequest, groupMember, user } from '../db/schema';
 import { apiError } from './errors';
 import { orderedPair } from './graph';
 import { groupWithMembers, loadLedger } from './ledger';
@@ -90,6 +91,79 @@ export async function addGroupMembers(
     adding.map((userId) => ({ userId, kind: 'member' as const, actorId: me, groupId: g.id })),
   );
   return (await groupWithMembers(g.id))!;
+}
+
+/** The group as it stands, if `me` is in it; the same 404 as every other group route if not. */
+async function groupOfMine(me: string, groupId: string): Promise<Group> {
+  const g = await groupWithMembers(groupId);
+  if (!g || !g.memberIds.includes(me))
+    throw apiError('not_found', 'You’re not in that group anymore.');
+  return g;
+}
+
+const requestWhere = (groupId: string, userId: string) =>
+  and(eq(groupJoinRequest.groupId, groupId), eq(groupJoinRequest.userId, userId));
+
+/**
+ * Lets in someone who asked to join. Anyone in the group may decide, the same trust as adding
+ * people to it. They hear that they're in; the request goes.
+ */
+export async function acceptJoinRequest(
+  me: string,
+  groupId: string,
+  userId: string,
+): Promise<Group> {
+  const g = await groupOfMine(me, groupId);
+  // Someone else let them in a moment ago: nothing left to do.
+  if (g.memberIds.includes(userId)) {
+    await db.delete(groupJoinRequest).where(requestWhere(g.id, userId));
+    return g;
+  }
+  const [waiting] = await db
+    .select({ userId: groupJoinRequest.userId })
+    .from(groupJoinRequest)
+    .where(requestWhere(g.id, userId));
+  if (!waiting) throw apiError('not_found', 'That request isn’t waiting anymore.');
+  if (g.memberIds.length >= MAX_PEOPLE)
+    throw apiError('invalid', `A group can have up to ${MAX_PEOPLE} people.`);
+
+  await db.transaction(async (tx) => {
+    await tx.insert(groupMember).values({ groupId: g.id, userId }).onConflictDoNothing();
+    await tx.delete(groupJoinRequest).where(requestWhere(g.id, userId));
+  });
+  await notify([{ userId, kind: 'joined', actorId: me, groupId: g.id }]);
+  return (await groupWithMembers(g.id))!;
+}
+
+/** Turns a request down, quietly: the person who asked isn't told. */
+export async function declineJoinRequest(
+  me: string,
+  groupId: string,
+  userId: string,
+): Promise<void> {
+  const g = await groupOfMine(me, groupId);
+  await db.delete(groupJoinRequest).where(requestWhere(g.id, userId));
+}
+
+/**
+ * Whether new people need someone to let them in. Turning it off lets no one in by itself:
+ * requests already waiting stay until someone decides.
+ */
+export async function setAskBeforeJoin(
+  me: string,
+  groupId: string,
+  askBeforeJoin: boolean,
+): Promise<Group> {
+  const g = await groupOfMine(me, groupId);
+  if (!canChangeJoinSetting(g, me)) {
+    const [maker] = await db.select({ name: user.name }).from(user).where(eq(user.id, g.createdBy));
+    throw apiError(
+      'forbidden',
+      `Only ${maker?.name ?? 'the person who made the group'} can change this.`,
+    );
+  }
+  await db.update(group).set({ askBeforeJoin }).where(eq(group.id, g.id));
+  return { ...g, askBeforeJoin };
 }
 
 function pairWhere(a: string, b: string) {
