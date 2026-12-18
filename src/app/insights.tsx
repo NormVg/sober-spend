@@ -146,7 +146,8 @@ export default function InsightsScreen() {
 
         {inProgress && (
           <>
-            <SectionLabel>Budget</SectionLabel>
+            {/* The meter carries its own "Monthly budget" label. */}
+            {budget ? null : <SectionLabel>Budget</SectionLabel>}
             {budget ? (
               <BudgetMeter
                 status={budgetStatus(breakdown.totalMinor, budget, progress.day, progress.days)}
