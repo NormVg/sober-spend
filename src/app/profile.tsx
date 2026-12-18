@@ -15,13 +15,19 @@ import { showToast } from '@/components/toast';
 import { Colors, Spacing } from '@/constants/theme';
 import { normalizeUpiId, parseUpiPayload } from '@/domain/upi';
 import { canScanFromPhoto, scanQrFromPhoto } from '@/features/scan/photo-qr';
+import { useCurrency } from '@/features/settings/currency';
+import { formatDigits, parseMinor } from '@/lib/money';
 import { goBack } from '@/lib/navigation';
 
+/** The largest budget the server takes: 1 crore, in minor units. */
+const MAX_BUDGET_MINOR = 10_000_000_00;
+
 /**
- * Edit profile: the name friends see on splits and on your code, beside your photo, and the
- * UPI ID they pay you at when they settle up.
+ * Edit profile: the name friends see on splits and on your code, beside your photo, the
+ * UPI ID they pay you at when they settle up, and your monthly budget (only you see it).
  */
 export default function ProfileScreen() {
+  const currency = useCurrency();
   const { data: ledger } = useLedger();
   const update = useUpdateProfile();
   const current = ledger?.me.name ?? '';
@@ -32,10 +38,23 @@ export default function ProfileScreen() {
   const upiTyped = upi.trim();
   const upiId = upiTyped ? normalizeUpiId(upiTyped) : null;
   const upiInvalid = !!upiTyped && !upiId;
+  const currentBudget = ledger?.me.monthlyBudgetMinor ?? null;
+  const [budgetText, setBudgetText] = useState(
+    currentBudget ? formatDigits(currentBudget, currency.code) : '',
+  );
+  const budgetTyped = budgetText.trim();
+  const parsedBudget = budgetTyped ? parseMinor(budgetTyped) : null;
+  const budget =
+    parsedBudget !== null && parsedBudget >= 100 && parsedBudget <= MAX_BUDGET_MINOR
+      ? parsedBudget
+      : null;
+  const budgetInvalid = !!budgetTyped && budget === null;
 
   const nameChanged = !!trimmed && trimmed !== current;
   const upiChanged = (upiId ?? '') !== currentUpi && !upiInvalid;
-  const canSave = !!trimmed && !upiInvalid && (nameChanged || upiChanged);
+  const budgetChanged = budget !== currentBudget && !budgetInvalid;
+  const canSave =
+    !!trimmed && !upiInvalid && !budgetInvalid && (nameChanged || upiChanged || budgetChanged);
 
   // Your own payment QR (from your UPI app) carries your UPI ID: read it instead of typing it.
   const [reading, setReading] = useState(false);
@@ -63,18 +82,28 @@ export default function ProfileScreen() {
 
   const save = () => {
     if (!canSave) return;
+    // One request with only what changed. Name what was saved when it's one thing.
+    const changes = [nameChanged, upiChanged, budgetChanged].filter(Boolean).length;
+    const saved =
+      changes > 1 || nameChanged
+        ? 'Profile saved'
+        : upiChanged
+          ? upiId
+            ? 'UPI ID saved'
+            : 'UPI ID removed'
+          : budget
+            ? 'Budget saved'
+            : 'Budget removed';
     update.mutate(
-      { ...(nameChanged && { name: trimmed }), ...(upiChanged && { upiId }) },
+      {
+        ...(nameChanged && { name: trimmed }),
+        ...(upiChanged && { upiId }),
+        ...(budgetChanged && { monthlyBudgetMinor: budget }),
+      },
       {
         onSuccess: () => {
           goBack();
-          showToast(
-            upiChanged && !nameChanged
-              ? upiId
-                ? 'UPI ID saved'
-                : 'UPI ID removed'
-              : 'Profile saved',
-          );
+          showToast(saved);
         },
         onError: (e) => showError('Couldn’t save your profile', e.message),
       },
@@ -139,6 +168,22 @@ export default function ProfileScreen() {
           {upiInvalid
             ? 'That doesn’t look like a UPI ID. It looks like name@bank — find it in your UPI app’s profile.'
             : 'Optional. Type it, or tap the photo button to read it from your payment QR. Friends can pay you here from Settle up.'}
+        </Text>
+
+        <Field
+          label={`Monthly budget (${currency.symbol})`}
+          value={budgetText}
+          onChangeText={setBudgetText}
+          placeholder="20,000"
+          keyboardType="decimal-pad"
+          maxLength={14}
+          returnKeyType="done"
+          onSubmitEditing={save}
+        />
+        <Text variant="meta" color={budgetInvalid ? 'owe' : undefined}>
+          {budgetInvalid
+            ? `Enter an amount from ${currency.symbol}1 to ${currency.symbol}${formatDigits(MAX_BUDGET_MINOR, currency.code)}, or leave it empty.`
+            : 'Optional. Home shows how much of it you’ve used this month. Only you see it.'}
         </Text>
       </ScrollView>
       <StickyFooter>

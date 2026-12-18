@@ -1,0 +1,218 @@
+import { router } from 'expo-router';
+import { useState } from 'react';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+
+import { useLedger } from '@/api';
+import { BudgetMeter, SetBudgetRow } from '@/components/budget-meter';
+import { CategoryRow } from '@/components/category-bars';
+import { Hero } from '@/components/hero';
+import { Icon } from '@/components/icon';
+import { Refresh } from '@/components/refresh';
+import { EmptyState, ErrorState, Loading } from '@/components/screen';
+import { SectionLabel } from '@/components/section-label';
+import { SheetHeader } from '@/components/sheet-header';
+import { Text } from '@/components/text';
+import { Colors, Spacing } from '@/constants/theme';
+import { budgetStatus, comparisonRange, monthOf, spendingByCategory } from '@/domain/insights';
+import { comparisonWords } from '@/features/budget/words';
+import { CATEGORY_META } from '@/features/ledger/categories';
+import { useCurrency } from '@/features/settings/currency';
+import { monthName, monthProgress } from '@/lib/dates';
+
+/**
+ * Where it went: one month of your spending by kind, largest first, how it compares with
+ * the month before, and the budget while it's the month in progress. Steps back through
+ * earlier months.
+ */
+export default function InsightsScreen() {
+  const currency = useCurrency();
+  const { data: ledger, error, isPending, refetch } = useLedger();
+  // 0: this month, -1: last month, and so on.
+  const [offset, setOffset] = useState(0);
+
+  const now = new Date();
+  const month = monthOf(now, offset);
+  const title =
+    month.from.getFullYear() === now.getFullYear()
+      ? monthName(month.from)
+      : `${monthName(month.from)} ${month.from.getFullYear()}`;
+
+  if (isPending)
+    return (
+      <View style={styles.sheet}>
+        <SheetHeader title={title} />
+        <Loading rows={5} />
+      </View>
+    );
+  if (error)
+    return (
+      <View style={styles.sheet}>
+        <SheetHeader title={title} />
+        <ErrorState error={error} onRetry={() => void refetch()} />
+      </View>
+    );
+
+  const me = ledger.me.id;
+  const inProgress = offset === 0;
+  const breakdown = spendingByCategory(me, ledger.expenses, month, comparisonRange(month, now));
+  const previousName = monthName(monthOf(month.from, -1).from);
+  const comparison = comparisonWords(breakdown, currency.code, previousName, inProgress);
+
+  // Step back only as far as your first expense.
+  const first = ledger.expenses.reduce<number | null>((min, e) => {
+    const at = new Date(e.createdAt).getTime();
+    return min === null || at < min ? at : min;
+  }, null);
+  const canGoBack = first !== null && first < month.from.getTime();
+  const budget = ledger.me.monthlyBudgetMinor ?? null;
+  const progress = monthProgress(now);
+
+  const switcher = (
+    <View style={styles.switcher}>
+      <StepButton
+        icon="back"
+        label="Previous month"
+        disabled={!canGoBack}
+        onPress={() => setOffset((o) => o - 1)}
+      />
+      <StepButton
+        icon="forward"
+        label="Next month"
+        disabled={inProgress}
+        onPress={() => setOffset((o) => Math.min(0, o + 1))}
+      />
+    </View>
+  );
+
+  return (
+    <View style={styles.sheet}>
+      <SheetHeader title={title} />
+      <ScrollView
+        style={styles.scroll}
+        contentContainerStyle={styles.content}
+        refreshControl={<Refresh onRefresh={refetch} />}>
+        {breakdown.totalMinor === 0 ? (
+          <>
+            <View style={styles.emptyBar}>
+              <Text variant="label">Your share</Text>
+              {switcher}
+            </View>
+            <EmptyState
+              art={[
+                { icon: 'food', color: CATEGORY_META.food.color },
+                { icon: 'tab', color: Colors.blush },
+                { icon: 'bills', color: CATEGORY_META.bills.color },
+              ]}
+              title={`Nothing spent in ${monthName(month.from)}`}
+              body="Your share of each expense shows up here, sorted by kind."
+              primary={{
+                label: 'Add an expense',
+                icon: 'plus',
+                onPress: () => router.push('/expense/new'),
+              }}
+            />
+          </>
+        ) : (
+          <>
+            <Hero
+              label="Your share"
+              minor={breakdown.totalMinor}
+              caption={
+                <>
+                  <Text variant="meta">
+                    {breakdown.count} {breakdown.count === 1 ? 'expense' : 'expenses'}
+                    {inProgress ? ` · day ${progress.day} of ${progress.days}` : ''}
+                  </Text>
+                  {switcher}
+                </>
+              }
+            />
+
+            <SectionLabel>By kind</SectionLabel>
+            {breakdown.rows.map((row, i) => (
+              <CategoryRow key={row.category} row={row} index={i} />
+            ))}
+
+            {comparison.length > 0 && (
+              <>
+                <SectionLabel>{`Compared with ${previousName}`}</SectionLabel>
+                <Text variant="body" color="muted" style={styles.sentences}>
+                  {comparison.join(' ')}
+                </Text>
+              </>
+            )}
+          </>
+        )}
+
+        {inProgress && (
+          <>
+            <SectionLabel>Budget</SectionLabel>
+            {budget ? (
+              <BudgetMeter
+                status={budgetStatus(breakdown.totalMinor, budget, progress.day, progress.days)}
+                month={monthName(month.from)}
+              />
+            ) : (
+              <SetBudgetRow onPress={() => router.push('/profile')} />
+            )}
+          </>
+        )}
+      </ScrollView>
+    </View>
+  );
+}
+
+/** A month step: a round quiet well, faint when there's nowhere to go. */
+function StepButton({
+  icon,
+  label,
+  disabled,
+  onPress,
+}: {
+  icon: 'back' | 'forward';
+  label: string;
+  disabled: boolean;
+  onPress: () => void;
+}) {
+  return (
+    <Pressable
+      onPress={onPress}
+      disabled={disabled}
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      accessibilityState={{ disabled }}
+      hitSlop={4}
+      style={styles.stepHit}>
+      {({ pressed }) => (
+        <View style={[styles.stepWell, pressed && styles.stepPressed]}>
+          <Icon name={icon} size={18} color={disabled ? Colors.faint : Colors.text} />
+        </View>
+      )}
+    </Pressable>
+  );
+}
+
+const styles = StyleSheet.create({
+  sheet: { flex: 1, backgroundColor: Colors.ink },
+  scroll: { flex: 1 },
+  content: { flexGrow: 1, paddingBottom: Spacing.six },
+  switcher: { flexDirection: 'row', gap: Spacing.one },
+  emptyBar: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    paddingHorizontal: Spacing.four,
+  },
+  sentences: { paddingHorizontal: Spacing.four, paddingTop: Spacing.two },
+  stepHit: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
+  stepWell: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    borderCurve: 'continuous',
+    backgroundColor: Colors.surface,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  stepPressed: { transform: [{ scale: 0.97 }], backgroundColor: Colors.surfaceHigh },
+});
