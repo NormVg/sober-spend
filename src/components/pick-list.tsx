@@ -11,15 +11,21 @@ import { PressableScale, rowEntering } from './motion';
 import { SearchField } from './search-field';
 import { Text } from './text';
 
-/** How many people a picker shows before "Show all": enough for most splits, short enough to see past. */
-export const SUGGESTED = 5;
+/**
+ * How many unpicked people a picker suggests: the few you split with last. Everyone else is a
+ * search away, or behind "Show all".
+ */
+export const SUGGESTED = 3;
+
+/** From this many people (besides you), a picker opens with a search as its first row. */
+export const SEARCH_FROM = 3;
 
 /**
  * The state of a people picker: who shows, in what order, and the search.
  *
  * `keep` (you) comes first, then whoever was picked when the picker opened, then everyone else
- * by `rank` (most recent first), then by name. Past the first few unpicked people the rest wait
- * behind "Show all", unless picked. Ticking a row never moves it: the order only settles again
+ * by `rank` (most recent first), then by name. Past the first `limit` unpicked people the rest
+ * wait behind "Show all", unless picked. Ticking a row never moves it: the order only settles again
  * when a search is cleared, so what you picked from a search joins the picked people at the top.
  * A search looks through everyone.
  */
@@ -78,8 +84,8 @@ export function usePickList({
     query,
     setQuery,
     searching,
-    /** Worth searching: more people than fit before "Show all". */
-    searchable: total > limit + 1,
+    /** Worth a search row: enough people that the short list can't show them all. */
+    searchable: total >= SEARCH_FROM,
     rows,
     /** How many wait behind "Show all" (0 when everyone shows). */
     hidden: searching ? 0 : rest.length - shownRest.length,

@@ -122,7 +122,7 @@ function AddPeopleForm({
               ? {
                   value: list.query,
                   onChangeText: list.setQuery,
-                  placeholder: 'Search your people',
+                  placeholder: 'Search people',
                 }
               : undefined
           }>
