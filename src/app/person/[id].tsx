@@ -23,6 +23,7 @@ import { balanceWords } from '@/features/ledger/balance-words';
 import { peopleBalances, sharedExpenses } from '@/features/ledger/derive';
 import { CATEGORY_META } from '@/features/ledger/categories';
 import { ExpenseRow } from '@/features/ledger/expense-row';
+import { PaymentRow } from '@/features/ledger/payment-row';
 import { goBack } from '@/lib/navigation';
 
 /** Everything between you and one person: each group, plus expenses outside groups. */
@@ -87,6 +88,16 @@ export default function PersonScreen() {
         : 'Settled up';
   const breakdown = [...byGroup.entries()].filter(([, v]) => v !== 0);
   const expenses = sharedExpenses(ledger, user.id);
+  // Money given between you two (paid back, lent) sits in the same history, by date.
+  const payments = ledger.settlements.filter(
+    (s) =>
+      (s.fromId === user.id && s.toId === ledger.me.id) ||
+      (s.fromId === ledger.me.id && s.toId === user.id),
+  );
+  const items = [
+    ...expenses.map((expense) => ({ kind: 'expense' as const, expense, at: expense.createdAt })),
+    ...payments.map((payment) => ({ kind: 'payment' as const, payment, at: payment.createdAt })),
+  ].sort((a, b) => b.at.localeCompare(a.at));
   const first = user.name.split(' ')[0] ?? user.name;
   const isDirectFriend = (ledger.directFriendIds ?? []).includes(user.id);
   const sharedGroups = ledger.groups.filter((g) => g.memberIds.includes(user.id));
@@ -153,8 +164,8 @@ export default function PersonScreen() {
       {bar}
       <FlatList
         style={{ flex: 1 }}
-        data={expenses}
-        keyExtractor={(e) => e.id}
+        data={items}
+        keyExtractor={(item) => (item.kind === 'expense' ? item.expense.id : item.payment.id)}
         refreshControl={<Refresh onRefresh={refetch} />}
         contentContainerStyle={{ flexGrow: 1 }}
         ListHeaderComponent={
@@ -228,14 +239,16 @@ export default function PersonScreen() {
               </>
             )}
 
-            {expenses.length > 0 && (
-              <SectionLabel aside={`${expenses.length}`}>Together</SectionLabel>
-            )}
+            {items.length > 0 && <SectionLabel aside={`${items.length}`}>Together</SectionLabel>}
           </>
         }
-        renderItem={({ item, index }) => (
-          <ExpenseRow expense={item} ledger={ledger} showDate index={index} />
-        )}
+        renderItem={({ item, index }) =>
+          item.kind === 'expense' ? (
+            <ExpenseRow expense={item.expense} ledger={ledger} showDate index={index} />
+          ) : (
+            <PaymentRow payment={item.payment} ledger={ledger} showDate index={index} />
+          )
+        }
         ListFooterComponent={
           <>
             {expenses.length > 10 ? (
@@ -267,7 +280,7 @@ export default function PersonScreen() {
               { icon: 'fun', color: CATEGORY_META.fun.color },
             ]}
             title={`Nothing with ${user.name.split(' ')[0]} yet`}
-            body="Expenses you share with them show up here."
+            body="Expenses you share with them, and money given between you, show up here."
             primary={{
               label: `Split a bill with ${user.name.split(' ')[0]}`,
               icon: 'plus',

@@ -3,7 +3,7 @@ import { ScrollView, StyleSheet, View } from 'react-native';
 import Animated from 'react-native-reanimated';
 
 import { confirmAction, showError } from '@/components/dialog';
-import { useDeleteExpense, useLedger } from '@/api';
+import { useDeleteExpense, useExpenseToPayment, useLedger } from '@/api';
 import { Avatar } from '@/components/avatar';
 import { Button } from '@/components/button';
 import { Icon } from '@/components/icon';
@@ -21,7 +21,7 @@ import { Colors, Fonts, Spacing } from '@/constants/theme';
 import { monthRange, shareOf } from '@/domain/balances';
 import type { Expense, Ledger } from '@/domain/types';
 import { CATEGORY_META } from '@/features/ledger/categories';
-import { firstName, impactOf } from '@/features/ledger/derive';
+import { firstName, impactOf, moneyGivenShape } from '@/features/ledger/derive';
 import { ExpenseRow } from '@/features/ledger/expense-row';
 import { useCurrency } from '@/features/settings/currency';
 import { monthName } from '@/lib/dates';
@@ -37,6 +37,7 @@ export default function ExpenseScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { data: ledger, error, isPending, refetch } = useLedger();
   const remove = useDeleteExpense();
+  const toPayment = useExpenseToPayment();
 
   if (isPending)
     return (
@@ -83,6 +84,23 @@ export default function ExpenseScreen() {
         }),
     });
 
+  // A loan or a repayment written down as an expense: offer to make it what it was.
+  const shape = moneyGivenShape(expense, ledger.me.id);
+  const confirmToPayment = () =>
+    confirmAction({
+      title: shape === 'gave' ? 'Make it money you gave?' : 'Make it money you got?',
+      message: 'It moves out of your spending and stays in what’s owed between you.',
+      confirmLabel: shape === 'gave' ? 'Make it money you gave' : 'Make it money you got',
+      onConfirm: () =>
+        toPayment.mutate(expense.id, {
+          onSuccess: () => {
+            goBack();
+            showToast(shape === 'gave' ? 'Moved to money you gave' : 'Moved to money you got');
+          },
+          onError: (e) => showError('Couldn’t change it', e.message),
+        }),
+    });
+
   return (
     <Screen>
       <TopBar back />
@@ -108,6 +126,17 @@ export default function ExpenseScreen() {
           <Animated.View entering={riseIn(180)}>
             <MonthContext expense={expense} ledger={ledger} />
           </Animated.View>
+          {shape ? (
+            <View style={styles.quiet}>
+              <Button
+                label={shape === 'gave' ? 'Make it money you gave' : 'Make it money you got'}
+                icon="settle"
+                variant="ghost"
+                onPress={confirmToPayment}
+                loading={toPayment.isPending}
+              />
+            </View>
+          ) : null}
           {/* Destructive last, on its own, as on a person's or a group's page. */}
           {canDelete && (
             <View style={styles.danger}>
@@ -291,6 +320,7 @@ function MonthContext({ expense, ledger }: { expense: Expense; ledger: Ledger })
 }
 
 const styles = StyleSheet.create({
+  quiet: { paddingTop: Spacing.three },
   content: {
     paddingHorizontal: Spacing.three,
     paddingTop: Spacing.two,

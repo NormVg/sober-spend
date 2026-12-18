@@ -1,7 +1,7 @@
 import { Colors } from '@/constants/theme';
 import { CATEGORIES } from '@/domain/types';
 
-import { balanceWords, groupWords } from '../balance-words';
+import { balanceWords, groupWords, paymentWords } from '../balance-words';
 import { CATEGORY_META, tint } from '../categories';
 
 // The theme pulls in the web stylesheet, which Jest cannot read and the colors do not need.
@@ -48,5 +48,24 @@ describe('expense kinds', () => {
     expect(tint('#FFB36B', 0)).toBe('#FFB36B00');
     expect(tint('#FFB36B', 1)).toBe('#FFB36Bff');
     expect(tint('#FFB36B', 0.02)).toBe('#FFB36B05');
+  });
+});
+
+describe('money given, in words', () => {
+  const nameOf = (id: string) => ({ me: 'You', p: 'Piyush', r: 'Riya' })[id] ?? 'Someone';
+
+  it('reads from my side, in the color of what it did to the balance', () => {
+    expect(paymentWords({ fromId: 'me', toId: 'p' }, 'me', nameOf)).toEqual({
+      title: 'You gave Piyush',
+      color: 'owed',
+    });
+    expect(paymentWords({ fromId: 'p', toId: 'me' }, 'me', nameOf)).toEqual({
+      title: 'Piyush gave you',
+      color: 'owe',
+    });
+  });
+
+  it('names both people when it’s between two others', () => {
+    expect(paymentWords({ fromId: 'p', toId: 'r' }, 'me', nameOf).title).toBe('Piyush gave Riya');
   });
 });

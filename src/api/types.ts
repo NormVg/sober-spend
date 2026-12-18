@@ -6,6 +6,7 @@ import type {
   Ledger,
   Notification,
   Settlement,
+  Subscription,
   User,
   UserId,
 } from '@/domain/types';
@@ -42,6 +43,12 @@ export type NewExpense = {
   fixedShares?: Partial<Record<UserId, number>>;
 };
 
+/** A new subscription. `anchorDay` left out: the next renewal's day of the month. */
+export type NewSubscription = Pick<
+  Subscription,
+  'name' | 'amountMinor' | 'category' | 'every' | 'nextOn' | 'auto' | 'groupId'
+> & { anchorDay?: number };
+
 export type ConnectResult = { kind: 'friend'; user: User } | { kind: 'group'; group: Group };
 
 /**
@@ -76,7 +83,24 @@ export interface Api {
     withUserId: UserId;
     amountMinor: number;
     direction: 'i_paid' | 'they_paid';
+    /** What it was for, up to 80 characters. */
+    note?: string | null;
   }): Promise<Settlement>;
+  /**
+   * An expense I added between two people, where one paid it all for the other, becomes
+   * money given (a payment) in one step. Balances stay; spending drops.
+   */
+  expenseToPayment(id: string): Promise<Settlement>;
+  addSubscription(input: NewSubscription): Promise<Subscription>;
+  /** Any field alone: pause or resume, change the amount, the date… */
+  editSubscription(
+    input: Partial<NewSubscription> & { id: string; paused?: boolean },
+  ): Promise<Subscription>;
+  deleteSubscription(id: string): Promise<void>;
+  /** "Add it": records the next renewal as an expense and moves on. */
+  recordSubscription(id: string): Promise<Subscription>;
+  /** "Skip": moves on to the next renewal without recording this one. */
+  skipSubscription(id: string): Promise<Subscription>;
   /** What happened lately, newest first, with how many are still unread. */
   getNotifications(): Promise<{ notifications: Notification[]; unread: number }>;
   /** The page was open, so everything of mine is seen. */
