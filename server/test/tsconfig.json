@@ -1,0 +1,6 @@
+{
+  // Type-checks the tests with the server's own settings: npx tsc -p test
+  "extends": "../.nuxt/tsconfig.server.json",
+  "compilerOptions": { "types": ["node"] },
+  "include": ["./**/*.ts", "../vitest.config.ts", "../.nuxt/types/nitro.d.ts"]
+}
