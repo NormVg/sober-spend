@@ -51,6 +51,8 @@ export function Button({
 }: Props) {
   const fg = disabled ? Colors.faint : FG[variant];
   const inactive = disabled || loading;
+  // Text-only buttons stay text when disabled: just the faint label, no well.
+  const textOnly = variant === 'ghost' || variant === 'dangerGhost';
   return (
     <PressableScale
       scaleTo={0.97}
@@ -62,7 +64,7 @@ export function Button({
       accessibilityRole="button"
       accessibilityLabel={label}
       accessibilityState={{ disabled: inactive, busy: loading }}
-      style={[styles.base, styles[variant], disabled && styles.disabled, style]}>
+      style={[styles.base, styles[variant], disabled && !textOnly && styles.disabled, style]}>
       {loading ? (
         <>
           <ActivityIndicator color={fg} />

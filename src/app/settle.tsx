@@ -7,10 +7,10 @@ import { useLedger, useSettleUp } from '@/api';
 import { Button } from '@/components/button';
 import { Chip } from '@/components/chip';
 import { PaymentSlip } from '@/components/payment-slip';
-import { ErrorState, Loading } from '@/components/screen';
+import { EmptyState, ErrorState, Loading } from '@/components/screen';
 import { Segmented } from '@/components/segmented';
 import { SheetHeader } from '@/components/sheet-header';
-import { StickyFooter } from '@/components/sticky-footer';
+import { FooterPair, StickyFooter, footerSecondary } from '@/components/sticky-footer';
 import { showToast } from '@/components/toast';
 import { Text } from '@/components/text';
 import { Colors, Spacing } from '@/constants/theme';
@@ -40,7 +40,16 @@ export default function SettleScreen() {
       ) : friend ? (
         <SettleForm ledger={ledger} friend={friend} />
       ) : (
-        <Text style={styles.missing}>This person isn’t in your tab.</Text>
+        <EmptyState
+          art={[
+            { icon: 'person', color: Colors.faint },
+            { icon: 'settle', color: Colors.muted },
+            { icon: 'person', color: Colors.faint },
+          ]}
+          title="Not connected"
+          body="This person isn’t in your tab anymore, so there’s nothing to settle."
+          primary={{ label: 'Back to people', onPress: () => goBack('/people') }}
+        />
       )}
     </View>
   );
@@ -169,6 +178,7 @@ function SettleForm({ ledger, friend }: { ledger: Ledger; friend: User }) {
           <View style={styles.fullRow}>
             <Chip
               label={`Whole amount · ${money(owedNow)}`}
+              role="button"
               selected={false}
               onPress={() => setAmount(String(owedNow / 100))}
             />
@@ -183,25 +193,35 @@ function SettleForm({ ledger, friend }: { ledger: Ledger; friend: User }) {
       <StickyFooter>
         {canPay ? (
           recorded ? (
-            <>
+            <FooterPair
+              secondary={
+                <Button
+                  label="Done"
+                  variant="ghost"
+                  style={footerSecondary}
+                  onPress={() => goBack()}
+                />
+              }>
               <Button label={handoff.openLabel} onPress={() => void pay()} />
-              <Button label="Done" variant="secondary" onPress={() => goBack()} />
-            </>
+            </FooterPair>
           ) : (
-            <>
+            <FooterPair
+              secondary={
+                <Button
+                  label="Just record it"
+                  variant="ghost"
+                  style={footerSecondary}
+                  onPress={() => save(false)}
+                  disabled={!amountMinor || settle.isPending}
+                />
+              }>
               <Button
-                label={amountMinor ? `Pay ${money(amountMinor)}` : 'Enter an amount'}
+                label={amountMinor ? `Pay ${money(amountMinor)}` : 'Pay'}
                 onPress={() => save(true)}
                 disabled={!amountMinor}
                 loading={settle.isPending}
               />
-              <Button
-                label="Just record it"
-                variant="secondary"
-                onPress={() => save(false)}
-                disabled={!amountMinor || settle.isPending}
-              />
-            </>
+            </FooterPair>
           )
         ) : (
           <>
@@ -224,10 +244,9 @@ function SettleForm({ ledger, friend }: { ledger: Ledger; friend: User }) {
 
 const styles = StyleSheet.create({
   sheet: { flex: 1, backgroundColor: Colors.ink },
-  content: { padding: Spacing.four, gap: Spacing.four },
+  content: { padding: Spacing.four, paddingBottom: Spacing.five, gap: Spacing.four },
   block: { gap: Spacing.two },
   fullRow: { flexDirection: 'row', justifyContent: 'center' },
   hint: { textAlign: 'center' },
   footNote: { textAlign: 'center', marginBottom: Spacing.two },
-  missing: { padding: Spacing.four },
 });

@@ -15,7 +15,6 @@ export function SearchField({
   onChangeText,
   placeholder,
   inset = true,
-  raised = false,
   bare = false,
   autoFocus = false,
   onCancel,
@@ -25,9 +24,7 @@ export function SearchField({
   placeholder: string;
   /** Pad to the screen's edges (lists); off inside a form that already pads. */
   inset?: boolean;
-  /** On a surface (inside a card): one step lighter so it still reads as a field. */
-  raised?: boolean;
-  /** The first row of a card: no fill, no margins, a hairline under it. */
+  /** The first row of a picker card: no fill, no margins, a hairline under it. */
   bare?: boolean;
   autoFocus?: boolean;
   /** Shows "Cancel" beside the field: it clears the search and closes it. */
@@ -38,7 +35,6 @@ export function SearchField({
       style={[
         styles.wrap,
         !onCancel && inset && !bare && styles.inset,
-        raised && styles.raised,
         bare && styles.bare,
         onCancel && styles.grow,
       ]}>
@@ -107,7 +103,6 @@ const styles = StyleSheet.create({
   grow: { flex: 1 },
   cancel: { minHeight: 44, justifyContent: 'center' },
   cancelText: { fontFamily: Fonts.semibold, fontSize: 16, color: Colors.blush },
-  raised: { backgroundColor: Colors.surfaceHigh, margin: Spacing.two, marginBottom: 0 },
   bare: {
     backgroundColor: 'transparent',
     borderRadius: 0,

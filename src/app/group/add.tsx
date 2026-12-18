@@ -4,21 +4,18 @@ import { ScrollView, StyleSheet, View } from 'react-native';
 
 import { showError } from '@/components/dialog';
 import { useAddGroupMembers, useLedger } from '@/api';
-import { Avatar } from '@/components/avatar';
 import { Button } from '@/components/button';
-import { Icon } from '@/components/icon';
-import { PressableScale } from '@/components/motion';
+import { NoMatch, PickCard, PickRow, ShowAllRow, usePickList } from '@/components/pick-list';
 import { EmptyState, ErrorState, Loading } from '@/components/screen';
-import { SearchField } from '@/components/search-field';
 import { SheetHeader } from '@/components/sheet-header';
 import { StickyFooter } from '@/components/sticky-footer';
 import { showToast } from '@/components/toast';
 import { Text } from '@/components/text';
-import { Colors, Radius, Spacing } from '@/constants/theme';
+import { Colors, Spacing } from '@/constants/theme';
 import type { Ledger, UserId } from '@/domain/types';
+import { recentPeople } from '@/features/ledger/recent-people';
 import { goBack } from '@/lib/navigation';
 import { peopleCount } from '@/lib/plural';
-import { matchesQuery } from '@/lib/search';
 
 export default function AddPeopleScreen() {
   const { groupId } = useLocalSearchParams<{ groupId: string }>();
@@ -35,7 +32,16 @@ export default function AddPeopleScreen() {
       ) : group ? (
         <AddPeopleForm ledger={ledger} groupId={group.id} groupName={group.name} />
       ) : (
-        <Text style={styles.missing}>This group isn’t in your tab any more.</Text>
+        <EmptyState
+          art={[
+            { icon: 'person', color: Colors.faint },
+            { icon: 'group', color: Colors.muted },
+            { icon: 'person', color: Colors.faint },
+          ]}
+          title="This group is gone"
+          body="It isn’t in your tab anymore, so there’s no one to add."
+          primary={{ label: 'Back to groups', onPress: () => goBack('/groups') }}
+        />
       )}
     </View>
   );
@@ -56,17 +62,19 @@ function AddPeopleForm({
 }) {
   const add = useAddGroupMembers();
   const [picked, setPicked] = useState<UserId[]>([]);
-  const [query, setQuery] = useState('');
   const me = ledger.me.id;
   const group = ledger.groups.find((g) => g.id === groupId)!;
 
   const connected = new Set(ledger.friendIds);
   for (const g of ledger.groups) for (const id of g.memberIds) if (id !== me) connected.add(id);
   const nameOf = (id: UserId) => ledger.users[id]?.name ?? 'Someone';
-  const candidates = [...connected]
-    .filter((id) => !group.memberIds.includes(id))
-    .filter((id) => picked.includes(id) || matchesQuery(nameOf(id), query))
-    .sort((a, b) => nameOf(a).localeCompare(nameOf(b)));
+  const candidates = [...connected].filter((id) => !group.memberIds.includes(id));
+  const list = usePickList({
+    ids: candidates,
+    selected: picked,
+    rank: recentPeople(ledger.expenses, me),
+    nameOf,
+  });
 
   const toggle = (id: UserId) =>
     setPicked((p) => (p.includes(id) ? p.filter((x) => x !== id) : [...p, id]));
@@ -83,7 +91,7 @@ function AddPeopleForm({
       },
     );
 
-  if (candidates.length === 0 && picked.length === 0)
+  if (candidates.length === 0)
     return (
       <EmptyState
         art={[
@@ -108,36 +116,32 @@ function AddPeopleForm({
         keyboardShouldPersistTaps="handled"
         automaticallyAdjustKeyboardInsets
         contentContainerStyle={styles.content}>
-        {candidates.length > 0 ? (
-          <SearchField
-            value={query}
-            onChangeText={setQuery}
-            placeholder="Search your people"
-            inset={false}
-          />
-        ) : null}
-        <View style={styles.list}>
-          {candidates.map((id, i) => {
-            const included = picked.includes(id);
-            return (
-              <PressableScale
-                key={id}
-                onPress={() => toggle(id)}
-                accessibilityRole="checkbox"
-                accessibilityState={{ checked: included }}
-                accessibilityLabel={nameOf(id)}
-                style={[styles.row, i > 0 && styles.divider]}>
-                <View style={[styles.tick, included && styles.tickOn]}>
-                  {included && <Icon name="check" size={14} color={Colors.onBlush} />}
-                </View>
-                <Avatar name={nameOf(id)} image={ledger.users[id]?.image} size={30} />
-                <Text variant="bodyStrong" color={included ? 'text' : 'muted'} numberOfLines={1}>
-                  {nameOf(id)}
-                </Text>
-              </PressableScale>
-            );
-          })}
-        </View>
+        <PickCard
+          search={
+            list.searchable
+              ? {
+                  value: list.query,
+                  onChangeText: list.setQuery,
+                  placeholder: 'Search your people',
+                }
+              : undefined
+          }>
+          {list.rows.length === 0 ? <NoMatch query={list.query} /> : null}
+          {list.rows.map((id, i) => (
+            <PickRow
+              key={id}
+              label={nameOf(id)}
+              avatar={{ name: nameOf(id), image: ledger.users[id]?.image }}
+              checked={picked.includes(id)}
+              onPress={() => toggle(id)}
+              divider={i > 0}
+              entering={list.entering(id)}
+            />
+          ))}
+          {list.hidden > 0 ? (
+            <ShowAllRow total={list.total} hidden={list.hidden} onPress={list.expand} />
+          ) : null}
+        </PickCard>
         <Text variant="meta">Anyone else can join later by scanning the group’s code.</Text>
       </ScrollView>
       <StickyFooter>
@@ -154,25 +158,5 @@ function AddPeopleForm({
 
 const styles = StyleSheet.create({
   sheet: { flex: 1, backgroundColor: Colors.ink },
-  content: { padding: Spacing.four, gap: Spacing.three },
-  list: { backgroundColor: Colors.surface, borderRadius: Radius.md, borderCurve: 'continuous' },
-  row: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: Spacing.three,
-    paddingHorizontal: Spacing.three,
-    minHeight: 60,
-  },
-  divider: { borderTopWidth: StyleSheet.hairlineWidth * 2, borderTopColor: Colors.hairline },
-  tick: {
-    width: 24,
-    height: 24,
-    borderRadius: 12,
-    borderWidth: 1.5,
-    borderColor: Colors.faint,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  tickOn: { backgroundColor: Colors.blush, borderColor: Colors.blush },
-  missing: { padding: Spacing.four },
+  content: { padding: Spacing.four, paddingBottom: Spacing.five, gap: Spacing.three },
 });

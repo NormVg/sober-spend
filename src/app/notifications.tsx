@@ -119,7 +119,6 @@ function Row({ n, ledger }: { n: Notification; ledger: Ledger }) {
           <Avatar
             name={ledger.users[n.actorId]?.name ?? 'Someone'}
             image={ledger.users[n.actorId]?.image}
-            size={34}
           />
           <View style={styles.words}>
             <Text

@@ -12,10 +12,11 @@ import { Chip } from '@/components/chip';
 import { Field } from '@/components/field';
 import { Icon } from '@/components/icon';
 import { PressableScale, riseIn } from '@/components/motion';
+import { NoMatch, PickCard, PickRow, ShowAllRow, usePickList } from '@/components/pick-list';
 import { ErrorState, Loading } from '@/components/screen';
 import { Segmented } from '@/components/segmented';
 import { SheetHeader } from '@/components/sheet-header';
-import { StickyFooter } from '@/components/sticky-footer';
+import { FooterPair, StickyFooter, footerSecondary } from '@/components/sticky-footer';
 import { showToast } from '@/components/toast';
 import { Text } from '@/components/text';
 import { Colors, Fonts, Radius, Spacing } from '@/constants/theme';
@@ -30,6 +31,7 @@ import {
   expenseName,
 } from '@/domain/types';
 import { CATEGORY_META } from '@/features/ledger/categories';
+import { recentPeople } from '@/features/ledger/recent-people';
 import { PayWith, useUpiHandoff } from '@/features/upi/upi-handoff';
 import { useCurrency } from '@/features/settings/currency';
 import { lastGroupSetting, useLastGroupId } from '@/features/settings/last-group';
@@ -37,7 +39,6 @@ import { mccToCategory, parseUpiPayload, payeeName, type UpiPayment } from '@/do
 import { formatDigits, formatMoney, parseMinor } from '@/lib/money';
 import { goBack } from '@/lib/navigation';
 import { joinNames } from '@/lib/plural';
-import { SearchField } from '@/components/search-field';
 import { matchesQuery } from '@/lib/search';
 
 type Scope = { kind: 'personal' } | { kind: 'friends' } | { kind: 'group'; id: string };
@@ -255,8 +256,15 @@ function ExpenseForm({
         automaticallyAdjustKeyboardInsets
         contentContainerStyle={styles.content}>
         {payCode ? (
-          <View style={styles.payTo}>
-            <Text variant="meta" color="faint">
+          <View
+            style={styles.payTo}
+            accessible
+            accessibilityLabel={`Paying ${payee}, ${payCode.pa}`}>
+            <Text variant="label">Paying</Text>
+            <Text variant="heading" numberOfLines={1}>
+              {payee}
+            </Text>
+            <Text variant="meta" numberOfLines={2}>
               {payCode.pa}
               {payCode.note ? ` · “${payCode.note}”` : ''}
             </Text>
@@ -297,10 +305,13 @@ function ExpenseForm({
                   onPress={() => chooseScope({ kind: 'friends' })}
                 />
               )}
-              <GroupChip
-                name={selectedGroup?.name ?? null}
+              <Chip
+                label={selectedGroup?.name ?? 'Group'}
                 selected={scope.kind === 'group'}
-                open={pickingGroup}
+                expanded={pickingGroup}
+                accessibilityLabel={
+                  selectedGroup ? `${selectedGroup.name}, choose a group` : 'Choose a group'
+                }
                 onPress={() => setPickingGroup((open) => !open)}
               />
             </View>
@@ -319,7 +330,10 @@ function ExpenseForm({
           {scope.kind !== 'personal' && (
             <>
               <SplitPeople
+                // A new scope is a new list: its search, order and "Show all" start over.
+                key={scope.kind === 'group' ? scope.id : scope.kind}
                 me={me}
+                recent={recentPeople(ledger.expenses, me)}
                 candidates={candidates}
                 participants={participants}
                 onToggle={toggle}
@@ -382,29 +396,39 @@ function ExpenseForm({
       <StickyFooter>
         {payCode ? (
           recorded ? (
-            <>
+            <FooterPair
+              secondary={
+                <Button
+                  label="Done"
+                  variant="ghost"
+                  style={footerSecondary}
+                  onPress={() => goBack()}
+                />
+              }>
               <Button
                 label={handoff.openLabel}
                 onPress={() => amountMinor && void handOff(amountMinor, false)}
                 disabled={!amountMinor}
               />
-              <Button label="Done" variant="secondary" onPress={() => goBack()} />
-            </>
+            </FooterPair>
           ) : (
-            <>
+            <FooterPair
+              secondary={
+                <Button
+                  label="Just record it"
+                  variant="ghost"
+                  style={footerSecondary}
+                  onPress={() => save(false)}
+                  disabled={!canSave || add.isPending}
+                />
+              }>
               <Button
                 label={amountMinor ? `Pay ${money(amountMinor)}` : 'Pay'}
                 onPress={() => save(true)}
                 disabled={!canSave}
                 loading={add.isPending}
               />
-              <Button
-                label="Just record it"
-                variant="secondary"
-                onPress={() => save(false)}
-                disabled={!canSave || add.isPending}
-              />
-            </>
+            </FooterPair>
           )
         ) : (
           <Button
@@ -439,6 +463,9 @@ function parseShare(text: string): number | undefined {
  * Who's in, and for how much — one list. Tap a person to include them. Equally: every share
  * is worked out. Exact: type the amounts you know; everyone else is filled in automatically
  * from what's left, and the line underneath keeps the arithmetic honest.
+ *
+ * You and whoever's in come first; then the people you've split with most recently, a few
+ * at a time, with the rest behind "Show all". The search looks through everyone.
  */
 function SplitPeople({
   candidates,
@@ -453,6 +480,7 @@ function SplitPeople({
   fixed,
   hasAmount,
   me,
+  recent,
 }: {
   candidates: UserId[];
   participants: UserId[];
@@ -466,10 +494,18 @@ function SplitPeople({
   fixed: Partial<Record<UserId, number>>;
   hasAmount: boolean;
   me: UserId;
+  /** People you've split with, most recent first: the order the rest of the list takes. */
+  recent: UserId[];
 }) {
-  const [query, setQuery] = useState('');
   const currency = useCurrency();
   const money = (minor: number) => formatMoney(minor, currency.code);
+  const list = usePickList({
+    ids: candidates,
+    selected: participants,
+    keep: [me],
+    rank: recent,
+    nameOf,
+  });
   const canExact = participants.length >= 2;
   const exactMode = canExact && mode === 'exact';
   const autoIds = participants.filter((id) => fixed[id] === undefined);
@@ -522,45 +558,32 @@ function SplitPeople({
           />
         )}
       </View>
-      <View style={styles.exact}>
-        {candidates.length > 3 ? (
-          <SearchField value={query} onChangeText={setQuery} placeholder="Search people" raised />
-        ) : null}
-        {candidates
-          .filter((id) => id === me || participants.includes(id) || matchesQuery(nameOf(id), query))
-          .map((id, i) => {
-            const included = participants.includes(id);
-            const auto = fixed[id] === undefined;
-            const value = included ? share(id) : undefined;
-            return (
-              <View key={id} style={[styles.exactRow, i > 0 && styles.pickDivider]}>
-                <PressableScale
-                  onPress={() => onToggle(id)}
-                  accessibilityRole="checkbox"
-                  accessibilityState={{ checked: included }}
-                  accessibilityLabel={nameOf(id)}
-                  style={styles.person}>
-                  <View style={[styles.tick, included && styles.tickOn]}>
-                    {included && <Icon name="check" size={14} color={Colors.onBlush} />}
-                  </View>
-                  <View style={styles.exactName}>
-                    <Text
-                      variant="bodyStrong"
-                      color={included ? 'text' : 'faint'}
-                      numberOfLines={1}>
-                      {nameOf(id)}
-                    </Text>
-                    {exactMode && included && auto && value !== undefined ? (
-                      <Text variant="meta" color="faint" style={styles.autoNote}>
-                        auto · from what’s left
-                      </Text>
-                    ) : null}
-                  </View>
-                </PressableScale>
-
-                {!included ? (
-                  <Text style={styles.outText}>not in this</Text>
-                ) : exactMode ? (
+      <PickCard
+        search={
+          list.searchable
+            ? { value: list.query, onChangeText: list.setQuery, placeholder: 'Search people' }
+            : undefined
+        }>
+        {list.rows.length === 0 ? <NoMatch query={list.query} /> : null}
+        {list.rows.map((id, i) => {
+          const included = participants.includes(id);
+          const auto = fixed[id] === undefined;
+          const value = included ? share(id) : undefined;
+          return (
+            <PickRow
+              key={id}
+              label={nameOf(id)}
+              checked={included}
+              onPress={() => onToggle(id)}
+              divider={i > 0}
+              entering={list.entering(id)}
+              note={
+                exactMode && included && auto && value !== undefined
+                  ? 'auto · from what’s left'
+                  : undefined
+              }
+              trailing={
+                !included ? null : exactMode ? (
                   <View style={[styles.exactField, !auto && styles.exactFieldSet]}>
                     <Text style={styles.exactSymbol}>{currency.symbol}</Text>
                     <TextInput
@@ -575,7 +598,7 @@ function SplitPeople({
                       }
                       onChangeText={(t) => onChange(id, t.replace(/[^0-9.]/g, ''))}
                       selectTextOnFocus
-                      placeholder="—"
+                      placeholder="0"
                       placeholderTextColor={Colors.faint}
                       keyboardType="decimal-pad"
                       keyboardAppearance="dark"
@@ -586,51 +609,25 @@ function SplitPeople({
                     />
                   </View>
                 ) : (
-                  <Text style={styles.equalShare}>{value !== undefined ? money(value) : '—'}</Text>
-                )}
-              </View>
-            );
-          })}
-        {status && (
-          <Text variant="meta" color={status.color} style={styles.exactStatus}>
-            {status.text}
-          </Text>
-        )}
-      </View>
+                  // No total yet: a quiet zero holds the place the share will fill.
+                  <Text style={[styles.equalShare, value === undefined && styles.equalShareEmpty]}>
+                    {money(value ?? 0)}
+                  </Text>
+                )
+              }
+            />
+          );
+        })}
+        {list.hidden > 0 ? (
+          <ShowAllRow total={list.total} hidden={list.hidden} onPress={list.expand} />
+        ) : null}
+      </PickCard>
+      {status && (
+        <Text variant="meta" color={status.color} style={styles.exactStatus}>
+          {status.text}
+        </Text>
+      )}
     </View>
-  );
-}
-
-/**
- * The group option: one pill that opens the list, wearing the chosen group's name.
- * Closed it reads "Group"; open, the chevron turns over.
- */
-function GroupChip({
-  name,
-  selected,
-  open,
-  onPress,
-}: {
-  name: string | null;
-  selected: boolean;
-  open: boolean;
-  onPress: () => void;
-}) {
-  const fg = selected ? Colors.onBlush : Colors.text;
-  return (
-    <PressableScale
-      onPress={onPress}
-      accessibilityRole="button"
-      accessibilityState={{ expanded: open, selected }}
-      accessibilityLabel={name ? `${name}, choose a group` : 'Choose a group'}
-      style={[styles.groupChip, selected && styles.groupChipOn]}>
-      <Text style={[styles.groupLabel, { color: fg }]} numberOfLines={1}>
-        {name ?? 'Group'}
-      </Text>
-      <View style={{ transform: [{ rotate: open ? '180deg' : '0deg' }] }}>
-        <Icon name="down" size={16} color={fg} />
-      </View>
-    </PressableScale>
   );
 }
 
@@ -658,63 +655,58 @@ function GroupPicker({
   );
   return (
     <Animated.View entering={riseIn(0)} exiting={FadeOut.duration(140)} style={styles.picker}>
-      {ledger.groups.length > 1 ? (
-        <SearchField
-          value={query}
-          onChangeText={setQuery}
-          placeholder="Search groups or people"
-          bare
-        />
-      ) : null}
-      {shown.length === 0 ? (
-        <Text variant="meta" style={styles.noMatch}>
-          No group matches “{query.trim()}”.
-        </Text>
-      ) : null}
-      {shown.map((g, i) => {
-        const selected = g.id === selectedId;
-        const members = membersOf(g);
-        const who = members.length === 1 ? 'Just you' : joinNames(members);
-        return (
-          <PressableScale
-            key={g.id}
-            onPress={() => onPick(g.id)}
-            accessibilityRole="radio"
-            accessibilityState={{ selected }}
-            accessibilityLabel={`${g.name}, ${who}`}
-            style={[styles.pickRow, i > 0 && styles.pickDivider]}>
-            <AvatarStack
-              names={g.memberIds.map(nameOf)}
-              images={g.memberIds.map((id) => ledger.users[id]?.image)}
-              size={24}
-            />
-            <View style={styles.pickWords}>
-              <Text variant="bodyStrong">{g.name}</Text>
-              <Text variant="meta" numberOfLines={1}>
-                {who}
-              </Text>
-            </View>
-            {selected && <Icon name="check" size={18} color={Colors.blush} />}
-          </PressableScale>
-        );
-      })}
-      <PressableScale
-        onPress={() => router.push({ pathname: '/group/new', params: { from: 'expense' } })}
-        accessibilityRole="button"
-        accessibilityLabel="New group"
-        style={[styles.pickRow, ledger.groups.length > 0 && styles.pickDivider]}>
-        <View style={styles.newGroup}>
-          <Icon name="plus" size={16} color={Colors.muted} />
-        </View>
-        <View style={styles.pickWords}>
-          <Text variant="bodyStrong" color="muted">
-            New group
-          </Text>
-          <Text variant="meta" color="faint">
-            Start one, then split this in it
-          </Text>
-        </View>
-      </PressableScale>
+      <PickCard
+        search={
+          ledger.groups.length > 1
+            ? { value: query, onChangeText: setQuery, placeholder: 'Search groups or people' }
+            : undefined
+        }>
+        {shown.length === 0 ? <NoMatch query={query} noun="No group" /> : null}
+        {shown.map((g, i) => {
+          const selected = g.id === selectedId;
+          const members = membersOf(g);
+          const who = members.length === 1 ? 'Just you' : joinNames(members);
+          return (
+            <PressableScale
+              key={g.id}
+              onPress={() => onPick(g.id)}
+              accessibilityRole="radio"
+              accessibilityState={{ selected }}
+              accessibilityLabel={`${g.name}, ${who}`}
+              style={[styles.pickRow, i > 0 && styles.pickDivider]}>
+              <AvatarStack
+                names={g.memberIds.map(nameOf)}
+                images={g.memberIds.map((id) => ledger.users[id]?.image)}
+                size={24}
+              />
+              <View style={styles.pickWords}>
+                <Text variant="bodyStrong">{g.name}</Text>
+                <Text variant="meta" numberOfLines={1}>
+                  {who}
+                </Text>
+              </View>
+              {selected && <Icon name="check" size={18} color={Colors.blush} />}
+            </PressableScale>
+          );
+        })}
+        <PressableScale
+          onPress={() => router.push({ pathname: '/group/new', params: { from: 'expense' } })}
+          accessibilityRole="button"
+          accessibilityLabel="New group"
+          style={[styles.pickRow, ledger.groups.length > 0 && styles.pickDivider]}>
+          <View style={styles.newGroup}>
+            <Icon name="plus" size={16} color={Colors.muted} />
+          </View>
+          <View style={styles.pickWords}>
+            <Text variant="bodyStrong" color="muted">
+              New group
+            </Text>
+            <Text variant="meta" color="faint">
+              Start one, then split this in it
+            </Text>
+          </View>
+        </PressableScale>
+      </PickCard>
     </Animated.View>
   );
 }
@@ -734,32 +726,10 @@ function defaultParticipants(scope: Scope, ledger: Ledger, friendId?: string): U
 
 const styles = StyleSheet.create({
   sheet: { flex: 1, backgroundColor: Colors.ink },
-  content: { paddingBottom: Spacing.four },
+  content: { paddingBottom: Spacing.five },
   body: { padding: Spacing.four, gap: Spacing.four },
   block: { gap: Spacing.two },
-  payWithHeading: { gap: Spacing.one, marginBottom: Spacing.one },
-  appChoice: {
-    minHeight: 68,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: Spacing.three,
-    paddingHorizontal: Spacing.three,
-    borderRadius: Radius.md,
-    borderCurve: 'continuous',
-    backgroundColor: Colors.surface,
-  },
-  appChoiceMark: {
-    width: 38,
-    height: 38,
-    borderRadius: 19,
-    borderCurve: 'continuous',
-    backgroundColor: Colors.surfaceHigh,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  appChoiceWords: { flex: 1, gap: 2 },
-  hiddenQr: { position: 'absolute', left: -9999, top: 0, opacity: 0 },
-  payTo: { paddingHorizontal: Spacing.four, paddingTop: Spacing.two },
+  payTo: { paddingHorizontal: Spacing.four, paddingTop: Spacing.two, gap: Spacing.one },
   note: {
     padding: Spacing.three,
     borderRadius: Radius.md,
@@ -768,27 +738,7 @@ const styles = StyleSheet.create({
   },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.two },
   splitRow: { flexDirection: 'row', gap: Spacing.two },
-  groupChip: {
-    flexShrink: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    minHeight: 40,
-    paddingLeft: 14,
-    paddingRight: 12,
-    borderRadius: Radius.pill,
-    borderCurve: 'continuous',
-    backgroundColor: Colors.surface,
-  },
-  groupChipOn: { backgroundColor: Colors.blush },
-  groupLabel: { fontFamily: Fonts.semibold, fontSize: 15, letterSpacing: -0.1 },
-  picker: {
-    marginTop: Spacing.two,
-    backgroundColor: Colors.surface,
-    borderRadius: Radius.md,
-    borderCurve: 'continuous',
-    overflow: 'hidden',
-  },
+  picker: { marginTop: Spacing.two },
   pickRow: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -809,42 +759,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  noMatch: { padding: Spacing.three },
-  exact: { backgroundColor: Colors.surface, borderRadius: Radius.md, borderCurve: 'continuous' },
-  exactRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: Spacing.three,
-    paddingLeft: Spacing.three,
-    paddingRight: Spacing.two,
-    minHeight: 60,
-  },
-  exactName: { flex: 1, gap: 1 },
-  autoNote: { fontSize: 12 },
   splitHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  person: {
-    flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: Spacing.three,
-    minHeight: 56,
-  },
-  tick: {
-    width: 24,
-    height: 24,
-    borderRadius: 12,
-    borderWidth: 1.5,
-    borderColor: Colors.faint,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  tickOn: { backgroundColor: Colors.blush, borderColor: Colors.blush },
-  outText: {
-    fontFamily: Fonts.medium,
-    fontSize: 13,
-    color: Colors.faint,
-    paddingRight: Spacing.two,
-  },
   equalShare: {
     fontFamily: Fonts.bold,
     fontSize: 18,
@@ -852,6 +767,7 @@ const styles = StyleSheet.create({
     fontVariant: ['tabular-nums'],
     paddingRight: Spacing.two,
   },
+  equalShareEmpty: { color: Colors.faint },
   exactField: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -875,5 +791,5 @@ const styles = StyleSheet.create({
     padding: 0,
   },
   exactInputAuto: { color: Colors.muted },
-  exactStatus: { paddingHorizontal: Spacing.three, paddingVertical: 12 },
+  exactStatus: { paddingHorizontal: Spacing.three },
 });
