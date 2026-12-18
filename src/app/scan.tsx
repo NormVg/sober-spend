@@ -8,7 +8,7 @@ import { Field } from '@/components/field';
 import { SheetHeader } from '@/components/sheet-header';
 import { Text } from '@/components/text';
 import { Colors, Radius, Spacing } from '@/constants/theme';
-import { parseUpiPayload } from '@/domain/upi';
+import { cardCode, parseUpiPayload } from '@/domain/upi';
 import { useConnectFlow } from '@/features/connect/use-connect-flow';
 import { canScanFromPhoto, scanQrFromPhoto } from '@/features/scan/photo-qr';
 
@@ -26,10 +26,11 @@ export default function ScanScreen() {
 
   /**
    * A payment code opens the expense form with it filled in; anything else is read as a
-   * friend's or a group's code.
+   * friend's or a group's code. A Sober Spend card is both: here it adds the friend (paying
+   * them is one tap away on their page, from Settle up).
    */
   const open = (text: string) => {
-    if (parseUpiPayload(text)) {
+    if (parseUpiPayload(text) && !cardCode(text)) {
       router.replace({ pathname: '/expense/new', params: { code: text } });
       return true;
     }

@@ -4,6 +4,8 @@
  * Format: https://soberspend.taohq.org/app/connect/<CODE>, where CODE is a user code (U-…)
  * or group invite (G-…). The older soberspend://connect/<CODE> deep link is still accepted.
  */
+import { cardCode } from '@/domain/upi';
+
 export const LINK_ORIGIN = 'https://soberspend.taohq.org';
 const WEB_PATH = /^https?:\/\/[^/]+\/app\/connect\//i;
 const APP_PREFIX = 'soberspend://connect/';
@@ -15,6 +17,9 @@ export function encodeConnectPayload(code: string): string {
 
 /** Accepts a scanned link (web or app) or a typed code. Returns the normalized code or null. */
 export function parseConnectPayload(raw: string): string | null {
+  // A person's card QR is a UPI payment code with their friend code in its note.
+  const fromCard = cardCode(raw);
+  if (fromCard) return fromCard;
   let value = raw.trim();
   if (value.toLowerCase().startsWith(APP_PREFIX)) value = value.slice(APP_PREFIX.length);
   else if (WEB_PATH.test(value)) value = value.replace(WEB_PATH, '').split(/[?#/]/)[0] ?? '';

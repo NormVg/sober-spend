@@ -1,6 +1,7 @@
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { Colors, Fonts, Radius, Spacing } from '@/constants/theme';
+import { payMeUri } from '@/domain/upi';
 import { encodeConnectPayload } from '@/lib/qr-payload';
 
 import { QRCode } from './qr-code';
@@ -11,28 +12,25 @@ const NOTCH = 22;
 /**
  * A ticket: name and QR on top, a perforated tear line with punched notches, and the
  * code on the stub. Used for a person's own code and for group invites.
+ *
+ * With a UPI ID the QR does both jobs: any UPI app reads it as a payment to this person,
+ * and Sober Spend reads the friend code from it (`payMeUri`). Without one it's the join link.
  */
 export function Pass({
   eyebrow,
   name,
   code,
   upiId,
-  payQr,
   onPressCode,
 }: {
   eyebrow: string;
   name: string;
   code: string;
-  /** Shown under the name, so the person holding the pass can be paid. */
+  /** Makes the QR payable from any UPI app too, and is shown under the name. */
   upiId?: string | null;
-  /**
-   * When set, the pass is for paying: the QR is this UPI payment code (any UPI app reads it)
-   * and the stub shows the UPI ID instead of the friend code.
-   */
-  payQr?: string;
   onPressCode?: () => void;
 }) {
-  const stub = payQr && upiId ? upiId : code;
+  const qr = upiId ? payMeUri(upiId, name, code) : encodeConnectPayload(code);
   return (
     <View style={styles.ticket}>
       <View style={styles.top}>
@@ -40,18 +38,13 @@ export function Pass({
         <Text style={styles.name} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6}>
           {name}
         </Text>
-        {upiId && !payQr ? (
+        {upiId ? (
           <Text style={styles.upi} numberOfLines={1} accessibilityLabel={`UPI ID ${upiId}`}>
             UPI · {upiId}
           </Text>
         ) : null}
         <View style={styles.qr}>
-          <QRCode
-            value={payQr ?? encodeConnectPayload(code)}
-            size={208}
-            fg={Colors.ink}
-            bg={Colors.blush}
-          />
+          <QRCode value={qr} size={208} fg={Colors.ink} bg={Colors.blush} />
         </View>
       </View>
 
@@ -65,14 +58,9 @@ export function Pass({
         onPress={onPressCode}
         disabled={!onPressCode}
         accessibilityRole="button"
-        accessibilityLabel={`${payQr ? 'UPI ID' : 'Code'} ${stub}${onPressCode ? ', double tap to copy' : ''}`}
+        accessibilityLabel={`Code ${code}${onPressCode ? ', double tap to copy' : ''}`}
         style={({ pressed }) => [styles.stub, pressed && { opacity: 0.6 }]}>
-        <Text
-          style={[styles.code, payQr ? styles.codeUpi : null]}
-          numberOfLines={1}
-          adjustsFontSizeToFit>
-          {stub}
-        </Text>
+        <Text style={styles.code}>{code}</Text>
         {onPressCode && <Text style={styles.hint}>tap to copy</Text>}
       </Pressable>
     </View>
@@ -105,7 +93,6 @@ const styles = StyleSheet.create({
     opacity: 0.7,
   },
   qr: { alignSelf: 'center', marginTop: Spacing.three },
-  codeUpi: { fontSize: 22, lineHeight: 28, letterSpacing: 0 },
   tear: { height: NOTCH, flexDirection: 'row', alignItems: 'center' },
   notch: { width: NOTCH, height: NOTCH, borderRadius: NOTCH / 2, backgroundColor: Colors.ink },
   notchLeft: { marginLeft: -NOTCH / 2 },

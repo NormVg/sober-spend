@@ -3,11 +3,18 @@
     <div v-if="ledger" class="you">
       <div class="pass-col">
         <AppPass
-          eyebrow="Scan to split with"
+          :eyebrow="ledger.me.upiId ? 'Scan to split with or pay' : 'Scan to split with'"
           :name="ledger.me.name"
           :code="ledger.me.code"
+          :upi-id="ledger.me.upiId"
           @copy="copy(ledger.me.code, 'Code copied')" />
-        <p class="meta center">Friends scan this with their phone’s camera, or type your code.</p>
+        <p class="meta center">
+          {{
+            ledger.me.upiId
+              ? 'Scan it in Sober Spend to split with you, or in any UPI app to pay you.'
+              : 'Friends scan this with their phone’s camera, or type your code.'
+          }}
+        </p>
       </div>
 
       <div class="settings">

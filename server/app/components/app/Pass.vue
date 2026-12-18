@@ -2,8 +2,13 @@
   <div class="ticket">
     <div class="top">
       <p class="eyebrow">{{ eyebrow }}</p>
-      <p class="name">{{ name }}</p>
-      <div class="qr"><AppQr :value="connectLink(code)" :label="`QR code for ${name}`" /></div>
+      <p class="name" :class="{ 'with-upi': upiId }">{{ name }}</p>
+      <p v-if="upiId" class="upi">UPI · {{ upiId }}</p>
+      <div class="qr">
+        <AppQr
+          :value="upiId ? payMeUri(upiId, name, code) : connectLink(code)"
+          :label="`QR code for ${name}`" />
+      </div>
     </div>
     <div class="tear" aria-hidden="true">
       <span class="notch l" /><span class="perf" /><span class="notch r" />
@@ -16,8 +21,14 @@
 </template>
 
 <script setup lang="ts">
-/** A ticket: a name and its QR, a perforated tear, and the code on the stub. */
-defineProps<{ eyebrow: string; name: string; code: string }>();
+import { payMeUri } from '#domain/upi';
+
+/**
+ * A ticket: a name and its QR, a perforated tear, and the code on the stub. With a UPI ID
+ * the QR does both jobs: any UPI app pays the person, and Sober Spend reads the friend code
+ * from its note (the same code as the phone app's card).
+ */
+defineProps<{ eyebrow: string; name: string; code: string; upiId?: string | null }>();
 defineEmits<{ copy: [] }>();
 </script>
 
@@ -46,6 +57,18 @@ defineEmits<{ copy: [] }>();
   font-size: 30px;
   line-height: 1.1;
   letter-spacing: -0.04em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.name.with-upi {
+  margin-bottom: 4px;
+}
+.upi {
+  margin: 0 0 18px;
+  font-weight: 600;
+  font-size: 14px;
+  opacity: 0.72;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;

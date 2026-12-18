@@ -7,6 +7,7 @@ import {
   normalizeUpiId,
   friendPayment,
   payMeUri,
+  cardCode,
   UPI_APPS,
   upiAppLabel,
   upiAppUri,
@@ -234,5 +235,31 @@ describe('payMeUri', () => {
     expect(p?.pa).toBe('riya@okhdfc');
     expect(p?.merchant).toBe(false);
     expect(p?.amountMinor).toBeNull();
+  });
+});
+
+describe('card QR: one code to pay or to split', () => {
+  const uri = payMeUri('riya@okhdfc', 'Riya Sharma', 'U-D24N97');
+
+  it('is a plain person’s payment for UPI apps, with the code in the note', () => {
+    expect(uri).toBe(
+      'upi://pay?pa=riya@okhdfc&pn=Riya%20Sharma&cu=INR&tn=Sober%20Spend%20U-D24N97',
+    );
+    const p = parseUpiPayload(uri);
+    expect(p?.pa).toBe('riya@okhdfc');
+    expect(p?.merchant).toBe(false);
+    expect(p?.amountMinor).toBeNull();
+  });
+
+  it('gives Sober Spend the friend code', () => {
+    expect(cardCode(uri)).toBe('U-D24N97');
+    expect(cardCode('UPI://PAY?pa=riya@okhdfc&tn=sober%20spend%20u-d24n97')).toBe('U-D24N97');
+  });
+
+  it('ignores every other payment code', () => {
+    expect(cardCode('upi://pay?pa=shop@ybl&pn=Shop&tn=Order%20U-D24N97')).toBeNull();
+    expect(cardCode('upi://pay?pa=shop@ybl&pn=Shop')).toBeNull();
+    expect(cardCode('upi://pay?pa=x@y&tn=Sober%20Spend%20G-FLAT4B')).toBeNull();
+    expect(cardCode('https://soberspend.taohq.org/app/connect/U-D24N97')).toBeNull();
   });
 });

@@ -87,12 +87,24 @@ export function friendPayment(upiId: string, name: string, amountMinor: number):
   };
 }
 
+const CARD_NOTE = 'Sober Spend ';
+const CARD_CODE = /^Sober Spend (U-[A-Z0-9]{4,12})$/i;
+
 /**
- * The code someone scans with any UPI app to pay you: your UPI ID and name, and no amount,
- * as a person's own QR carries (the payer types it).
+ * Your card's one QR. Any UPI app reads it as a plain payment to you (UPI ID and name, no
+ * amount: the payer types it). Sober Spend reads your friend code from its note (`tn`), a
+ * standard field every UPI app accepts, so the same code adds you as a friend there.
  */
-export function payMeUri(upiId: string, name: string): string {
-  return `upi://pay?pa=${encodeURIComponent(upiId).replace(/%40/g, '@')}&pn=${encodeURIComponent(name)}&cu=INR`;
+export function payMeUri(upiId: string, name: string, code?: string): string {
+  const note = code ? `&tn=${encodeURIComponent(CARD_NOTE + code)}` : '';
+  return `upi://pay?pa=${encodeURIComponent(upiId).replace(/%40/g, '@')}&pn=${encodeURIComponent(name)}&cu=INR${note}`;
+}
+
+/** The friend code on a Sober Spend card's payment QR, or null for any other code. */
+export function cardCode(raw: string): string | null {
+  const note = parseUpiPayload(raw)?.note?.trim();
+  const match = note ? CARD_CODE.exec(note) : null;
+  return match?.[1] ? match[1].toUpperCase() : null;
 }
 
 /** Reads a scanned payment code. Null when the string isn't a valid UPI payment. */

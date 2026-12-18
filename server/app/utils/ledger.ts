@@ -4,6 +4,7 @@
  */
 import type { Category, Expense, Ledger, UserId } from '#domain/types';
 import { firstName, impactOf } from '#domain/views';
+import { cardCode } from '#domain/upi';
 
 export { CATEGORIES, expenseName } from '#domain/types';
 export type {
@@ -157,6 +158,9 @@ export function groupByDay<T>(items: T[], at: (item: T) => string) {
 
 /** A scanned link (web or app) or a typed code → the normalized code, or null. */
 export function parseConnectCode(raw: string): string | null {
+  // A person's card QR is a UPI payment code with their friend code in its note.
+  const fromCard = cardCode(raw);
+  if (fromCard) return fromCard;
   let value = raw.trim();
   if (value.toLowerCase().startsWith('soberspend://connect/')) value = value.slice(21);
   else if (/^https?:\/\/[^/]+\/app\/connect\//i.test(value))

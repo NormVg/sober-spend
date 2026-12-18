@@ -1,6 +1,5 @@
 import * as Clipboard from 'expo-clipboard';
 import { router } from 'expo-router';
-import { useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 
 import { useLedger } from '@/api';
@@ -8,7 +7,6 @@ import { Avatar } from '@/components/avatar';
 import { IconButton } from '@/components/button';
 import { showToast } from '@/components/toast';
 import { Pass } from '@/components/pass';
-import { Segmented } from '@/components/segmented';
 import { ErrorState, Loading, Screen } from '@/components/screen';
 import { ActionRow } from '@/components/action-row';
 import { Icon } from '@/components/icon';
@@ -17,12 +15,9 @@ import { Text } from '@/components/text';
 import { TopBar } from '@/components/top-bar';
 import { Watermark } from '@/components/watermark';
 import { Colors, Spacing } from '@/constants/theme';
-import { payMeUri } from '@/domain/upi';
 
 export default function YouScreen() {
   const { data: ledger, error, isPending, refetch } = useLedger();
-  // Your card has two jobs: friends scan it to split with you; any UPI app scans it to pay you.
-  const [card, setCard] = useState<'split' | 'pay'>('split');
   const bar = (
     <TopBar
       title="You"
@@ -78,48 +73,23 @@ export default function YouScreen() {
           </PressableScale>
 
           <View style={styles.pass}>
-            {me.upiId ? (
-              <Segmented
-                label="Your card"
-                value={card}
-                onChange={setCard}
-                options={[
-                  { value: 'split', label: 'Split with me' },
-                  { value: 'pay', label: 'Pay me' },
-                ]}
-              />
-            ) : null}
-            {me.upiId && card === 'pay' ? (
-              <Pass
-                eyebrow="Scan with any UPI app to pay"
-                name={me.name}
-                code={me.code}
-                upiId={me.upiId}
-                payQr={payMeUri(me.upiId, me.name)}
-                onPressCode={async () => {
-                  await Clipboard.setStringAsync(me.upiId ?? '');
-                  showToast('UPI ID copied');
-                }}
-              />
-            ) : (
-              <Pass
-                eyebrow="Scan in Sober Spend to split with"
-                name={me.name}
-                code={me.code}
-                upiId={me.upiId}
-                onPressCode={async () => {
-                  await Clipboard.setStringAsync(me.code);
-                  showToast('Code copied');
-                }}
-              />
-            )}
+            <Pass
+              eyebrow={me.upiId ? 'Scan to split with or pay' : 'Scan to split with'}
+              name={me.name}
+              code={me.code}
+              upiId={me.upiId}
+              onPressCode={async () => {
+                await Clipboard.setStringAsync(me.code);
+                showToast('Code copied');
+              }}
+            />
           </View>
           {me.upiId ? null : (
             <View style={styles.settings}>
               <ActionRow
                 icon="wallet"
                 title="Add your UPI ID"
-                meta="So friends can pay you, from Sober Spend or any UPI app"
+                meta="Then your code works in any UPI app too, so friends can pay you"
                 onPress={() => router.push('/profile')}
               />
             </View>
