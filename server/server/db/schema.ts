@@ -150,3 +150,27 @@ export const notification = pgTable(
     check('notification_actor_not_recipient', sql`${t.userId} <> ${t.actorId}`),
   ],
 );
+
+/**
+ * Something you want to buy later. Private to its owner: never in the ledger others load,
+ * never shown to friends, and not served to AI apps.
+ */
+export const wishlistItem = pgTable(
+  'wishlist_item',
+  {
+    id: text().primaryKey(),
+    userId: text()
+      .notNull()
+      .references(() => user.id, { onDelete: 'cascade' }),
+    name: text().notNull(),
+    /** null when you don't know the price yet. */
+    priceMinor: integer(),
+    /** An http(s) address, when you saved where to buy it. */
+    link: text(),
+    createdAt: timestamp({ withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => [
+    index('wishlist_item_user_idx').on(t.userId, t.createdAt),
+    check('wishlist_item_price_positive', sql`${t.priceMinor} > 0`),
+  ],
+);

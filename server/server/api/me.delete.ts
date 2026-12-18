@@ -13,13 +13,14 @@ import {
   oauthRefreshToken,
   session,
   user,
+  wishlistItem,
 } from '../db/schema';
 import { requireUserId } from '../lib/session';
 
 /**
  * DELETE /api/me — delete the account. Personal data goes: name, email, photo, friend code,
  * UPI ID, sign-in accounts, sessions, AI apps' access (tokens and consents), friendships, group
- * memberships, personal expenses and the notifications sent to you.
+ * memberships, personal expenses, your wishlist and the notifications sent to you.
  * Shared expenses and settlements stay, attributed to "Deleted user", so friends' balances
  * remain correct.
  */
@@ -48,6 +49,8 @@ export default defineEventHandler(async (event) => {
     await tx.delete(friendship).where(or(eq(friendship.userA, me), eq(friendship.userB, me)));
     await tx.delete(groupMember).where(eq(groupMember.userId, me));
     await tx.delete(notification).where(eq(notification.userId, me));
+    // The user row stays (as "Deleted user"), so its cascade never runs: delete these here.
+    await tx.delete(wishlistItem).where(eq(wishlistItem.userId, me));
     // Connected AI apps lose access now, not when their tokens run out.
     await tx.delete(oauthAccessToken).where(eq(oauthAccessToken.userId, me));
     await tx.delete(oauthRefreshToken).where(eq(oauthRefreshToken.userId, me));

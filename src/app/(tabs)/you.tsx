@@ -2,7 +2,7 @@ import * as Clipboard from 'expo-clipboard';
 import { router } from 'expo-router';
 import { ScrollView, StyleSheet, View } from 'react-native';
 
-import { useLedger } from '@/api';
+import { useLedger, useWishlist } from '@/api';
 import { Avatar } from '@/components/avatar';
 import { IconButton } from '@/components/button';
 import { showToast } from '@/components/toast';
@@ -15,9 +15,13 @@ import { Text } from '@/components/text';
 import { TopBar } from '@/components/top-bar';
 import { Watermark } from '@/components/watermark';
 import { Colors, Spacing } from '@/constants/theme';
+import { useCurrency } from '@/features/settings/currency';
+import { wishlistDetail } from '@/features/wishlist/words';
 
 export default function YouScreen() {
   const { data: ledger, error, isPending, refetch } = useLedger();
+  const { data: wishlist } = useWishlist();
+  const currency = useCurrency();
   const bar = (
     <TopBar
       title="You"
@@ -94,6 +98,15 @@ export default function YouScreen() {
               />
             </View>
           )}
+
+          <View style={styles.settings}>
+            <ActionRow
+              icon="shopping"
+              title="Wishlist"
+              meta={wishlist ? wishlistDetail(wishlist, currency.code) : 'Things to buy later'}
+              onPress={() => router.push('/wishlist')}
+            />
+          </View>
 
           <View style={styles.settings}>
             <ActionRow

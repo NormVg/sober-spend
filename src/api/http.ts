@@ -78,4 +78,9 @@ export const httpApi: Api = {
   leaveGroup: (id) => request('POST', `/api/groups/${encodeURIComponent(id)}/leave`),
   getNotifications: () => request('GET', '/api/notifications'),
   markNotificationsRead: () => request('POST', '/api/notifications/read'),
+  getWishlist: () => request('GET', '/api/wishlist'),
+  addWish: (input) => request('POST', '/api/wishlist', input),
+  editWish: ({ id, ...changes }) =>
+    request('PATCH', `/api/wishlist/${encodeURIComponent(id)}`, changes),
+  removeWish: (id) => request('DELETE', `/api/wishlist/${encodeURIComponent(id)}`),
 };
