@@ -16,17 +16,21 @@ type NewNotification = {
   groupId?: string | null;
   expenseId?: string | null;
   amountMinor?: number | null;
+  label?: string | null;
 };
+
+/** Kinds about your own subscriptions: you're both the actor and the one told. */
+const SELF_KINDS = new Set<NotificationKind>(['renewed', 'due']);
 
 /**
  * What happened while you were away. Written where the thing happened, read by the person
- * it happened to: never a row for the person who did it.
+ * it happened to: never a row for the person who did it, except about their own subscriptions.
  *
  * Called after the change itself is saved, so it never fails the request: an error here would
  * tell the app the change didn't happen, and a retry would make it twice. It's logged instead.
  */
 export async function notify(rows: NewNotification[]): Promise<void> {
-  const clean = rows.filter((r) => r.userId !== r.actorId);
+  const clean = rows.filter((r) => r.userId !== r.actorId || SELF_KINDS.has(r.kind));
   if (clean.length === 0) return;
   try {
     await db
@@ -40,6 +44,7 @@ export async function notify(rows: NewNotification[]): Promise<void> {
           groupId: r.groupId ?? null,
           expenseId: r.expenseId ?? null,
           amountMinor: r.amountMinor ?? null,
+          label: r.label ?? null,
         })),
       )
       .onConflictDoNothing();
@@ -73,6 +78,7 @@ export async function notificationsFor(me: string): Promise<{
       groupId: r.groupId,
       expenseId: r.expenseId,
       amountMinor: r.amountMinor,
+      label: r.label,
       createdAt: r.createdAt.toISOString(),
       readAt: r.readAt?.toISOString() ?? null,
     })),

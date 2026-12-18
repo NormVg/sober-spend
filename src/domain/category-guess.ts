@@ -6,7 +6,7 @@
  * whole, case and accents ignored, so "Vi" is never found inside "Vikram" and "gas" never
  * inside "Gaspar". A guess is only a starting point: the person can always pick another kind.
  */
-import type { Category } from './types';
+import type { Category, Every } from './types';
 import { mccToCategory, type UpiPayment } from './upi';
 
 /** Codes the shared table leaves out but Indian counters print often. */
@@ -243,4 +243,54 @@ export function guessCategory(
     }
   }
   return weak;
+}
+
+/**
+ * Subscription brands, as whole words in order: "Netflix", "YouTube Premium", "cult.fit".
+ * Whole words only, so a shop called "Applebee's" or "Gymkhana Stores" isn't taken for one.
+ */
+const SUBSCRIPTION_BRANDS: readonly (readonly string[])[] = [
+  ['netflix'],
+  ['spotify'],
+  ['youtube', 'premium'],
+  ['prime', 'video'],
+  ['amazon', 'prime'],
+  ['hotstar'],
+  ['jiocinema'],
+  ['sonyliv'],
+  ['zee5'],
+  ['apple'],
+  ['icloud'],
+  ['google', 'play'],
+  ['chatgpt'],
+  ['openai'],
+  ['cult', 'fit'],
+  ['cultfit'],
+  ['gym'],
+];
+
+/** Merchant category codes for things that renew: streaming, digital goods, clubs. */
+const SUBSCRIPTION_MCC = new Set(['4899', '5815', '5816', '5817', '5818', '7997']);
+
+function hasPhrase(list: string[], phrase: readonly string[]): boolean {
+  return list.some((_, i) => phrase.every((word, j) => list[i + j] === word));
+}
+
+/**
+ * Whether a payment code looks like a subscription, and how often it renews; null when nothing
+ * says so. A mandate's own `recur` comes first; then a known brand or a subscription-like
+ * merchant code, which renew monthly. Only a hint: the person sets Repeats as they like.
+ */
+export function guessRepeats(
+  payment: Pick<UpiPayment, 'mcc' | 'pn' | 'pa' | 'note' | 'recur'>,
+): Every | null {
+  if (payment.recur) return payment.recur;
+  const handle = payment.pa.split('@')[0] ?? '';
+  for (const text of [payment.pn, handle, payment.note]) {
+    if (!text) continue;
+    const list = words(text);
+    if (SUBSCRIPTION_BRANDS.some((brand) => hasPhrase(list, brand))) return 'month';
+  }
+  if (payment.mcc && SUBSCRIPTION_MCC.has(payment.mcc)) return 'month';
+  return null;
 }

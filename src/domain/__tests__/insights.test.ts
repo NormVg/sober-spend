@@ -1,4 +1,4 @@
-import { splitEqually } from '../balances';
+import { pairBalance, spentBy, splitEqually } from '../balances';
 import {
   budgetStatus,
   comparisonRange,
@@ -7,7 +7,7 @@ import {
   spendingByCategory,
   wholePercents,
 } from '../insights';
-import type { Category, Expense } from '../types';
+import type { Category, Expense, Settlement } from '../types';
 
 let seq = 0;
 function expense(
@@ -289,5 +289,36 @@ describe('monthBar', () => {
 
   it('nothing spent: an empty bar', () => {
     expect(monthBar([], 10000)).toEqual({ segments: [], filled: 0, budgetAt: null });
+  });
+});
+
+describe('money given or got is not spending', () => {
+  it('moves the balance between two people and never the spending', () => {
+    const lunch = expense(60000, 'food', '2026-12-05T08:00:00.000Z', ['me', 'piyush']);
+    const gave: Settlement = {
+      id: 's1',
+      fromId: 'me',
+      toId: 'piyush',
+      amountMinor: 300000,
+      groupId: null,
+      note: 'Rent share',
+      createdAt: '2026-12-06T08:00:00.000Z',
+    };
+    const month = monthOf(new Date(2026, 11, 10));
+
+    // Lending ₹3,000 when ₹300 was already owed to me: he now owes ₹3,300.
+    expect(pairBalance('me', 'piyush', [lunch], []).totalMinor).toBe(30000);
+    expect(pairBalance('me', 'piyush', [lunch], [gave]).totalMinor).toBe(330000);
+
+    // Spending reads expenses only: what I gave him adds nothing to it.
+    expect(spentBy('me', [lunch], month)).toBe(30000);
+    expect(spendingByCategory('me', [lunch], month).totalMinor).toBe(30000);
+  });
+
+  it('counted a loan recorded as an expense as spending, which is why Gave exists', () => {
+    // The old way: "Lend · Piyush paid · you owe ₹3,000" was a ₹3,000 expense of mine.
+    const loan = expense(300000, 'other', '2026-12-06T08:00:00.000Z', ['piyush', 'me']);
+    loan.splits = [{ userId: 'me', shareMinor: 300000 }];
+    expect(spentBy('me', [loan], monthOf(new Date(2026, 11, 10)))).toBe(300000);
   });
 });

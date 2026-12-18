@@ -10,10 +10,19 @@
  * Nothing here can tell whether a payment happened: no UPI app reports back. The expense is
  * what the person confirms, not what the bank says.
  */
-import type { Category } from './types';
+import type { Category, Every } from './types';
 
 /** The schemes a payment QR may arrive with. Anything else isn't a payment. */
 const PAY_LINK = /^(?:upi|tez|ppe|phonepe|paytmmp):\/\/(?:upi\/)?pay(?=[?/]|$)/i;
+
+/**
+ * A UPI AutoPay mandate (`upi://mandate?…`): a standing instruction a shop asks you to approve
+ * (Netflix, a gym). It is handed over exactly as scanned, never rewritten into a payment.
+ */
+const MANDATE_LINK = /^upi:\/\/mandate(?=[?/]|$)/i;
+
+/** How often a mandate collects, as UPI spells it. Anything else isn't a subscription we track. */
+const RECUR: Record<string, Every> = { MONTHLY: 'month', YEARLY: 'year' };
 
 /** A VPA is `name@bank`. Both halves are constrained, so a mistyped one is refused outright. */
 const VPA = /^[a-z0-9._-]{2,256}@[a-z][a-z0-9.-]{1,64}$/i;
@@ -33,6 +42,10 @@ export type UpiPayment = {
   merchant: boolean;
   /** The scanned string, trimmed. */
   raw: string;
+  /** An AutoPay mandate: always handed over as scanned (`raw`), never as `upi://pay`. */
+  mandate?: boolean;
+  /** How often a mandate collects, when it says monthly or yearly. */
+  recur?: Every | null;
 };
 
 function decode(value: string): string {
@@ -107,10 +120,11 @@ export function cardCode(raw: string): string | null {
   return match?.[1] ? match[1].toUpperCase() : null;
 }
 
-/** Reads a scanned payment code. Null when the string isn't a valid UPI payment. */
+/** Reads a scanned payment code or AutoPay mandate. Null when the string is neither. */
 export function parseUpiPayload(raw: string): UpiPayment | null {
   const trimmed = raw.trim();
-  if (!PAY_LINK.test(trimmed)) return null;
+  const mandate = MANDATE_LINK.test(trimmed);
+  if (!mandate && !PAY_LINK.test(trimmed)) return null;
 
   const query = trimmed.indexOf('?');
   if (query === -1) return null;
@@ -130,7 +144,7 @@ export function parseUpiPayload(raw: string): UpiPayment | null {
   const mcc = params.get('mc')?.trim() ?? '';
   const signed = params.has('sign') || params.has('orgid');
 
-  return {
+  const payment: UpiPayment = {
     pa,
     pn: params.get('pn') || null,
     amountMinor: rupeesToMinor(params.get('am')),
@@ -138,6 +152,17 @@ export function parseUpiPayload(raw: string): UpiPayment | null {
     note: params.get('tn') || null,
     merchant: signed || (!!mcc && !/^0+$/.test(mcc)),
     raw: trimmed,
+  };
+  if (!mandate) return payment;
+  return {
+    ...payment,
+    // A mandate may give a ceiling (`mam`) rather than a fixed amount: the ceiling is the best
+    // guess at what it collects.
+    amountMinor: payment.amountMinor ?? rupeesToMinor(params.get('mam')),
+    // Only a shop asks for a mandate, and it's never rewritten.
+    merchant: true,
+    mandate: true,
+    recur: RECUR[(params.get('recur') ?? '').toUpperCase()] ?? null,
   };
 }
 
@@ -157,6 +182,9 @@ export function payeeName(payment: UpiPayment): string {
  */
 export function handoffUri(payment: UpiPayment, amountMinor: number | null = null): string {
   const amount = amountMinor && amountMinor > 0 ? amountMinor : payment.amountMinor;
+
+  // A mandate is the shop's own request to approve: exactly as scanned, never a payment link.
+  if (payment.mandate) return payment.raw;
 
   if (payment.merchant) {
     // Every parameter stays as scanned: a shop's code is validated against `sign`/`orgid`.
@@ -315,6 +343,8 @@ export function upiAppUri(
   amountMinor: number | null = null,
 ): string {
   const link = handoffUri(payment, amountMinor);
+  // A mandate isn't a payment: an app's own payment scheme would turn it into one.
+  if (payment.mandate) return link;
   const app = UPI_APPS.find((a) => a.id === id);
   const query = link.indexOf('?');
   if (!app?.scheme || app.id === 'any' || query === -1) return link;
@@ -329,6 +359,8 @@ export function upiAppUri(
  * so its signature stays valid, and the amount is typed in the UPI app instead.
  */
 export function qrSharePayload(payment: UpiPayment, amountMinor: number | null = null): string {
+  // A mandate goes into the image exactly as scanned: its amount and terms are the shop's.
+  if (payment.mandate) return payment.raw;
   // Android intent matching is case-sensitive on schemes; QRs may print UPI://.
   const raw = payment.raw.replace(/^[a-z]+:/i, (scheme) => scheme.toLowerCase());
   const queryIndex = raw.indexOf('?');

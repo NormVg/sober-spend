@@ -6,6 +6,7 @@ import { db } from '../db/client';
 import { expense, expenseSplit, group, groupMember, settlement, user } from '../db/schema';
 import { apiError } from './errors';
 import { friendIds } from './graph';
+import { listSubscriptions } from './subscriptions';
 
 /** The columns of a person anyone connected to them may see (never their email). */
 export const publicUserColumns = {
@@ -71,6 +72,7 @@ export function toSettlement(row: typeof settlement.$inferSelect): Settlement {
     toId: row.toId,
     amountMinor: row.amountMinor,
     groupId: row.groupId,
+    note: row.note,
     createdAt: row.createdAt.toISOString(),
   };
 }
@@ -95,8 +97,8 @@ export async function groupWithMembers(id: string): Promise<Group | null> {
  * Everything `me` may see: their groups, expenses in those groups or that involve them,
  * settlements in their groups or with them, and the people behind all of it.
  *
- * Four round trips: my groups; then their members, the expenses, the settlements and my
- * friends together; then the splits and the people together.
+ * Four round trips: my groups; then their members, the expenses, the settlements, my friends
+ * and my subscriptions together; then the splits and the people together.
  */
 export async function loadLedger(me: string): Promise<Ledger> {
   const groupRows = await db
@@ -123,7 +125,7 @@ export async function loadLedger(me: string): Promise<Ledger> {
     or(eq(settlement.fromId, me), eq(settlement.toId, me)),
   );
 
-  const [memberRows, expenseRows, settlementRows, direct] = await Promise.all([
+  const [memberRows, expenseRows, settlementRows, direct, subscriptions] = await Promise.all([
     groupIds.length
       ? db
           .select()
@@ -146,6 +148,8 @@ export async function loadLedger(me: string): Promise<Ledger> {
       )
       .orderBy(desc(settlement.createdAt)),
     friendIds(db, me),
+    // Mine alone: nobody else's subscriptions are ever in my ledger.
+    listSubscriptions(me),
   ]);
 
   // Everyone I can split with: direct friends and everyone in my groups (graph.connectedTo,
@@ -205,5 +209,6 @@ export async function loadLedger(me: string): Promise<Ledger> {
     groups: groupRows.map(({ group: g }) => toGroup(g, membersBy.get(g.id) ?? [])),
     expenses: expenseRows.map((e) => toExpense(e, splitsBy.get(e.id) ?? [])),
     settlements: settlementRows.map(toSettlement),
+    subscriptions,
   };
 }

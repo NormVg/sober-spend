@@ -1,4 +1,4 @@
-import { guessCategory } from '../category-guess';
+import { guessCategory, guessRepeats } from '../category-guess';
 import { parseUpiPayload } from '../upi';
 
 /** A code with just the parts a guess reads. */
@@ -85,5 +85,45 @@ describe('guessCategory', () => {
   it('reads a scanned shop code end to end', () => {
     const shop = parseUpiPayload('upi://pay?pa=swiggy.stores@axb&pn=SWIGGY&cu=INR');
     expect(shop && guessCategory(shop)).toBe('food');
+  });
+});
+
+describe('guessRepeats', () => {
+  it('takes a mandate’s own schedule first', () => {
+    const monthly = parseUpiPayload(
+      'upi://mandate?pa=shop@hdfc&pn=Corner%20Store&am=100.00&recur=MONTHLY',
+    );
+    const yearly = parseUpiPayload('upi://mandate?pa=shop@hdfc&pn=Spotify&am=100&recur=YEARLY');
+    expect(monthly && guessRepeats(monthly)).toBe('month');
+    expect(yearly && guessRepeats(yearly)).toBe('year');
+  });
+
+  it('knows subscription brands, as whole words', () => {
+    expect(guessRepeats(code('q1@ybl', 'NETFLIX'))).toBe('month');
+    expect(guessRepeats(code('q1@ybl', 'YouTube Premium'))).toBe('month');
+    expect(guessRepeats(code('q1@ybl', 'Amazon Prime'))).toBe('month');
+    expect(guessRepeats(code('q1@ybl', 'Prime Video'))).toBe('month');
+    expect(guessRepeats(code('q1@ybl', 'cult.fit'))).toBe('month');
+    expect(guessRepeats(code('q1@ybl', 'Iron Gym'))).toBe('month');
+    expect(guessRepeats(code('spotify.in@icici'))).toBe('month');
+    expect(guessRepeats(code('q1@ybl', null, 'ChatGPT Plus'))).toBe('month');
+  });
+
+  it('doesn’t find a brand inside a longer word or out of order', () => {
+    expect(guessRepeats(code('q1@ybl', 'Gymkhana Stores'))).toBeNull();
+    expect(guessRepeats(code('q1@ybl', 'Applebee Cafe'))).toBeNull();
+    expect(guessRepeats(code('q1@ybl', 'YouTube'))).toBeNull();
+    expect(guessRepeats(code('q1@ybl', 'Premium YouTube'))).toBeNull();
+    expect(guessRepeats(code('amazon@apl', 'Amazon'))).toBeNull();
+  });
+
+  it('reads subscription-like merchant codes', () => {
+    for (const mcc of ['4899', '5815', '5816', '5817', '5818', '7997'])
+      expect(guessRepeats({ ...code('x1@okaxis', 'Shop'), mcc })).toBe('month');
+    expect(guessRepeats({ ...code('x1@okaxis', 'Shop'), mcc: '5812' })).toBeNull();
+  });
+
+  it('says nothing for a plain shop', () => {
+    expect(guessRepeats(code('q1@ybl', 'Sharma Dhaba'))).toBeNull();
   });
 });
