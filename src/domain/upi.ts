@@ -87,6 +87,14 @@ export function friendPayment(upiId: string, name: string, amountMinor: number):
   };
 }
 
+/**
+ * The code someone scans with any UPI app to pay you: your UPI ID and name, and no amount,
+ * as a person's own QR carries (the payer types it).
+ */
+export function payMeUri(upiId: string, name: string): string {
+  return `upi://pay?pa=${encodeURIComponent(upiId).replace(/%40/g, '@')}&pn=${encodeURIComponent(name)}&cu=INR`;
+}
+
 /** Reads a scanned payment code. Null when the string isn't a valid UPI payment. */
 export function parseUpiPayload(raw: string): UpiPayment | null {
   const trimmed = raw.trim();

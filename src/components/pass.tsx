@@ -17,6 +17,7 @@ export function Pass({
   name,
   code,
   upiId,
+  payQr,
   onPressCode,
 }: {
   eyebrow: string;
@@ -24,8 +25,14 @@ export function Pass({
   code: string;
   /** Shown under the name, so the person holding the pass can be paid. */
   upiId?: string | null;
+  /**
+   * When set, the pass is for paying: the QR is this UPI payment code (any UPI app reads it)
+   * and the stub shows the UPI ID instead of the friend code.
+   */
+  payQr?: string;
   onPressCode?: () => void;
 }) {
+  const stub = payQr && upiId ? upiId : code;
   return (
     <View style={styles.ticket}>
       <View style={styles.top}>
@@ -33,13 +40,18 @@ export function Pass({
         <Text style={styles.name} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6}>
           {name}
         </Text>
-        {upiId ? (
+        {upiId && !payQr ? (
           <Text style={styles.upi} numberOfLines={1} accessibilityLabel={`UPI ID ${upiId}`}>
             UPI · {upiId}
           </Text>
         ) : null}
         <View style={styles.qr}>
-          <QRCode value={encodeConnectPayload(code)} size={208} fg={Colors.ink} bg={Colors.blush} />
+          <QRCode
+            value={payQr ?? encodeConnectPayload(code)}
+            size={208}
+            fg={Colors.ink}
+            bg={Colors.blush}
+          />
         </View>
       </View>
 
@@ -53,9 +65,14 @@ export function Pass({
         onPress={onPressCode}
         disabled={!onPressCode}
         accessibilityRole="button"
-        accessibilityLabel={`Code ${code}${onPressCode ? ', double tap to copy' : ''}`}
+        accessibilityLabel={`${payQr ? 'UPI ID' : 'Code'} ${stub}${onPressCode ? ', double tap to copy' : ''}`}
         style={({ pressed }) => [styles.stub, pressed && { opacity: 0.6 }]}>
-        <Text style={styles.code}>{code}</Text>
+        <Text
+          style={[styles.code, payQr ? styles.codeUpi : null]}
+          numberOfLines={1}
+          adjustsFontSizeToFit>
+          {stub}
+        </Text>
         {onPressCode && <Text style={styles.hint}>tap to copy</Text>}
       </Pressable>
     </View>
@@ -88,6 +105,7 @@ const styles = StyleSheet.create({
     opacity: 0.7,
   },
   qr: { alignSelf: 'center', marginTop: Spacing.three },
+  codeUpi: { fontSize: 22, lineHeight: 28, letterSpacing: 0 },
   tear: { height: NOTCH, flexDirection: 'row', alignItems: 'center' },
   notch: { width: NOTCH, height: NOTCH, borderRadius: NOTCH / 2, backgroundColor: Colors.ink },
   notchLeft: { marginLeft: -NOTCH / 2 },

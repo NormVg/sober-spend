@@ -6,6 +6,7 @@ import {
   qrSharePayload,
   normalizeUpiId,
   friendPayment,
+  payMeUri,
   UPI_APPS,
   upiAppLabel,
   upiAppUri,
@@ -222,5 +223,16 @@ describe('friendPayment', () => {
     expect(upiAppUri('gpay', friendPayment('riya@okhdfc', 'Riya', 60000))).toBe(
       'tez://upi/pay?pa=riya@okhdfc&pn=Riya&cu=INR&am=600.00',
     );
+  });
+});
+
+describe('payMeUri', () => {
+  it('is a plain person’s code any UPI app reads', () => {
+    const uri = payMeUri('riya@okhdfc', 'Riya Sharma');
+    expect(uri).toBe('upi://pay?pa=riya@okhdfc&pn=Riya%20Sharma&cu=INR');
+    const p = parseUpiPayload(uri);
+    expect(p?.pa).toBe('riya@okhdfc');
+    expect(p?.merchant).toBe(false);
+    expect(p?.amountMinor).toBeNull();
   });
 });
