@@ -75,3 +75,28 @@ export const useLeaveGroup = () => useLedgerMutation('leaveGroup');
 export const useSetAskBeforeJoin = () => useLedgerMutation('setAskBeforeJoin');
 export const useAcceptJoinRequest = () => useLedgerMutation('acceptJoinRequest');
 export const useDeclineJoinRequest = () => useLedgerMutation('declineJoinRequest');
+
+/** My wishlist: private, so it has its own key and never rides along with the ledger. */
+export const wishlistKey = ['wishlist'] as const;
+export function useWishlist() {
+  const { session } = useSession();
+  return useQuery({
+    queryKey: [...wishlistKey, session?.userId],
+    queryFn: () => api.getWishlist(),
+    enabled: !!session,
+  });
+}
+
+/** Wraps a wishlist call in a mutation that refreshes the wishlist when it succeeds. */
+function useWishlistMutation<K extends 'addWish' | 'editWish' | 'removeWish'>(method: K) {
+  const client = useQueryClient();
+  type Fn = Api[K] extends (...args: infer A) => Promise<infer R> ? { args: A; result: R } : never;
+  return useMutation<Fn['result'], Error, Fn['args'][0]>({
+    mutationFn: (input) => (api[method] as (i: unknown) => Promise<Fn['result']>)(input),
+    onSuccess: () => client.invalidateQueries({ queryKey: wishlistKey }),
+  });
+}
+
+export const useAddWish = () => useWishlistMutation('addWish');
+export const useEditWish = () => useWishlistMutation('editWish');
+export const useRemoveWish = () => useWishlistMutation('removeWish');

@@ -10,6 +10,7 @@ import type {
   User,
   UserId,
 } from '@/domain/types';
+import type { WishlistItem } from '@/domain/wishlist';
 
 export type ApiErrorCode =
   | 'not_found'
@@ -99,4 +100,12 @@ export interface Api {
   getNotifications(): Promise<{ notifications: Notification[]; unread: number }>;
   /** The page was open, so everything of mine is seen. */
   markNotificationsRead(): Promise<void>;
+  /** My wishlist, newest first. Private: only ever mine. */
+  getWishlist(): Promise<WishlistItem[]>;
+  addWish(input: NewWish): Promise<WishlistItem>;
+  /** Any field alone; a null price or link removes it. */
+  editWish(input: Partial<NewWish> & { id: string }): Promise<WishlistItem>;
+  removeWish(id: string): Promise<void>;
 }
+
+export type NewWish = { name: string; priceMinor: number | null; link: string | null };

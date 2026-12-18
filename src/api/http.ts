@@ -92,4 +92,9 @@ export const httpApi: Api = {
   // Every kind: this app knows how to show join requests.
   getNotifications: () => request('GET', '/api/notifications?kinds=all'),
   markNotificationsRead: () => request('POST', '/api/notifications/read'),
+  getWishlist: () => request('GET', '/api/wishlist'),
+  addWish: (input) => request('POST', '/api/wishlist', input),
+  editWish: ({ id, ...changes }) =>
+    request('PATCH', `/api/wishlist/${encodeURIComponent(id)}`, changes),
+  removeWish: (id) => request('DELETE', `/api/wishlist/${encodeURIComponent(id)}`),
 };

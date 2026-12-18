@@ -134,6 +134,9 @@ export default function RootLayout() {
               <Stack.Screen name="insights" options={sheetOptions} />
               <Stack.Screen name="expenses" options={sheetOptions} />
               <Stack.Screen name="connect/[code]" options={sheetOptions} />
+              <Stack.Screen name="wishlist" />
+              <Stack.Screen name="wishlist/[id]" options={sheetOptions} />
+              <Stack.Screen name="wishlist/bought" options={sheetOptions} />
             </Stack.Protected>
             <Stack.Protected guard={!session}>
               <Stack.Screen name="sign-in" />
