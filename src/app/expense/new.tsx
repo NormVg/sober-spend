@@ -434,30 +434,27 @@ function ExpenseForm({
                 style={styles.appChoice}>
                 <View style={styles.appChoiceMark}>
                   {payAppId === 'gpay' ? (
-                    <Icon name="google" size={22} color={Colors.text} />
+                    <Icon name="google" size={20} color={Colors.text} />
                   ) : payAppId === 'any' ? (
-                    <Icon name="wallet" size={21} color={Colors.text} />
+                    <Icon name="wallet" size={20} color={Colors.text} />
                   ) : (
                     <Text variant="bodyStrong">{payAppId === 'phonepe' ? 'Pe' : 'P'}</Text>
                   )}
                 </View>
                 <View style={styles.appChoiceWords}>
-                  <Text variant="bodyStrong">{payAppLabelText}</Text>
-                  <Text variant="meta" color="faint">
+                  <Text variant="bodyStrong" numberOfLines={1}>
+                    {androidShare && !installedApp ? 'Choose a payment app' : payAppLabelText}
+                  </Text>
+                  <Text variant="meta" color="faint" numberOfLines={1}>
                     {androidShare
                       ? installedApp
-                        ? 'Sends the payment QR to this app'
-                        : 'Choose from apps on this phone'
+                        ? 'Gets the payment QR'
+                        : 'From the apps on this phone'
                       : payAppId === 'any'
-                        ? Platform.OS === 'ios'
-                          ? 'May open another app on iPhone'
-                          : 'Choose from available UPI apps'
-                        : 'Opens this app directly'}
+                        ? 'Opens a UPI app'
+                        : 'Opens the app'}
                   </Text>
                 </View>
-                <Text variant="meta" color="muted">
-                  Change
-                </Text>
                 <Icon name="forward" size={16} color={Colors.faint} />
               </PressableScale>
               <Text variant="meta" color="faint">
@@ -876,7 +873,15 @@ const styles = StyleSheet.create({
     borderCurve: 'continuous',
     backgroundColor: Colors.surface,
   },
-  appChoiceMark: { width: 30, alignItems: 'center', justifyContent: 'center' },
+  appChoiceMark: {
+    width: 38,
+    height: 38,
+    borderRadius: 19,
+    borderCurve: 'continuous',
+    backgroundColor: Colors.surfaceHigh,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   appChoiceWords: { flex: 1, gap: 2 },
   hiddenQr: { position: 'absolute', left: -9999, top: 0, opacity: 0 },
   payTo: { paddingHorizontal: Spacing.four, paddingTop: Spacing.two },

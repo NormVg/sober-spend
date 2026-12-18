@@ -170,7 +170,7 @@ export const UPI_APPS: readonly { id: UpiAppId; label: string; scheme: string }[
   { id: 'gpay', label: 'Google Pay', scheme: 'tez://upi/pay' },
   { id: 'phonepe', label: 'PhonePe', scheme: 'phonepe://pay' },
   { id: 'paytm', label: 'Paytm', scheme: 'paytmmp://pay' },
-  { id: 'any', label: 'Any UPI app', scheme: 'upi://pay' },
+  { id: 'any', label: 'Other UPI app', scheme: 'upi://pay' },
 ];
 
 export function upiAppLabel(id: UpiAppId): string {
