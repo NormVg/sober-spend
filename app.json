@@ -58,6 +58,13 @@
           "cameraPermission": "Sober Spend uses the camera to scan payment and friend QR codes.",
           "microphonePermission": false
         }
+      ],
+      [
+        "expo-audio",
+        {
+          "enableBackgroundPlayback": false,
+          "microphonePermission": false
+        }
       ]
     ],
     "experiments": {

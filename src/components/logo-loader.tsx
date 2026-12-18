@@ -55,10 +55,11 @@ import Animated, {
   withRepeat,
   withSequence,
   withTiming,
+  type SharedValue,
 } from 'react-native-reanimated';
 import Svg, { Circle, ClipPath, Defs, Ellipse, G, Path, Rect } from 'react-native-svg';
 
-import { type Channel, loopChannels, POSE } from './logo-loader-loop';
+import { type Channel, COIN_LIFT, loopChannels, POSE } from './logo-loader-loop';
 
 // Timing and easing of each phase: see `logo-loader-loop.ts` (PHASES, RIPPLE_*, COIN_*).
 
@@ -75,6 +76,17 @@ function loop(channel: Channel) {
     }),
   );
   return withRepeat(withSequence(...steps), -1, false);
+}
+
+/** The same steps, played once, ending on the resting pose. */
+function once(channel: Channel) {
+  const steps = channel.segments.map((s) =>
+    withTiming(s.to, {
+      duration: s.ms,
+      easing: s.ease === 'in' ? EASE_IN : s.ease === 'out' ? EASE_OUT : Easing.linear,
+    }),
+  );
+  return withSequence(...steps);
 }
 
 // ── Geometry ─────────────────────────────────────────────────────────────────────────────────
@@ -134,8 +146,27 @@ const OUTER = 'translate(6 5) scale(.88)';
 /**
  * The logo, looping: the coin lifts, drops into the chai with one ripple, and a new one
  * settles in its place. With Reduce motion on, the logo holds still and only breathes.
+ *
+ * `mode`:
+ *   loop   the wait mark (default)
+ *   once   one drop, then still: money gone into the chai, "paid" (settled up). Replays when
+ *          `playKey` changes.
+ *   still  the drawn logo; with `lift` (0–1) the coin rises out of the tea as it grows, e.g.
+ *          following a pull-to-refresh.
  */
-export function LogoLoader({ size = 64, label = 'Loading' }: { size?: number; label?: string }) {
+export function LogoLoader({
+  size = 64,
+  label = 'Loading',
+  mode = 'loop',
+  playKey = 0,
+  lift,
+}: {
+  size?: number;
+  label?: string;
+  mode?: 'loop' | 'once' | 'still';
+  playKey?: number;
+  lift?: SharedValue<number>;
+}) {
   const reduced = useReducedMotion();
   // SVG ids are global on the web: keep each loader's clip its own.
   const bodyClip = `mbody-${useId().replace(/[^a-zA-Z0-9]/g, '')}`;
@@ -145,8 +176,22 @@ export function LogoLoader({ size = 64, label = 'Loading' }: { size?: number; la
   const rippleScale = useSharedValue(POSE.rippleScale);
   const rippleOpacity = useSharedValue(POSE.rippleOpacity);
   const breath = useSharedValue(1);
+  const noLift = useSharedValue(0);
+  const raise = lift ?? noLift;
 
   useEffect(() => {
+    if (mode === 'still') return;
+    if (reduced && mode === 'once') return;
+    if (mode === 'once') {
+      const channels = loopChannels();
+      coinY.set(once(channels.coinY));
+      coinOpacity.set(once(channels.coinOpacity));
+      rippleScale.set(once(channels.rippleScale));
+      rippleOpacity.set(once(channels.rippleOpacity));
+      return () => {
+        for (const v of [coinY, coinOpacity, rippleScale, rippleOpacity]) cancelAnimation(v);
+      };
+    }
     if (reduced) {
       // Opacity only, and it's on purpose, so it runs even with Reduce motion on.
       const calm = {
@@ -165,12 +210,12 @@ export function LogoLoader({ size = 64, label = 'Loading' }: { size?: number; la
     return () => {
       for (const v of [coinY, coinOpacity, rippleScale, rippleOpacity, breath]) cancelAnimation(v);
     };
-  }, [reduced, coinY, coinOpacity, rippleScale, rippleOpacity, breath]);
+  }, [mode, playKey, reduced, coinY, coinOpacity, rippleScale, rippleOpacity, breath]);
 
   const u = size / 100; // points per viewBox unit
   const coinStyle = useAnimatedStyle(() => ({
     opacity: coinOpacity.value,
-    transform: [{ translateY: coinY.value * K * u }],
+    transform: [{ translateY: (coinY.value - Math.min(1, raise.value) * COIN_LIFT * 1.6) * K * u }],
   }));
   const rippleStyle = useAnimatedStyle(() => ({
     opacity: rippleOpacity.value,
@@ -184,7 +229,7 @@ export function LogoLoader({ size = 64, label = 'Loading' }: { size?: number; la
     <Animated.View
       style={[layer, breathStyle]}
       accessible
-      accessibilityRole="progressbar"
+      accessibilityRole={mode === 'loop' ? 'progressbar' : 'image'}
       accessibilityLabel={label}>
       {/* Back: the mouth of the glass, the tea surface, the rim's back half. */}
       <Svg width={size} height={size} viewBox="0 0 100 100" style={styles.abs}>

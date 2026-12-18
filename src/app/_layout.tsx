@@ -16,6 +16,7 @@ import { Platform, StyleSheet, View } from 'react-native';
 import { DialogHost } from '@/components/dialog';
 import { ToastHost } from '@/components/toast';
 import { BootScreen } from '@/components/boot-screen';
+import { SplashIntro } from '@/components/splash-intro';
 import { DesktopShell, NarrowColumn, SheetDialog } from '@/components/desktop-shell';
 import { Colors } from '@/constants/theme';
 import { captureConnectLink, pendingConnect, usePendingConnect } from '@/features/connect/pending';
@@ -71,10 +72,15 @@ export default function RootLayout() {
     const id = setTimeout(() => setFontsTimedOut(true), 4000);
     return () => clearTimeout(id);
   }, []);
-  const ready = (fontsLoaded || !!fontError || fontsTimedOut) && !sessionPending;
+  const fontsReady = fontsLoaded || !!fontError || fontsTimedOut;
+  const ready = fontsReady && !sessionPending;
+  // Phones: the animated splash takes over from the native one (once the fonts are in, so its
+  // wordmark is drawn in Bricolage) and plays while the session is checked. The web hides the
+  // native splash when ready and shows its own boot screen until then.
+  const [introDone, setIntroDone] = useState(Platform.OS === 'web');
 
   useEffect(() => {
-    if (ready) SplashScreen.hideAsync();
+    if (ready && Platform.OS === 'web') SplashScreen.hideAsync();
   }, [ready]);
 
   // A join link that arrived before sign-in: open it now that there's a session.
@@ -87,10 +93,7 @@ export default function RootLayout() {
       router.push({ pathname: '/connect/[code]', params: { code: pending } });
   }, [session, pending, pathname]);
 
-  // Phones keep the native splash up until ready; the web shows its own boot screen.
-  if (!ready) return Platform.OS === 'web' ? <BootScreen /> : null;
-
-  return (
+  const app = (
     <QueryClientProvider client={queryClient}>
       <ThemeProvider value={navTheme}>
         <View style={desktop ? styles.full : styles.frame}>
@@ -140,6 +143,15 @@ export default function RootLayout() {
         </View>
       </ThemeProvider>
     </QueryClientProvider>
+  );
+
+  if (Platform.OS === 'web') return ready ? app : <BootScreen />;
+  if (!fontsReady) return null; // the native splash is still up
+  return (
+    <View style={styles.full}>
+      {ready ? app : null}
+      {introDone ? null : <SplashIntro ready={ready} onDone={() => setIntroDone(true)} />}
+    </View>
   );
 }
 
