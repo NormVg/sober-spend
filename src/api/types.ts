@@ -11,7 +11,14 @@ import type {
 } from '@/domain/types';
 
 export type ApiErrorCode =
-  'not_found' | 'invalid' | 'unauthorized' | 'forbidden' | 'conflict' | 'network' | 'server';
+  | 'not_found'
+  | 'invalid'
+  | 'unauthorized'
+  | 'forbidden'
+  | 'conflict'
+  | 'rate_limited'
+  | 'network'
+  | 'server';
 
 /** A failed request. `message` is written for the person using the app: show it as-is. */
 export class ApiError extends Error {
