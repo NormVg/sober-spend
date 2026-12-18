@@ -8,7 +8,7 @@ import { PressableScale } from '@/components/motion';
 import { SheetHeader } from '@/components/sheet-header';
 import { Text } from '@/components/text';
 import { Colors, Spacing } from '@/constants/theme';
-import { upiAppLabel, type UpiAppId } from '@/domain/upi';
+import { NAMED_UPI_APPS, upiAppMark, type UpiAppId } from '@/domain/upi';
 import {
   upiAppPackageSetting,
   upiAppSetting,
@@ -21,13 +21,7 @@ import {
   type InstalledUpiApp,
 } from '@/features/upi/upi-share';
 
-/** The apps we support by name, with the Android package each one is installed as. */
-const SUPPORTED: readonly { id: Exclude<UpiAppId, 'any'>; packageName: string }[] = [
-  { id: 'gpay', packageName: 'com.google.android.apps.nbu.paisa.user' },
-  { id: 'phonepe', packageName: 'com.phonepe.app' },
-  { id: 'paytm', packageName: 'net.one97.paytm' },
-];
-const SUPPORTED_PACKAGES = new Set(SUPPORTED.map((app) => app.packageName));
+const SUPPORTED_PACKAGES = new Set<string>(NAMED_UPI_APPS.map((app) => app.packageName));
 
 /** Where Pay sends a scanned payment: one short list, picked once and remembered. */
 export default function PaymentAppScreen() {
@@ -38,6 +32,7 @@ export default function PaymentAppScreen() {
   const androidShare = Platform.OS === 'android' && isUpiShareAvailable;
   const [installed, setInstalled] = useState<InstalledUpiApp[] | null>(null);
   const [otherOpen, setOtherOpen] = useState(false);
+  const [missingOpen, setMissingOpen] = useState(false);
 
   useEffect(() => {
     if (!androidShare) return;
@@ -61,6 +56,15 @@ export default function PaymentAppScreen() {
     router.back();
   };
 
+  // Named apps found on this phone come first; the rest wait behind one quiet row.
+  const namedApps = NAMED_UPI_APPS.map((app) => ({
+    app,
+    found: installed?.find((a) => a.packageName === app.packageName) ?? null,
+  }));
+  const missing = installed === null ? [] : namedApps.filter((entry) => !entry.found);
+  // Only apps with a known payment link can be aimed at on iOS.
+  const iosApps = NAMED_UPI_APPS.filter((app) => app.scheme !== null);
+
   const others = (installed ?? []).filter((app) => !SUPPORTED_PACKAGES.has(app.packageName));
   const otherSelected = androidShare
     ? others.find((app) => app.packageName === selectedPackage?.packageName)
@@ -75,33 +79,59 @@ export default function PaymentAppScreen() {
         </Text>
 
         <View accessibilityRole="radiogroup" accessibilityLabel="Payment app">
-          {SUPPORTED.map(({ id, packageName }) => {
-            const label = upiAppLabel(id);
-            if (!androidShare) {
-              return (
+          {androidShare
+            ? namedApps.map(({ app, found }) =>
+                found ? (
+                  <Choice
+                    key={app.id}
+                    mark={<AppIcon app={found} />}
+                    label={app.label}
+                    selected={selectedPackage?.packageName === app.packageName}
+                    onPress={() => choose(app.id, found)}
+                  />
+                ) : null,
+              )
+            : iosApps.map((app) => (
                 <Choice
-                  key={id}
-                  mark={<BrandMark id={id} />}
-                  label={label}
+                  key={app.id}
+                  mark={<BrandMark id={app.id} />}
+                  label={app.label}
                   meta="Opens the app"
-                  selected={selectedId === id}
-                  onPress={() => choose(id, null)}
+                  selected={selectedId === app.id}
+                  onPress={() => choose(app.id, null)}
                 />
-              );
-            }
-            const app = installed?.find((a) => a.packageName === packageName) ?? null;
-            return (
+              ))}
+
+          {androidShare && missing.length ? (
+            <>
               <Choice
-                key={id}
-                mark={app ? <AppIcon app={app} /> : <BrandMark id={id} />}
-                label={label}
-                meta={installed === null ? 'Checking…' : app ? undefined : 'Not on this phone'}
-                selected={selectedPackage?.packageName === packageName}
-                disabled={!app}
-                onPress={() => app && choose(id, app)}
+                mark={
+                  <View style={styles.mark}>
+                    <Icon name={missingOpen ? 'down' : 'forward'} size={16} color={Colors.faint} />
+                  </View>
+                }
+                label={missingOpen ? 'Hide apps not on this phone' : `Show ${missing.length} more`}
+                meta={missingOpen ? undefined : 'Not on this phone'}
+                selected={false}
+                role="button"
+                onPress={() => setMissingOpen((open) => !open)}
               />
-            );
-          })}
+              {missingOpen
+                ? missing.map(({ app }) => (
+                    <Choice
+                      key={app.id}
+                      nested
+                      mark={<BrandMark id={app.id} />}
+                      label={app.label}
+                      meta="Not on this phone"
+                      selected={false}
+                      disabled
+                      onPress={() => {}}
+                    />
+                  ))
+                : null}
+            </>
+          ) : null}
 
           {androidShare ? (
             <>
@@ -214,7 +244,7 @@ function BrandMark({ id }: { id: Exclude<UpiAppId, 'any'> }) {
         <Icon name="google" size={20} color={Colors.muted} />
       ) : (
         <Text variant="bodyStrong" color="muted">
-          {id === 'phonepe' ? 'Pe' : 'P'}
+          {upiAppMark(id)}
         </Text>
       )}
     </View>

@@ -9,6 +9,7 @@ import {
   payMeUri,
   cardCode,
   UPI_APPS,
+  NAMED_UPI_APPS,
   upiAppLabel,
   upiAppUri,
 } from '../upi';
@@ -261,5 +262,48 @@ describe('card QR: one code to pay or to split', () => {
     expect(cardCode('upi://pay?pa=shop@ybl&pn=Shop')).toBeNull();
     expect(cardCode('upi://pay?pa=x@y&tn=Sober%20Spend%20G-FLAT4B')).toBeNull();
     expect(cardCode('https://soberspend.taohq.org/app/connect/U-D24N97')).toBeNull();
+  });
+});
+
+describe('UPI_APPS', () => {
+  const clean = 'upi://pay?pa=riya@okhdfc&pn=Riya%20Sharma&cu=INR';
+
+  it('lists the named apps in the order the picker shows them', () => {
+    expect(UPI_APPS.map((app) => app.id)).toEqual([
+      'gpay',
+      'phonepe',
+      'paytm',
+      'supermoney',
+      'navi',
+      'slice',
+      'cred',
+      'amazonpay',
+      'mobikwik',
+      'bhim',
+      'any',
+    ]);
+  });
+
+  it('gives every named app a label, a mark and its own package', () => {
+    for (const app of NAMED_UPI_APPS) {
+      expect(upiAppLabel(app.id)).toBe(app.label);
+      expect(app.mark.length).toBeGreaterThan(0);
+      expect(app.packageName).toMatch(/^[a-z0-9_.]+$/i);
+    }
+    expect(new Set(NAMED_UPI_APPS.map((a) => a.packageName)).size).toBe(NAMED_UPI_APPS.length);
+  });
+
+  it('aims a link at the apps whose payment scheme is known', () => {
+    const p = parseUpiPayload(PERSON)!;
+    expect(upiAppUri('gpay', p)).toBe(clean.replace('upi://pay', 'tez://upi/pay'));
+    expect(upiAppUri('phonepe', p)).toBe(clean.replace('upi://pay', 'phonepe://pay'));
+    expect(upiAppUri('paytm', p)).toBe(clean.replace('upi://pay', 'paytmmp://pay'));
+  });
+
+  it('never invents a scheme: other apps get the plain upi link', () => {
+    const p = parseUpiPayload(PERSON)!;
+    for (const app of UPI_APPS.filter((a) => a.scheme === null || a.id === 'any')) {
+      expect(upiAppUri(app.id, p)).toBe(clean);
+    }
   });
 });

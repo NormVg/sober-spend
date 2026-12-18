@@ -13,6 +13,11 @@ const UPI_PACKAGES = [
   'net.one97.paytm', // Paytm
   'in.org.npci.upiapp', // BHIM
   'in.amazon.mShop.android.shopping', // Amazon Pay
+  'money.super.payments', // super.money
+  'com.naviapp', // Navi
+  'indwin.c3.shareapp', // slice
+  'com.dreamplug.androidapp', // CRED
+  'com.mobikwik_new', // MobiKwik
 ];
 
 module.exports = function withUpiQueries(config) {
