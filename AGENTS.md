@@ -157,7 +157,13 @@ A ledger in the dark: calm, precise, professional. Dark only; identical on iOS a
   zoom-ins. Ease-out-quint glides (`Curves.move`, 280ms), presses dip to 0.97–0.98 in 110ms, rows
   fade up with ≤35ms stagger, user-triggered motion under 300ms. Reanimated: write shared values
   with `.set()` (React Compiler).
-- **States**: loading is a breathing skeleton (`Loading`), not a spinner. Empty pages use
+- **The logo loader** (`LogoLoader`, `src/components/logo-loader.tsx`): the brand mark redrawn in
+  SVG, the rupee dropping into the chai on a seamless 1.8s loop (timings in `logo-loader-loop.ts`).
+  It is the app's only wait mark: full-screen waits (web boot screen, the first moment of
+  `Loading`, the sign-in logo while Google opens). Never a spinner; in-button waits keep their
+  label ("Saving…"). Reduce motion: the mark holds still and breathes.
+- **States**: loading (`Loading`) shows the logo loader alone for its first 600ms, then a breathing
+  skeleton of the rows that are coming, so quick loads never flash grey bones. Empty pages use
   `EmptyState` with tile art, one line on what belongs here, and a primary + secondary action.
   Every list has pull to reload (`Refresh`).
 - Restraint: no gradients, no shadows, no glass.
