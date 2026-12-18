@@ -1,18 +1,10 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { type ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
-import Animated, {
-  cancelAnimation,
-  FadeIn,
-  useAnimatedStyle,
-  useSharedValue,
-  withRepeat,
-  withSequence,
-  withTiming,
-} from 'react-native-reanimated';
+import Animated, { FadeIn } from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Svg, { Path } from 'react-native-svg';
 
-import { Colors, Radius, Spacing } from '@/constants/theme';
+import { Colors, Spacing } from '@/constants/theme';
 
 import { Button } from './button';
 import { type IconName } from './icon';
@@ -30,65 +22,15 @@ export function Screen({ children }: { children: ReactNode }) {
   );
 }
 
-/** How long a load shows only the logo loader before the skeleton takes over. */
-const SKELETON_AFTER_MS = 600;
-
 /**
- * Loading: for the first moment, the logo loader alone, so a quick load never flashes grey
- * bones. If it's still loading after that, the skeleton fades in: the rows that are coming,
- * breathing softly, so the page doesn't jump when they land.
+ * Loading: the logo loader, looping (the coin drops into the chai again and again) until the
+ * page is ready, in the space the page will fill. It fades in so a very quick load barely
+ * shows it. `rows` is kept so call sites don't change; nothing uses it now.
  */
-export function Loading({ rows = 6 }: { rows?: number }) {
-  const [slow, setSlow] = useState(false);
-  useEffect(() => {
-    const id = setTimeout(() => setSlow(true), SKELETON_AFTER_MS);
-    return () => clearTimeout(id);
-  }, []);
-
-  if (!slow)
-    return (
-      <View style={styles.loader}>
-        <LogoLoader size={48} />
-      </View>
-    );
+export function Loading(_: { rows?: number }) {
   return (
-    <Animated.View entering={nativeOnly(FadeIn.duration(200))}>
-      <Skeleton rows={rows} />
-    </Animated.View>
-  );
-}
-
-function Skeleton({ rows }: { rows: number }) {
-  const pulse = useSharedValue(0.5);
-  useEffect(() => {
-    pulse.set(
-      withRepeat(
-        withSequence(withTiming(1, { duration: 700 }), withTiming(0.5, { duration: 700 })),
-        -1,
-      ),
-    );
-    return () => cancelAnimation(pulse);
-  }, [pulse]);
-  const breathe = useAnimatedStyle(() => ({ opacity: pulse.value }));
-
-  return (
-    <Animated.View
-      style={[styles.skeleton, breathe]}
-      accessibilityLabel="Loading"
-      accessibilityRole="progressbar">
-      <View style={[styles.bone, { width: 120, height: 12, marginBottom: Spacing.three }]} />
-      <View
-        style={[styles.bone, { width: '70%', height: 64, alignSelf: 'flex-end', marginBottom: 40 }]}
-      />
-      {Array.from({ length: rows }, (_, i) => (
-        <View key={i} style={styles.boneRow}>
-          <View style={{ flex: 1, gap: 8 }}>
-            <View style={[styles.bone, { width: `${55 - (i % 3) * 10}%`, height: 14 }]} />
-            <View style={[styles.bone, { width: '30%', height: 10 }]} />
-          </View>
-          <View style={[styles.bone, { width: 64, height: 22 }]} />
-        </View>
-      ))}
+    <Animated.View entering={nativeOnly(FadeIn.duration(200))} style={styles.loader}>
+      <LogoLoader size={64} />
     </Animated.View>
   );
 }
@@ -221,14 +163,6 @@ export function ErrorState({ error, onRetry }: { error: Error; onRetry: () => vo
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: Colors.ink },
   loader: { alignItems: 'center', paddingTop: Spacing.six + Spacing.five },
-  skeleton: { paddingHorizontal: Spacing.four, paddingTop: Spacing.four },
-  bone: { backgroundColor: Colors.surface, borderRadius: Radius.sm, borderCurve: 'continuous' },
-  boneRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: Spacing.three,
-    paddingVertical: 14,
-  },
   empty: {
     alignItems: 'center',
     paddingHorizontal: Spacing.four,

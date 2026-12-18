@@ -162,9 +162,8 @@ A ledger in the dark: calm, precise, professional. Dark only; identical on iOS a
   It is the app's only wait mark: full-screen waits (web boot screen, the first moment of
   `Loading`, the sign-in logo while Google opens). Never a spinner; in-button waits keep their
   label ("Saving…"). Reduce motion: the mark holds still and breathes.
-- **States**: loading (`Loading`) shows the logo loader alone for its first 600ms, then a breathing
-  skeleton of the rows that are coming, so quick loads never flash grey bones. Empty pages use
-  `EmptyState` with tile art, one line on what belongs here, and a primary + secondary action.
+- **States**: loading (`Loading`) is the logo loader, looping until the page is ready (no skeletons).
+  Empty pages use `EmptyState` with tile art, one line on what belongs here, and a primary + secondary action.
   Every list has pull to reload (`Refresh`).
 - Restraint: no gradients, no shadows, no glass.
 

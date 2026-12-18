@@ -335,13 +335,12 @@ const SUCCESSES = [
   },
 ];
 
-/** A page loading, replayed: the logo for its first 600ms, then the skeleton of the rows. */
+/** A page loading: the logo loops for as long as it takes. */
 function LoadingDemo() {
-  const beat = useBeat(3200);
   return (
     <View style={styles.screen}>
       <SheetHeader title="Loading" />
-      <Loading key={beat} rows={7} />
+      <Loading />
     </View>
   );
 }
