@@ -9,11 +9,7 @@ export default function NotFoundScreen() {
     <Screen>
       <TopBar back />
       <EmptyState
-        art={[
-          { icon: 'scan', color: '#9A8990' },
-          { icon: 'tab', color: '#FFD3DE' },
-          { icon: 'scan', color: '#9A8990' },
-        ]}
+        scene="torn"
         title="Nothing at this link"
         body="The link may be old or mistyped. Scan the code again, or go home."
         primary={{ label: 'Go home', icon: 'home', onPress: () => router.replace('/') }}

@@ -26,11 +26,7 @@ export default function SettleScreen() {
         <MoneyForm ledger={ledger} kind="settle" friendId={friend.id} />
       ) : (
         <EmptyState
-          art={[
-            { icon: 'person', color: Colors.faint },
-            { icon: 'settle', color: Colors.muted },
-            { icon: 'person', color: Colors.faint },
-          ]}
+          scene="people"
           title="Not connected"
           body="You’re not connected with this person anymore, so there’s nothing to settle."
           primary={{ label: 'Back to people', onPress: () => goBack('/people') }}

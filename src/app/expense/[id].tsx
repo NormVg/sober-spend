@@ -60,6 +60,7 @@ export default function ExpenseScreen() {
       <Screen>
         <TopBar back />
         <EmptyState
+          scene="torn"
           title="This expense was deleted"
           body="It no longer counts toward anyone’s balance."
           primary={{ label: 'Back', icon: 'back', onPress: () => goBack() }}

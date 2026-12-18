@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { FlatList, StyleSheet, View } from 'react-native';
 
 import { useLedger } from '@/api';
-import { Avatar, personColor } from '@/components/avatar';
+import { Avatar } from '@/components/avatar';
 import { ActionRow } from '@/components/action-row';
 import { IconButton } from '@/components/button';
 import { Hero } from '@/components/hero';
@@ -154,11 +154,7 @@ export default function PeopleScreen() {
             </Text>
           ) : (
             <EmptyState
-              art={[
-                { icon: 'person', color: personColor('Aman') },
-                { icon: 'scan', color: '#FFD3DE' },
-                { icon: 'person', color: personColor('Zoya') },
-              ]}
+              scene="people"
               title="No one to split with yet"
               body="Scan a friend’s code, or have them scan yours. Your balance with each person shows here."
               primary={{

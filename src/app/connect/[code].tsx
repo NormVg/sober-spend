@@ -48,11 +48,7 @@ export default function ConnectScreen() {
     return (
       <Shell title="Connect">
         <EmptyState
-          art={[
-            { icon: 'scan', color: Colors.faint },
-            { icon: 'qr', color: Colors.muted },
-            { icon: 'scan', color: Colors.faint },
-          ]}
+          scene="code"
           title="That isn’t a Sober Spend code"
           body="Codes look like U-7KQ2MX or G-FLAT4B."
           primary={{ label: 'Scan a code', icon: 'scan', onPress: () => router.replace('/scan') }}
@@ -78,11 +74,7 @@ export default function ConnectScreen() {
           <ErrorState error={error} onRetry={() => void preview.refetch()} />
         ) : (
           <EmptyState
-            art={[
-              { icon: 'scan', color: Colors.faint },
-              { icon: 'qr', color: Colors.muted },
-              { icon: 'scan', color: Colors.faint },
-            ]}
+            scene="code"
             title="Couldn’t open this code"
             body={error.message}
             primary={{

@@ -75,11 +75,7 @@ export default function GroupScreen() {
       <Screen>
         {bar}
         <EmptyState
-          art={[
-            { icon: 'group', color: Colors.faint },
-            { icon: 'group', color: Colors.muted },
-            { icon: 'group', color: Colors.faint },
-          ]}
+          scene="torn"
           title="Group not found"
           body="You may have left it, or it was removed. Scan its code to join again."
           primary={{

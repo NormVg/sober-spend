@@ -48,6 +48,7 @@ export default function SubscriptionSheet() {
         <SubscriptionForm ledger={ledger} existing={existing} />
       ) : (
         <EmptyState
+          scene="torn"
           title="This subscription is gone"
           body="It was deleted. Expenses it added stay in your tab."
           primary={{ label: 'Back', icon: 'back', onPress: () => goBack('/subscriptions') }}

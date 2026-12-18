@@ -47,6 +47,7 @@ export default function BoughtScreen() {
       <View style={styles.sheet}>
         <SheetHeader title="Bought it" />
         <EmptyState
+          scene="torn"
           title="That’s no longer on your wishlist"
           body="It was removed or bought."
           primary={{ label: 'Back', icon: 'back', onPress: () => goBack() }}

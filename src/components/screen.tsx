@@ -7,6 +7,7 @@ import Svg, { Path } from 'react-native-svg';
 import { Colors, Spacing } from '@/constants/theme';
 
 import { Button } from './button';
+import { EmptyArt, type Scene } from './empty-art';
 import { type IconName } from './icon';
 import { Text } from './text';
 import { Icon } from './icon';
@@ -43,6 +44,7 @@ type Action = { label: string; icon?: IconName; onPress: () => void };
  */
 export function EmptyState({
   art = DEFAULT_ART,
+  scene,
   title,
   body,
   primary,
@@ -50,6 +52,8 @@ export function EmptyState({
 }: {
   /** Three small receipts fanned out, each marked with an icon in a tag color. */
   art?: [Art, Art, Art];
+  /** A picture for this kind of place instead of the receipts (which mean "your tab"). */
+  scene?: Scene;
   title: string;
   body: string;
   primary?: Action;
@@ -57,16 +61,22 @@ export function EmptyState({
 }) {
   return (
     <View style={styles.empty}>
-      <View style={styles.art} accessible={false}>
-        {art.map((a, i) => (
-          <Animated.View
-            key={i}
-            entering={riseIn(60 + i * 40)}
-            style={[styles.artTile, ART_POSITIONS[i]]}>
-            <MiniReceipt icon={a.icon} color={a.color} scale={i === 1 ? 1 : 0.84} lit={i === 1} />
-          </Animated.View>
-        ))}
-      </View>
+      {scene ? (
+        <View style={styles.art}>
+          <EmptyArt scene={scene} />
+        </View>
+      ) : (
+        <View style={styles.art} accessible={false}>
+          {art.map((a, i) => (
+            <Animated.View
+              key={i}
+              entering={riseIn(60 + i * 40)}
+              style={[styles.artTile, ART_POSITIONS[i]]}>
+              <MiniReceipt icon={a.icon} color={a.color} scale={i === 1 ? 1 : 0.84} lit={i === 1} />
+            </Animated.View>
+          ))}
+        </View>
+      )}
       <Animated.View entering={riseIn(160)} style={styles.copy}>
         <Text variant="heading" style={styles.center}>
           {title}
@@ -157,11 +167,7 @@ export function ErrorState({
 }) {
   return (
     <EmptyState
-      art={[
-        { icon: 'reset', color: Colors.muted },
-        { icon: 'wallet', color: Colors.danger },
-        { icon: 'reset', color: Colors.muted },
-      ]}
+      scene="torn"
       title={title}
       body={error.message}
       primary={{ label: 'Try again', icon: 'reset', onPress: onRetry }}

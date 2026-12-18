@@ -14,7 +14,6 @@ import { Text } from '@/components/text';
 import { TopBar } from '@/components/top-bar';
 import { Watermark } from '@/components/watermark';
 import { Spacing } from '@/constants/theme';
-import { CATEGORY_META } from '@/features/ledger/categories';
 import { groupWords } from '@/features/ledger/balance-words';
 import { groupSummary } from '@/features/ledger/derive';
 import { useCurrency } from '@/features/settings/currency';
@@ -141,11 +140,7 @@ export default function GroupsScreen() {
             </Text>
           ) : (
             <EmptyState
-              art={[
-                { icon: 'travel', color: CATEGORY_META.travel.color },
-                { icon: 'group', color: '#FFD3DE' },
-                { icon: 'stay', color: CATEGORY_META.stay.color },
-              ]}
+              scene="group"
               title="No groups yet"
               body="A group keeps the shared bills for a trip, a flat or Friday dinners in one place."
               primary={{

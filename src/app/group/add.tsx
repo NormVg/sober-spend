@@ -33,11 +33,7 @@ export default function AddPeopleScreen() {
         <AddPeopleForm ledger={ledger} groupId={group.id} groupName={group.name} />
       ) : (
         <EmptyState
-          art={[
-            { icon: 'person', color: Colors.faint },
-            { icon: 'group', color: Colors.muted },
-            { icon: 'person', color: Colors.faint },
-          ]}
+          scene="torn"
           title="Group not found"
           body="You may have left it, or it was deleted."
           primary={{ label: 'Back to groups', onPress: () => goBack('/groups') }}
@@ -94,11 +90,7 @@ function AddPeopleForm({
   if (candidates.length === 0)
     return (
       <EmptyState
-        art={[
-          { icon: 'person', color: Colors.faint },
-          { icon: 'group', color: Colors.muted },
-          { icon: 'person', color: Colors.faint },
-        ]}
+        scene="people"
         title="Everyone you know is here"
         body="You’ve already added everyone you’re connected to. Anyone else can join by scanning the group’s code."
         primary={{

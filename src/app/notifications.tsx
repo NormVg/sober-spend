@@ -70,11 +70,7 @@ export default function NotificationsScreen() {
         ListFooterComponentStyle={{ flex: 1, justifyContent: 'flex-end' }}
         ListEmptyComponent={
           <EmptyState
-            art={[
-              { icon: 'group', color: Colors.muted },
-              { icon: 'tab', color: Colors.blush },
-              { icon: 'settle', color: Colors.muted },
-            ]}
+            scene="notes"
             title="No notifications yet"
             body="Expenses, payments and groups your friends add you to show up here."
           />

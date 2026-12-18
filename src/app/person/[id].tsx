@@ -65,11 +65,7 @@ export default function PersonScreen() {
       <Screen>
         {bar}
         <EmptyState
-          art={[
-            { icon: 'person', color: Colors.faint },
-            { icon: 'person', color: Colors.muted },
-            { icon: 'person', color: Colors.faint },
-          ]}
+          scene="people"
           title="Not connected"
           body="You’re not connected with this person anymore. Scan their code to connect again."
           primary={{ label: 'Scan their code', icon: 'scan', onPress: () => router.push('/scan') }}

@@ -24,7 +24,6 @@ import {
   yearlyCost,
 } from '@/domain/subscriptions';
 import type { Ledger, Subscription } from '@/domain/types';
-import { CATEGORY_META } from '@/features/ledger/categories';
 import { useCurrency } from '@/features/settings/currency';
 import { formatMoney } from '@/lib/money';
 
@@ -137,11 +136,7 @@ export default function SubscriptionsScreen() {
         ListFooterComponentStyle={{ flex: 1, justifyContent: 'flex-end' }}
         ListEmptyComponent={
           <EmptyState
-            art={[
-              { icon: 'fun', color: CATEGORY_META.fun.color },
-              { icon: 'repeat', color: Colors.blush },
-              { icon: 'bills', color: CATEGORY_META.bills.color },
-            ]}
+            scene="calendar"
             title="No subscriptions yet"
             body="Netflix, the gym, your phone plan: what renews, and when."
             primary={{

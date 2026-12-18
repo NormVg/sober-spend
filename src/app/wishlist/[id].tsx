@@ -43,6 +43,7 @@ export default function WishScreen() {
       <View style={styles.sheet}>
         <SheetHeader title="Wishlist" />
         <EmptyState
+          scene="torn"
           title="That’s no longer on your wishlist"
           body="It was removed or bought."
           primary={{ label: 'Back', icon: 'back', onPress: () => goBack() }}

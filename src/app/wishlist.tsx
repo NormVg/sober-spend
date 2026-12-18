@@ -9,10 +9,9 @@ import { EmptyState, ErrorState, Loading, Screen } from '@/components/screen';
 import { Text } from '@/components/text';
 import { TopBar } from '@/components/top-bar';
 import { Watermark } from '@/components/watermark';
-import { Colors, Spacing } from '@/constants/theme';
+import { Spacing } from '@/constants/theme';
 import { wishlistTotals } from '@/domain/wishlist';
 import { wholeMoney } from '@/features/budget/words';
-import { CATEGORY_META } from '@/features/ledger/categories';
 import { useCurrency } from '@/features/settings/currency';
 import { WishRow } from '@/features/wishlist/wish-row';
 import { budgetLeft, thingsCount } from '@/features/wishlist/words';
@@ -113,11 +112,7 @@ export default function WishlistScreen() {
         )}
         ListEmptyComponent={
           <EmptyState
-            art={[
-              { icon: 'tab', color: Colors.muted },
-              { icon: 'shopping', color: CATEGORY_META.shopping.color },
-              { icon: 'wallet', color: Colors.muted },
-            ]}
+            scene="wish"
             title="Things to buy later"
             body="Things you want, and whether they fit this month."
             primary={{ label: 'Add something', icon: 'plus', onPress: add }}

@@ -24,11 +24,7 @@ export default function GroupInviteScreen() {
         <ErrorState error={error} onRetry={() => void refetch()} />
       ) : !group ? (
         <EmptyState
-          art={[
-            { icon: 'person', color: Colors.faint },
-            { icon: 'group', color: Colors.muted },
-            { icon: 'person', color: Colors.faint },
-          ]}
+          scene="torn"
           title="Group not found"
           body="You may have left it, or it was deleted."
           primary={{ label: 'Back to groups', onPress: () => goBack('/groups') }}
