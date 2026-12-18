@@ -292,7 +292,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: Spacing.four,
   },
   sentences: { paddingHorizontal: Spacing.four, paddingTop: Spacing.two, gap: Spacing.one },
-  all: { paddingTop: Spacing.four },
+  all: { paddingTop: Spacing.two },
   stepHit: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
   stepWell: {
     width: 36,
