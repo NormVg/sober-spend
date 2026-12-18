@@ -1,8 +1,9 @@
 import { useState } from 'react';
-import { Alert, Platform, StyleSheet, View } from 'react-native';
+import { Platform, StyleSheet, View } from 'react-native';
 import Animated from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { showError } from '@/components/dialog';
 import { Button } from '@/components/button';
 import { Avatar } from '@/components/avatar';
 import { Icon } from '@/components/icon';
@@ -30,7 +31,10 @@ export default function SignInScreen() {
       if (Platform.OS !== 'web') setBusy(false);
     } catch (e) {
       setBusy(false);
-      Alert.alert('Couldn’t sign in', e instanceof Error ? e.message : 'Try again.');
+      showError(
+        'Couldn’t sign in',
+        e instanceof Error ? e.message : 'Check your connection and try again.',
+      );
     }
   };
 

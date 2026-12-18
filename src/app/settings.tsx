@@ -2,8 +2,9 @@ import Constants from 'expo-constants';
 import * as Clipboard from 'expo-clipboard';
 import { router } from 'expo-router';
 import type { ReactNode } from 'react';
-import { Alert, Linking, ScrollView, StyleSheet, View } from 'react-native';
+import { Linking, ScrollView, StyleSheet, View } from 'react-native';
 
+import { confirmAction, showError } from '@/components/dialog';
 import { useLedger } from '@/api';
 import { Avatar } from '@/components/avatar';
 import { Icon, type IconName } from '@/components/icon';
@@ -38,141 +39,141 @@ export default function SettingsScreen() {
   const me = ledger?.me;
 
   const confirmSignOut = () =>
-    Alert.alert('Sign out?', 'Your tab stays saved. Sign back in any time.', [
-      { text: 'Cancel', style: 'cancel' },
-      { text: 'Sign out', style: 'destructive', onPress: () => void signOut() },
-    ]);
+    confirmAction({
+      title: 'Sign out?',
+      message:
+        'Everything stays saved to your account. Sign in again to pick up where you left off.',
+      confirmLabel: 'Sign out',
+      destructive: true,
+      onConfirm: () => void signOut(),
+    });
 
   const confirmDelete = () =>
-    Alert.alert(
-      'Delete your account?',
-      'Your name, email, code and personal expenses are erased, and you leave every group. Expenses you shared stay on your friends’ tabs as “Deleted user”. This can’t be undone.',
-      [
-        { text: 'Cancel', style: 'cancel' },
-        {
-          text: 'Delete account',
-          style: 'destructive',
-          onPress: () =>
-            deleteAccount().catch((e: unknown) =>
-              Alert.alert(
-                'Couldn’t delete your account',
-                e instanceof Error ? e.message : 'Try again.',
-              ),
-            ),
-        },
-      ],
-    );
+    confirmAction({
+      title: 'Delete your account?',
+      message:
+        'This permanently erases your profile and personal expenses, and removes you from every group. Expenses you shared stay with your friends, shown as “Deleted user”. This can’t be undone.',
+      confirmLabel: 'Delete account',
+      destructive: true,
+      onConfirm: () =>
+        void deleteAccount().catch((e: unknown) =>
+          showError(
+            'Couldn’t delete your account',
+            e instanceof Error ? e.message : 'Check your connection and try again.',
+          ),
+        ),
+    });
 
   return (
     <Screen>
       <TopBar back />
       <ScrollView contentContainerStyle={styles.content}>
         <View>
-        <Text variant="title" accessibilityRole="header" style={styles.title}>
-          Settings
-        </Text>
+          <Text variant="title" accessibilityRole="header" style={styles.title}>
+            Settings
+          </Text>
 
-        <Group label="Profile">
-          <Row
-            leading={me ? <Avatar name={me.name} image={me.image} size={40} /> : undefined}
-            title={me?.name ?? 'Your name'}
-            meta="Change the name friends see"
-            onPress={() => router.push('/profile')}
-          />
-          <Row
-            icon="qr"
-            title="Copy your code"
-            action
-            meta={me?.code ? `${me.code} · friends type it to add you` : undefined}
-            onPress={async () => {
-              if (!me?.code) return;
-              await Clipboard.setStringAsync(me.code);
-              showToast('Code copied');
-            }}
-          />
-        </Group>
-
-        <Group
-          label="Currency"
-          note="Every amount in the app shows in this, on this phone. It doesn’t convert anything.">
-          <View style={styles.inset}>
-            <Segmented
-              label="Currency"
-              value={currency}
-              onChange={(code) => currencySetting.set(code)}
-              options={(Object.keys(CURRENCIES) as CurrencyCode[]).map((code) => ({
-                value: code,
-                label: `${CURRENCIES[code].symbol}  ${code}`,
-                accessibilityLabel: CURRENCIES[code].label,
-              }))}
+          <Group label="Profile">
+            <Row
+              leading={me ? <Avatar name={me.name} image={me.image} size={40} /> : undefined}
+              title={me?.name ?? 'Your name'}
+              meta="Change the name friends see"
+              onPress={() => router.push('/profile')}
             />
-          </View>
-        </Group>
+            <Row
+              icon="qr"
+              title="Copy your code"
+              action
+              meta={me?.code ? `${me.code} · friends type it to add you` : undefined}
+              onPress={async () => {
+                if (!me?.code) return;
+                await Clipboard.setStringAsync(me.code);
+                showToast('Code copied');
+              }}
+            />
+          </Group>
 
-        <Group
-          label="AI apps"
-          note="Connect Claude or ChatGPT, sign in with Google, then ask “who owes me?” or paste a bill to split.">
-          <Row
-            icon="copy"
-            title="Copy connector address"
-            action
-            meta={MCP_URL.replace(/^https:\/\//, '')}
-            onPress={async () => {
-              await Clipboard.setStringAsync(MCP_URL);
-              showToast('Address copied');
-            }}
-          />
-          <Row
-            icon="plus"
-            title="Add to Claude"
-            action
-            meta="Opens Claude with Sober Spend filled in"
-            onPress={() => void Linking.openURL(`${API_URL}/claude`)}
-          />
-          <Row
-            icon="plus"
-            title="Add to ChatGPT"
-            action
-            meta="Copies the address, then opens ChatGPT’s connectors"
-            onPress={async () => {
-              await Clipboard.setStringAsync(MCP_URL);
-              showToast('Address copied: paste it in ChatGPT');
-              void Linking.openURL(`${API_URL}/chatgpt`);
-            }}
-          />
-        </Group>
+          <Group
+            label="Currency"
+            note="Every amount in the app shows in this, on this phone. It doesn’t convert anything.">
+            <View style={styles.inset}>
+              <Segmented
+                label="Currency"
+                value={currency}
+                onChange={(code) => currencySetting.set(code)}
+                options={(Object.keys(CURRENCIES) as CurrencyCode[]).map((code) => ({
+                  value: code,
+                  label: `${CURRENCIES[code].symbol}  ${code}`,
+                  accessibilityLabel: CURRENCIES[code].label,
+                }))}
+              />
+            </View>
+          </Group>
 
-        <Group label="Account">
-          <Row icon="signOut" title="Sign out" danger onPress={confirmSignOut} />
-          <Row
-            icon="trash"
-            title="Delete account"
-            meta="Erases your account for good"
-            danger
-            onPress={confirmDelete}
-          />
-        </Group>
+          <Group
+            label="AI apps"
+            note="Connect Claude or ChatGPT, sign in with Google, then ask “who owes me?” or paste a bill to split.">
+            <Row
+              icon="copy"
+              title="Copy connector address"
+              action
+              meta={MCP_URL.replace(/^https:\/\//, '')}
+              onPress={async () => {
+                await Clipboard.setStringAsync(MCP_URL);
+                showToast('Address copied');
+              }}
+            />
+            <Row
+              icon="plus"
+              title="Add to Claude"
+              action
+              meta="Opens Claude with Sober Spend filled in"
+              onPress={() => void Linking.openURL(`${API_URL}/claude`)}
+            />
+            <Row
+              icon="plus"
+              title="Add to ChatGPT"
+              action
+              meta="Copies the address, then opens ChatGPT’s connectors"
+              onPress={async () => {
+                await Clipboard.setStringAsync(MCP_URL);
+                showToast('Address copied: paste it in ChatGPT');
+                void Linking.openURL(`${API_URL}/chatgpt`);
+              }}
+            />
+          </Group>
 
-        <Group label="Help & legal">
-          <Row
-            icon="search"
-            title="Help & FAQ"
-            meta="How splitting, groups and settling work"
-            onPress={() => router.push('/help')}
-          />
-          <Row icon="home" title="About Sober Spend" onPress={() => router.push('/about')} />
-          <Row
-            icon="check"
-            title="Privacy policy"
-            meta="What we collect and who sees it"
-            onPress={() => void openPage('privacy')}
-          />
-          <Row icon="tab" title="Terms of use" onPress={() => void openPage('terms')} />
-        </Group>
+          <Group label="Account">
+            <Row icon="signOut" title="Sign out" danger onPress={confirmSignOut} />
+            <Row
+              icon="trash"
+              title="Delete account"
+              meta="Erases your account for good"
+              danger
+              onPress={confirmDelete}
+            />
+          </Group>
 
-        <Text variant="meta" style={styles.about}>
-          Sober Spend {Constants.expoConfig?.version ?? ''}
-        </Text>
+          <Group label="Help & legal">
+            <Row
+              icon="search"
+              title="Help & FAQ"
+              meta="How splitting, groups and settling work"
+              onPress={() => router.push('/help')}
+            />
+            <Row icon="home" title="About Sober Spend" onPress={() => router.push('/about')} />
+            <Row
+              icon="check"
+              title="Privacy policy"
+              meta="What we collect and who sees it"
+              onPress={() => void openPage('privacy')}
+            />
+            <Row icon="tab" title="Terms of use" onPress={() => void openPage('terms')} />
+          </Group>
+
+          <Text variant="meta" style={styles.about}>
+            Sober Spend {Constants.expoConfig?.version ?? ''}
+          </Text>
         </View>
         <Watermark />
       </ScrollView>

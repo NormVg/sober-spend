@@ -61,35 +61,35 @@ export default function HelpScreen() {
       <TopBar back />
       <ScrollView contentContainerStyle={styles.content}>
         <View>
-        <Text variant="title" accessibilityRole="header" style={styles.title}>
-          Help
-        </Text>
-        {FAQ.map((item, i) => {
-          const isOpen = open === i;
-          return (
-            <PressableScale
-              key={item.q}
-              scaleTo={0.99}
-              onPress={() => setOpen(isOpen ? null : i)}
-              accessibilityRole="button"
-              accessibilityState={{ expanded: isOpen }}
-              accessibilityLabel={item.q}
-              style={styles.item}>
-              <View style={styles.question}>
-                <Text style={styles.q}>{item.q}</Text>
-                <Icon name="down" size={16} color={isOpen ? Colors.blush : Colors.faint} />
-              </View>
-              {isOpen ? <Text style={styles.a}>{item.a}</Text> : null}
-            </PressableScale>
-          );
-        })}
-        <Text variant="meta" style={styles.more}>
-          More on your data in the{' '}
-          <Text variant="meta" style={styles.link} onPress={() => void openPage('privacy')}>
-            privacy policy
+          <Text variant="title" accessibilityRole="header" style={styles.title}>
+            Help
           </Text>
-          .
-        </Text>
+          {FAQ.map((item, i) => {
+            const isOpen = open === i;
+            return (
+              <PressableScale
+                key={item.q}
+                scaleTo={0.99}
+                onPress={() => setOpen(isOpen ? null : i)}
+                accessibilityRole="button"
+                accessibilityState={{ expanded: isOpen }}
+                accessibilityLabel={item.q}
+                style={styles.item}>
+                <View style={styles.question}>
+                  <Text style={styles.q}>{item.q}</Text>
+                  <Icon name="down" size={16} color={isOpen ? Colors.blush : Colors.faint} />
+                </View>
+                {isOpen ? <Text style={styles.a}>{item.a}</Text> : null}
+              </PressableScale>
+            );
+          })}
+          <Text variant="meta" style={styles.more}>
+            More on your data in the{' '}
+            <Text variant="meta" style={styles.link} onPress={() => void openPage('privacy')}>
+              privacy policy
+            </Text>
+            .
+          </Text>
         </View>
         <Watermark />
       </ScrollView>

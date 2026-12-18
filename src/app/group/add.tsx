@@ -1,7 +1,8 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { Alert, ScrollView, StyleSheet, View } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
 
+import { showError } from '@/components/dialog';
 import { useAddGroupMembers, useLedger } from '@/api';
 import { Avatar } from '@/components/avatar';
 import { Button } from '@/components/button';
@@ -78,7 +79,7 @@ function AddPeopleForm({
           goBack();
           showToast(`${peopleCount(picked.length)} added to ${groupName}`);
         },
-        onError: (e) => Alert.alert('Couldn’t add people', e.message),
+        onError: (e) => showError('Couldn’t add people', e.message),
       },
     );
 

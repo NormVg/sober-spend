@@ -1,7 +1,8 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { Alert, ScrollView, StyleSheet, View } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
 import Animated from 'react-native-reanimated';
 
+import { confirmAction, showError } from '@/components/dialog';
 import { useDeleteExpense, useLedger } from '@/api';
 import { Avatar } from '@/components/avatar';
 import { Button } from '@/components/button';
@@ -67,21 +68,21 @@ export default function ExpenseScreen() {
 
   const canDelete = expense.createdBy === ledger.me.id;
   const confirmDelete = () =>
-    Alert.alert('Delete this expense?', 'It will be removed for everyone in it.', [
-      { text: 'Cancel', style: 'cancel' },
-      {
-        text: 'Delete',
-        style: 'destructive',
-        onPress: () =>
-          remove.mutate(expense.id, {
-            onSuccess: () => {
-              goBack();
-              showToast('Expense deleted');
-            },
-            onError: (e) => Alert.alert('Couldn’t delete', e.message),
-          }),
-      },
-    ]);
+    confirmAction({
+      title: 'Delete this expense?',
+      message:
+        'It’s removed for everyone it’s split with, and balances update. This can’t be undone.',
+      confirmLabel: 'Delete expense',
+      destructive: true,
+      onConfirm: () =>
+        remove.mutate(expense.id, {
+          onSuccess: () => {
+            goBack();
+            showToast('Expense deleted');
+          },
+          onError: (e) => showError('Couldn’t delete the expense', e.message),
+        }),
+    });
 
   return (
     <Screen>

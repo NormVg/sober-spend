@@ -13,6 +13,7 @@ import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
 import { Platform, StyleSheet, View } from 'react-native';
 
+import { DialogHost } from '@/components/dialog';
 import { ToastHost } from '@/components/toast';
 import { BootScreen } from '@/components/boot-screen';
 import { DesktopShell, NarrowColumn, SheetDialog } from '@/components/desktop-shell';
@@ -133,6 +134,7 @@ export default function RootLayout() {
             </Stack.Protected>
           </Stack>
           <ToastHost />
+          <DialogHost />
         </View>
       </ThemeProvider>
     </QueryClientProvider>

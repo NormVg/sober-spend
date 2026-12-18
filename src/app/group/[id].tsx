@@ -1,6 +1,7 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { Alert, FlatList, StyleSheet, View } from 'react-native';
+import { FlatList, StyleSheet, View } from 'react-native';
 
+import { confirmAction, showDialog, showError } from '@/components/dialog';
 import { useLeaveGroup, useLedger } from '@/api';
 import { ActionRow } from '@/components/action-row';
 import { Avatar, personColor } from '@/components/avatar';
@@ -101,40 +102,36 @@ export default function GroupScreen() {
     if (openWith.length > 0) {
       const first = openWith[0]!;
       const names = openWith.map((m) => ledger.users[m]?.name ?? 'someone').join(', ');
-      Alert.alert(
-        'Settle up first',
-        `You can leave ${group.name} once you’re square with everyone in it. Still open: ${names}.`,
-        [
-          { text: 'Not now', style: 'cancel' },
+      showDialog({
+        title: 'Settle up before leaving',
+        message: `You still have open balances in ${group.name} with ${names}. Settle them, then you can leave.`,
+        actions: [
           {
-            text: 'Settle up',
+            label: 'Settle up',
+            kind: 'primary',
             onPress: () => router.push({ pathname: '/settle', params: { friendId: first } }),
           },
+          { label: 'Not now', kind: 'cancel' },
         ],
-      );
+      });
       return;
     }
-    Alert.alert(
-      lastOne ? `Delete ${group.name}?` : `Leave ${group.name}?`,
-      lastOne
-        ? 'You’re the only one in it, so leaving deletes the group and its expenses. This can’t be undone.'
-        : 'You won’t see its expenses any more, and nobody can add you to new ones. Your past expenses stay in it for the others.',
-      [
-        { text: 'Cancel', style: 'cancel' },
-        {
-          text: lastOne ? 'Delete' : 'Leave',
-          style: 'destructive',
-          onPress: () =>
-            leave.mutate(group.id, {
-              onSuccess: (r) => {
-                goBack('/groups');
-                showToast(r.deleted ? `Deleted ${r.name}` : `Left ${r.name}`);
-              },
-              onError: (e) => Alert.alert('Couldn’t leave the group', e.message),
-            }),
-        },
-      ],
-    );
+    confirmAction({
+      title: lastOne ? `Delete ${group.name}?` : `Leave ${group.name}?`,
+      message: lastOne
+        ? 'You’re the last member, so leaving deletes the group and all its expenses. This can’t be undone.'
+        : 'You’ll stop seeing its expenses and won’t be added to new ones. Expenses you’re already in stay visible to the others.',
+      confirmLabel: lastOne ? 'Delete group' : 'Leave group',
+      destructive: true,
+      onConfirm: () =>
+        leave.mutate(group.id, {
+          onSuccess: (r) => {
+            goBack('/groups');
+            showToast(r.deleted ? `Deleted ${r.name}` : `Left ${r.name}`);
+          },
+          onError: (e) => showError(`Couldn’t leave ${group.name}`, e.message),
+        }),
+    });
   };
 
   return (

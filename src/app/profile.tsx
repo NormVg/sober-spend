@@ -1,6 +1,7 @@
 import { useState } from 'react';
-import { Alert, ScrollView, StyleSheet, View } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
 
+import { showError } from '@/components/dialog';
 import { useLedger, useUpdateProfile } from '@/api';
 import { Avatar } from '@/components/avatar';
 import { Button } from '@/components/button';
@@ -28,7 +29,7 @@ export default function ProfileScreen() {
           goBack();
           showToast(`Name changed to ${me.name}`);
         },
-        onError: (e) => Alert.alert('Couldn’t change your name', e.message),
+        onError: (e) => showError('Couldn’t save your name', e.message),
       },
     );
 

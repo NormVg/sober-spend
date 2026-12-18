@@ -1,6 +1,7 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { Alert, FlatList, StyleSheet, View } from 'react-native';
+import { FlatList, StyleSheet, View } from 'react-native';
 
+import { confirmAction, showDialog, showError } from '@/components/dialog';
 import { useLedger, useRemoveFriend } from '@/api';
 import { Avatar, personColor } from '@/components/avatar';
 import { Button, IconButton } from '@/components/button';
@@ -91,55 +92,56 @@ export default function PersonScreen() {
     if (!isDirectFriend) {
       const names = sharedGroups.map((g) => g.name).join(', ');
       const only = sharedGroups[0];
-      Alert.alert(
-        `${first} is here through ${names}`,
-        `You’re not friends directly: you see each other because you’re both in ${names}. To stop splitting with ${first}, leave ${sharedGroups.length === 1 ? 'that group' : 'those groups'}, or ask them to.`,
-        only && sharedGroups.length === 1
-          ? [
-              { text: 'Not now', style: 'cancel' },
-              { text: `Open ${only.name}`, onPress: () => router.push(`/group/${only.id}`) },
-            ]
-          : [{ text: 'OK' }],
-      );
+      showDialog({
+        title: `${first} is in your groups`,
+        message: `You’re connected through ${names}, not as friends, so there’s no one to remove. To stop sharing expenses with ${first}, leave ${sharedGroups.length === 1 ? 'that group' : 'those groups'}.`,
+        actions:
+          only && sharedGroups.length === 1
+            ? [
+                {
+                  label: `Open ${only.name}`,
+                  kind: 'primary',
+                  onPress: () => router.push(`/group/${only.id}`),
+                },
+                { label: 'Not now', kind: 'cancel' },
+              ]
+            : [{ label: 'OK', kind: 'cancel' }],
+      });
       return;
     }
     if (balanceMinor !== 0) {
-      Alert.alert(
-        `Settle up with ${first} first`,
-        'There’s still money between you. Record the payment, then you can remove them.',
-        [
-          { text: 'Not now', style: 'cancel' },
+      showDialog({
+        title: `Settle up with ${first} first`,
+        message: `You can remove ${first} once the balance between you is settled.`,
+        actions: [
           {
-            text: 'Settle up',
+            label: 'Settle up',
+            kind: 'primary',
             onPress: () => router.push({ pathname: '/settle', params: { friendId: user.id } }),
           },
+          { label: 'Not now', kind: 'cancel' },
         ],
-      );
+      });
       return;
     }
     const stays =
       sharedGroups.length > 0
-        ? ` You’ll still see each other in ${sharedGroups.map((g) => g.name).join(', ')}.`
+        ? ` You’ll still share ${sharedGroups.map((g) => g.name).join(', ')}.`
         : '';
-    Alert.alert(
-      `Remove ${first}?`,
-      `They won’t be in your friends, and you can’t split with them outside groups. Past expenses stay in your history.${stays}`,
-      [
-        { text: 'Cancel', style: 'cancel' },
-        {
-          text: 'Remove',
-          style: 'destructive',
-          onPress: () =>
-            remove.mutate(user.id, {
-              onSuccess: () => {
-                if (sharedGroups.length === 0) goBack('/people');
-                showToast(`Removed ${user.name}`);
-              },
-              onError: (e) => Alert.alert('Couldn’t remove them', e.message),
-            }),
-        },
-      ],
-    );
+    confirmAction({
+      title: `Remove ${first}?`,
+      message: `You won’t be able to split with ${first} outside groups. Past expenses stay in your history.${stays}`,
+      confirmLabel: 'Remove friend',
+      destructive: true,
+      onConfirm: () =>
+        remove.mutate(user.id, {
+          onSuccess: () => {
+            if (sharedGroups.length === 0) goBack('/people');
+            showToast(`Removed ${user.name}`);
+          },
+          onError: (e) => showError(`Couldn’t remove ${first}`, e.message),
+        }),
+    });
   };
 
   return (

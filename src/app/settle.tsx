@@ -1,7 +1,8 @@
 import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { Alert, ScrollView, StyleSheet, View } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
 
+import { showError } from '@/components/dialog';
 import { useLedger, useSettleUp } from '@/api';
 import { Button } from '@/components/button';
 import { Chip } from '@/components/chip';
@@ -87,7 +88,7 @@ function SettleForm({ ledger, friend }: { ledger: Ledger; friend: User }) {
               : `Recorded: ${name} paid you ${money(amountMinor)}`,
           );
         },
-        onError: (e) => Alert.alert('Couldn’t record payment', e.message),
+        onError: (e) => showError('Couldn’t record the payment', e.message),
       },
     );
   };

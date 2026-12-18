@@ -56,42 +56,42 @@ export default function YouScreen() {
       {bar}
       <ScrollView contentContainerStyle={styles.content}>
         <View>
-        <PressableScale
-          scaleTo={0.98}
-          onPress={() => router.push('/profile')}
-          accessibilityRole="button"
-          accessibilityLabel="Edit profile"
-          style={styles.profile}>
-          <Avatar name={me.name} image={me.image} size={56} />
-          <View style={styles.profileWords}>
-            <Text variant="heading" numberOfLines={1}>
-              {me.name}
-            </Text>
-            <Text variant="meta">How friends see you · Edit</Text>
+          <PressableScale
+            scaleTo={0.98}
+            onPress={() => router.push('/profile')}
+            accessibilityRole="button"
+            accessibilityLabel="Edit profile"
+            style={styles.profile}>
+            <Avatar name={me.name} image={me.image} size={56} />
+            <View style={styles.profileWords}>
+              <Text variant="heading" numberOfLines={1}>
+                {me.name}
+              </Text>
+              <Text variant="meta">How friends see you · Edit</Text>
+            </View>
+            <Icon name="edit" size={20} color={Colors.muted} />
+          </PressableScale>
+
+          <View style={styles.pass}>
+            <Pass
+              eyebrow="Scan to split with"
+              name={me.name}
+              code={me.code}
+              onPressCode={async () => {
+                await Clipboard.setStringAsync(me.code);
+                showToast('Code copied');
+              }}
+            />
           </View>
-          <Icon name="edit" size={20} color={Colors.muted} />
-        </PressableScale>
 
-        <View style={styles.pass}>
-          <Pass
-            eyebrow="Scan to split with"
-            name={me.name}
-            code={me.code}
-            onPressCode={async () => {
-              await Clipboard.setStringAsync(me.code);
-              showToast('Code copied');
-            }}
-          />
-        </View>
-
-        <View style={styles.settings}>
-          <ActionRow
-            icon="settings"
-            title="Settings"
-            meta="Currency, AI apps, help, sign out"
-            onPress={() => router.push('/settings')}
-          />
-        </View>
+          <View style={styles.settings}>
+            <ActionRow
+              icon="settings"
+              title="Settings"
+              meta="Currency, AI apps, help, sign out"
+              onPress={() => router.push('/settings')}
+            />
+          </View>
         </View>
         <Watermark />
       </ScrollView>

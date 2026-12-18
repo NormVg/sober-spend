@@ -1,6 +1,6 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useRef, useState } from 'react';
-import { Alert, Linking, Platform, ScrollView, StyleSheet, TextInput, View } from 'react-native';
+import { Linking, Platform, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 import QRCodeSvg from 'react-native-qrcode-svg';
 import Animated, { FadeOut } from 'react-native-reanimated';
 
@@ -8,6 +8,7 @@ import { useAddExpense, useEditExpense, useLedger } from '@/api';
 import { AmountInput } from '@/components/amount-input';
 import { AvatarStack } from '@/components/avatar';
 import { Button } from '@/components/button';
+import { showDialog, showError } from '@/components/dialog';
 import { Chip } from '@/components/chip';
 import { Field } from '@/components/field';
 import { Icon } from '@/components/icon';
@@ -238,10 +239,14 @@ function ExpenseForm({
     if (Platform.OS === 'android' && isUpiShareAvailable) {
       if (!installedApp) {
         setRecorded(true);
-        Alert.alert(
-          'Choose a payment app',
-          'Pick the UPI app on this phone under “Pay with”, then tap Open — the expense is already in your tab.',
-        );
+        showDialog({
+          title: 'Choose a payment app',
+          message: 'Your expense is saved. Choose an app under Pay with, then tap Open to pay.',
+          actions: [
+            { label: 'Choose app', kind: 'primary', onPress: () => router.push('/payment-app') },
+            { label: 'Later', kind: 'cancel' },
+          ],
+        });
         return;
       }
       const sent = await new Promise<boolean>((resolve) => {
@@ -259,29 +264,32 @@ function ExpenseForm({
         // That app won't take a QR image (BHIM, for one). The expense is saved, so the
         // person scans the code in the app themselves; open it for them.
         const { label, packageName } = installedApp;
-        Alert.alert(
-          `Scan the code in ${label}`,
-          `${label} can’t take a QR from Sober Spend. The expense is saved — scan the code again in ${label} to pay.`,
-          [
+        const finish = () => {
+          goBack();
+          if (announce) showToast(`Added ${expenseName(description, category)} · ${money(minor)}`);
+        };
+        showDialog({
+          title: `Scan in ${label} to pay`,
+          message: `${label} doesn’t accept payment codes from other apps. Your expense is saved — open ${label} and scan the same code there.`,
+          actions: [
             {
-              text: `Open ${label}`,
+              label: `Open ${label}`,
+              kind: 'primary',
               onPress: () => {
                 void openUpiApp(packageName).then((opened) => {
                   if (!opened) {
-                    Alert.alert(
+                    showError(
                       `Couldn’t open ${label}`,
-                      `Open ${label} yourself and scan the code there.`,
+                      `Open ${label} from your home screen and scan the code there.`,
                     );
                   }
-                  goBack();
-                  if (announce)
-                    showToast(`Added ${expenseName(description, category)} · ${money(minor)}`);
+                  finish();
                 });
               },
             },
+            { label: 'Not now', kind: 'cancel', onPress: finish },
           ],
-          { cancelable: false },
-        );
+        });
         return;
       }
       goBack();
@@ -294,9 +302,9 @@ function ExpenseForm({
     } catch {
       // The app isn't here. Nothing is lost: stay so another app can be picked.
       setRecorded(true);
-      Alert.alert(
-        upiApp === 'any' ? 'No UPI app opened' : `${upiAppLabel(upiApp)} didn’t open`,
-        'It may not be on this phone. Pick another app under “Pay with” and tap Open — the expense is already in your tab.',
+      showError(
+        upiApp === 'any' ? 'No UPI app found' : `${upiAppLabel(upiApp)} isn’t installed`,
+        'Your expense is saved. Choose another app under Pay with, then tap Open to pay.',
       );
       return;
     }
@@ -324,7 +332,7 @@ function ExpenseForm({
             goBack();
             showToast(`Updated ${expenseName(description, category)} · ${money(amountMinor)}`);
           },
-          onError: (e) => Alert.alert('Couldn’t update expense', e.message),
+          onError: (e) => showError('Couldn’t save the expense', e.message),
         },
       );
       return;
@@ -340,7 +348,7 @@ function ExpenseForm({
         goBack();
         showToast(`Added ${expenseName(description, category)} · ${money(amountMinor)}`);
       },
-      onError: (e) => Alert.alert('Couldn’t add expense', e.message),
+      onError: (e) => showError('Couldn’t save the expense', e.message),
     });
   };
 

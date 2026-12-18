@@ -1,7 +1,8 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { Alert, ScrollView, StyleSheet, View } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
 
+import { showError } from '@/components/dialog';
 import { useCreateGroup, useLedger } from '@/api';
 import { Avatar } from '@/components/avatar';
 import { Button } from '@/components/button';
@@ -41,7 +42,7 @@ export default function NewGroupScreen() {
           else router.push(`/group/${group.id}`);
           showToast(`${group.name} is ready`);
         },
-        onError: (e) => Alert.alert('Couldn’t create group', e.message),
+        onError: (e) => showError('Couldn’t create the group', e.message),
       },
     );
 
