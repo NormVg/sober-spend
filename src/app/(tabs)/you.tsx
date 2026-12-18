@@ -15,8 +15,10 @@ import { Text } from '@/components/text';
 import { TopBar } from '@/components/top-bar';
 import { Watermark } from '@/components/watermark';
 import { Colors, Spacing } from '@/constants/theme';
+import { dayOf, dueToConfirm, monthlyCost } from '@/domain/subscriptions';
 import { useCurrency } from '@/features/settings/currency';
 import { wishlistDetail } from '@/features/wishlist/words';
+import { formatMoney } from '@/lib/money';
 
 export default function YouScreen() {
   const { data: ledger, error, isPending, refetch } = useLedger();
@@ -54,6 +56,12 @@ export default function YouScreen() {
     );
 
   const { me } = ledger;
+  const subs = ledger.subscriptions ?? [];
+  const subsDue = dueToConfirm(subs, dayOf(new Date())).length;
+  const subsMeta =
+    subs.length === 0
+      ? 'Netflix, the gym, your phone plan'
+      : `${formatMoney(monthlyCost(subs), currency.code)} a month${subsDue ? ` · ${subsDue} due` : ''}`;
 
   return (
     <Screen>
@@ -106,13 +114,16 @@ export default function YouScreen() {
               meta={wishlist ? wishlistDetail(wishlist, currency.code) : 'Things to buy later'}
               onPress={() => router.push('/wishlist')}
             />
-          </View>
-
-          <View style={styles.settings}>
+            <ActionRow
+              icon="repeat"
+              title="Subscriptions"
+              meta={subsMeta}
+              onPress={() => router.push('/subscriptions')}
+            />
             <ActionRow
               icon="tab"
               title="Ask Claude or ChatGPT"
-              meta="“Who owes me?” “Split this bill.” In your own words"
+              meta="Ask about your tab in your own words"
               onPress={() => router.push('/ai')}
             />
             <ActionRow

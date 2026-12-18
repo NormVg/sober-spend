@@ -49,6 +49,7 @@ export function MoneyForm({
   amount: controlledAmount,
   onChangeAmount,
   header,
+  kinds,
 }: {
   ledger: Ledger;
   kind: 'settle' | 'gave' | 'got';
@@ -59,6 +60,8 @@ export function MoneyForm({
   onChangeAmount?: (value: string) => void;
   /** Sits at the top of the form's scroll, above everything else. */
   header?: ReactNode;
+  /** The kind chips, under the person (Add · Gave / Got). */
+  kinds?: ReactNode;
 }) {
   const settle = useSettleUp();
   const currency = useCurrency();
@@ -205,6 +208,12 @@ export function MoneyForm({
           <>
             <AmountInput value={amount} onChangeText={setAmount} autoFocus={!amount} />
             <View style={styles.body}>
+              {kinds ? (
+                <View style={styles.kinds}>
+                  <Text variant="label">Kind</Text>
+                  {kinds}
+                </View>
+              ) : null}
               <PersonPicker ledger={ledger} selected={personId} onPick={setPersonId} />
               <Text variant="meta" color="muted">
                 {kind === 'gave'
@@ -367,4 +376,5 @@ const styles = StyleSheet.create({
   fullRow: { flexDirection: 'row', justifyContent: 'center' },
   center: { textAlign: 'center' },
   footNote: { marginBottom: Spacing.two },
+  kinds: { gap: Spacing.two },
 });

@@ -100,38 +100,33 @@ function AddSheet({ ledger, payment }: { ledger: Ledger; payment: UpiPayment | n
         : '',
   );
 
-  const header = editing ? null : (
-    <View style={styles.modeBlock}>
-      <Segmented
-        label="What happened"
-        value={mode}
-        onChange={setMode}
-        options={[
-          { value: 'spent', label: 'Spent' },
-          { value: 'gave', label: 'Gave' },
-          { value: 'got', label: 'Got' },
-        ]}
-      />
-      {mode === 'gave' && payee ? (
-        <View style={styles.note}>
-          <Text variant="meta" color="muted">
-            Paying {payee.name.split(' ')[0] ?? payee.name}? This counts as money you gave, not
-            spending.
+  const [startCategory, setStartCategory] = useState<Category | null>(null);
+  const backToSpent = (c?: Category) => {
+    if (c) setStartCategory(c);
+    setMode('spent');
+  };
+
+  // Gave and Got are two more kinds at the end of the row: picking one turns the sheet into a
+  // record of money between two people, picking a spending kind turns it back.
+  const header =
+    mode === 'gave' && payee ? (
+      <View style={styles.note}>
+        <Text variant="meta" color="muted">
+          Paying {payee.name.split(' ')[0] ?? payee.name}? This counts as money you gave, not
+          spending.
+        </Text>
+        <PressableScale
+          scaleTo={0.98}
+          onPress={() => backToSpent()}
+          accessibilityRole="button"
+          accessibilityLabel="It’s an expense. Switch to a spending kind"
+          style={styles.link}>
+          <Text variant="meta" color="text" style={styles.linkText}>
+            It’s an expense
           </Text>
-          <PressableScale
-            scaleTo={0.98}
-            onPress={() => setMode('spent')}
-            accessibilityRole="button"
-            accessibilityLabel="It’s an expense. Switch to Spent"
-            style={styles.link}>
-            <Text variant="meta" color="text" style={styles.linkText}>
-              It’s an expense
-            </Text>
-          </PressableScale>
-        </View>
-      ) : null}
-    </View>
-  );
+        </PressableScale>
+      </View>
+    ) : null;
 
   const title = editing
     ? 'Edit expense'
@@ -154,6 +149,8 @@ function AddSheet({ ledger, payment }: { ledger: Ledger; payment: UpiPayment | n
           amount={amount}
           onChangeAmount={setAmount}
           header={header}
+          startCategory={startCategory}
+          onMoney={editing ? undefined : setMode}
         />
       ) : (
         <MoneyForm
@@ -163,8 +160,59 @@ function AddSheet({ ledger, payment }: { ledger: Ledger; payment: UpiPayment | n
           amount={amount}
           onChangeAmount={setAmount}
           header={header}
+          kinds={
+            <KindChips
+              selected={mode}
+              onPick={(k) => (k === 'gave' || k === 'got' ? setMode(k) : backToSpent(k))}
+            />
+          }
         />
       )}
+    </View>
+  );
+}
+
+/** Every spending kind, then Gave and Got: one row of chips for "what was it?". */
+function KindChips({
+  selected,
+  onPick,
+  money = true,
+}: {
+  selected: Category | 'gave' | 'got';
+  onPick: (kind: Category | 'gave' | 'got') => void;
+  /** Show Gave and Got (not when editing an expense). */
+  money?: boolean;
+}) {
+  return (
+    <View style={styles.chips}>
+      {CATEGORIES.map((c) => (
+        <Chip
+          key={c}
+          label={CATEGORY_META[c].label}
+          icon={CATEGORY_META[c].icon}
+          tag={CATEGORY_META[c].color}
+          selected={selected === c}
+          onPress={() => onPick(c)}
+        />
+      ))}
+      {money ? (
+        <>
+          <Chip
+            label="Gave"
+            icon="settle"
+            tag={Colors.owed}
+            selected={selected === 'gave'}
+            onPress={() => onPick('gave')}
+          />
+          <Chip
+            label="Got"
+            icon="settle"
+            tag={Colors.owed}
+            selected={selected === 'got'}
+            onPress={() => onPick('got')}
+          />
+        </>
+      ) : null}
     </View>
   );
 }
@@ -176,6 +224,8 @@ function ExpenseForm({
   amount,
   onChangeAmount: setAmount,
   header,
+  startCategory,
+  onMoney,
 }: {
   ledger: Ledger;
   editing: Expense | null;
@@ -184,6 +234,10 @@ function ExpenseForm({
   amount: string;
   onChangeAmount: (value: string) => void;
   header: ReactNode;
+  /** The kind picked on the Gave/Got form before switching back here. */
+  startCategory?: Category | null;
+  /** Picking Gave or Got. Left out when editing: an expense stays an expense. */
+  onMoney?: (kind: 'gave' | 'got') => void;
 }) {
   const params = useLocalSearchParams<{ groupId?: string; friendId?: string }>();
   const currency = useCurrency();
@@ -213,7 +267,7 @@ function ExpenseForm({
   // A payment code often says what it's for (a shop's category code, "SWIGGY" on the code).
   const guess = !editing && payment ? guessCategory(payment) : null;
   const [category, setCategory] = useState<Category>(
-    editing?.category ?? (payment ? (guess ?? 'other') : 'food'),
+    editing?.category ?? startCategory ?? (payment ? (guess ?? 'other') : 'food'),
   );
   // The hint under the kinds holds until the person picks one themselves.
   const [guessed, setGuessed] = useState(guess !== null);
@@ -544,21 +598,15 @@ function ExpenseForm({
 
           <View style={styles.block}>
             <Text variant="label">Kind</Text>
-            <View style={styles.chips}>
-              {CATEGORIES.map((c) => (
-                <Chip
-                  key={c}
-                  label={CATEGORY_META[c].label}
-                  icon={CATEGORY_META[c].icon}
-                  tag={CATEGORY_META[c].color}
-                  selected={category === c}
-                  onPress={() => {
-                    setCategory(c);
-                    setGuessed(false);
-                  }}
-                />
-              ))}
-            </View>
+            <KindChips
+              selected={category}
+              money={!!onMoney}
+              onPick={(k) => {
+                if (k === 'gave' || k === 'got') return onMoney?.(k);
+                setCategory(k);
+                setGuessed(false);
+              }}
+            />
             {guessed ? (
               <Text variant="meta" color="faint">
                 Set from the payment code
