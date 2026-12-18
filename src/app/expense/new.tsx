@@ -3,11 +3,17 @@ import { useState, type ReactNode } from 'react';
 import { ScrollView, StyleSheet, TextInput, View } from 'react-native';
 import Animated, { FadeOut } from 'react-native-reanimated';
 
-import { useAddExpense, useAddSubscription, useEditExpense, useLedger } from '@/api';
+import {
+  useAddExpense,
+  useAddSubscription,
+  useEditExpense,
+  useExpenseToPayment,
+  useLedger,
+} from '@/api';
 import { AmountInput } from '@/components/amount-input';
 import { AvatarStack } from '@/components/avatar';
 import { Button } from '@/components/button';
-import { showError } from '@/components/dialog';
+import { confirmAction, showError } from '@/components/dialog';
 import { Chip } from '@/components/chip';
 import { Field } from '@/components/field';
 import { Icon } from '@/components/icon';
@@ -32,6 +38,7 @@ import {
   expenseName,
 } from '@/domain/types';
 import { CATEGORY_META } from '@/features/ledger/categories';
+import { moneyGivenShape } from '@/features/ledger/derive';
 import { MoneyForm } from '@/features/ledger/money-form';
 import { recentPeople } from '@/features/ledger/recent-people';
 import { PayWith, useUpiHandoff } from '@/features/upi/upi-handoff';
@@ -100,6 +107,28 @@ function AddSheet({ ledger, payment }: { ledger: Ledger; payment: UpiPayment | n
         : '',
   );
 
+  // Editing a loan or repayment that was saved as an expense: its Gave or Got chip turns it
+  // into what it was, after asking.
+  const toPayment = useExpenseToPayment();
+  const shape = editing ? moneyGivenShape(editing, ledger.me.id) : null;
+  const convert = () => {
+    if (!editing || !shape) return;
+    confirmAction({
+      title: shape === 'gave' ? 'Make it money you gave?' : 'Make it money you got?',
+      message: 'It moves out of your spending and stays in what’s owed between you.',
+      confirmLabel: shape === 'gave' ? 'Make it money you gave' : 'Make it money you got',
+      onConfirm: () =>
+        toPayment.mutate(editing.id, {
+          onSuccess: () => {
+            // The expense is gone, so its page is too: go back to the tab.
+            router.dismissTo('/');
+            showToast(shape === 'gave' ? 'Moved to money you gave' : 'Moved to money you got');
+          },
+          onError: (e) => showError('Couldn’t change it', e.message),
+        }),
+    });
+  };
+
   const [startCategory, setStartCategory] = useState<Category | null>(null);
   const backToSpent = (c?: Category) => {
     if (c) setStartCategory(c);
@@ -150,7 +179,8 @@ function AddSheet({ ledger, payment }: { ledger: Ledger; payment: UpiPayment | n
           onChangeAmount={setAmount}
           header={header}
           startCategory={startCategory}
-          onMoney={editing ? undefined : setMode}
+          onMoney={editing ? (shape ? convert : undefined) : setMode}
+          moneyKinds={editing ? (shape ? [shape] : []) : ['gave', 'got']}
         />
       ) : (
         <MoneyForm
@@ -176,12 +206,12 @@ function AddSheet({ ledger, payment }: { ledger: Ledger; payment: UpiPayment | n
 function KindChips({
   selected,
   onPick,
-  money = true,
+  money = ['gave', 'got'],
 }: {
   selected: Category | 'gave' | 'got';
   onPick: (kind: Category | 'gave' | 'got') => void;
-  /** Show Gave and Got (not when editing an expense). */
-  money?: boolean;
+  /** Which of Gave and Got to show. */
+  money?: ('gave' | 'got')[];
 }) {
   return (
     <View style={styles.chips}>
@@ -195,22 +225,26 @@ function KindChips({
           onPress={() => onPick(c)}
         />
       ))}
-      {money ? (
+      {money.length ? (
         <>
-          <Chip
-            label="Gave"
-            icon="settle"
-            tag={Colors.owed}
-            selected={selected === 'gave'}
-            onPress={() => onPick('gave')}
-          />
-          <Chip
-            label="Got"
-            icon="settle"
-            tag={Colors.owed}
-            selected={selected === 'got'}
-            onPress={() => onPick('got')}
-          />
+          {money.includes('gave') ? (
+            <Chip
+              label="Gave"
+              icon="settle"
+              tag={Colors.owed}
+              selected={selected === 'gave'}
+              onPress={() => onPick('gave')}
+            />
+          ) : null}
+          {money.includes('got') ? (
+            <Chip
+              label="Got"
+              icon="settle"
+              tag={Colors.owed}
+              selected={selected === 'got'}
+              onPress={() => onPick('got')}
+            />
+          ) : null}
         </>
       ) : null}
     </View>
@@ -226,6 +260,7 @@ function ExpenseForm({
   header,
   startCategory,
   onMoney,
+  moneyKinds,
 }: {
   ledger: Ledger;
   editing: Expense | null;
@@ -238,6 +273,8 @@ function ExpenseForm({
   startCategory?: Category | null;
   /** Picking Gave or Got. Left out when editing: an expense stays an expense. */
   onMoney?: (kind: 'gave' | 'got') => void;
+  /** Which of Gave and Got to offer. */
+  moneyKinds: ('gave' | 'got')[];
 }) {
   const params = useLocalSearchParams<{ groupId?: string; friendId?: string }>();
   const currency = useCurrency();
@@ -600,7 +637,7 @@ function ExpenseForm({
             <Text variant="label">Kind</Text>
             <KindChips
               selected={category}
-              money={!!onMoney}
+              money={onMoney ? moneyKinds : []}
               onPick={(k) => {
                 if (k === 'gave' || k === 'got') return onMoney?.(k);
                 setCategory(k);
