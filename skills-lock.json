@@ -1,5 +1,12 @@
 {
   "skills": {
+    "asd-ste100": {
+      "commit": "3ff5599c02129656008d3775dbbb53dba60873f8",
+      "computedHash": "069e6620b9c388dda8f4116a99017611786d7f845fa5f34dec235a0387c2a04a",
+      "skillPath": "SKILL.md",
+      "source": "danyuchn/asd-ste100-skill",
+      "sourceType": "github"
+    },
     "design-taste-frontend": {
       "commit": "a228b20b4ba776216a530fdf6c94595d8e3d6aa1",
       "computedHash": "44f5bbbf437a1d5d08f2540a3db55c2e930395cbdc029276819e942dc158217b",

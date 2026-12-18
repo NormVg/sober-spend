@@ -169,6 +169,13 @@ A ledger in the dark: calm, precise, professional. Dark only; identical on iOS a
 
 ## Production rules
 
+- **Writing for machines (`asd-ste100` skill):** text that an AI or a program reads without a person to
+  ask follows Simplified Technical English. **Strict** mode: AI connector tool descriptions and
+  server instructions (`server/server/lib/mcp-tools.ts`), agent briefs, and code comments that
+  state a rule. **STE-flavored** mode: `AGENTS.md`, READMEs, commit messages and PR descriptions.
+  Check with `python3 .agents/skills/asd-ste100/scripts/ste-lint.py <file>`. App and web copy is
+  NOT in scope: it keeps the friendly voice in Design language.
+
 - **Quality gate:** `pnpm check` (typecheck + lint + tests + expo-doctor) must pass before a task is done.
   Run `pnpm format` on changed files.
 - **TypeScript strict.** No `any`, no `@ts-ignore` without a comment explaining why. Use `@/` imports.
