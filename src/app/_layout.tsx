@@ -120,6 +120,7 @@ export default function RootLayout() {
               <Stack.Screen name="help" />
               <Stack.Screen name="about" />
               <Stack.Screen name="ai" />
+              <Stack.Screen name="setup" options={{ ...sheetOptions, gestureEnabled: false }} />
               <Stack.Screen name="group/[id]" />
               <Stack.Screen name="notifications" />
               <Stack.Screen name="subscriptions" />

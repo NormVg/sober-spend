@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import { router } from 'expo-router';
 import { Pressable, SectionList, StyleSheet, View } from 'react-native';
 
@@ -9,6 +10,8 @@ import { ActionRow } from '@/components/action-row';
 import { Icon } from '@/components/icon';
 import { MonthBar } from '@/components/month-bar';
 import { usePullLogo } from '@/components/refresh';
+import { needsSetup } from '@/features/onboarding/needs-setup';
+import { useOnboardingStore } from '@/stores/onboarding';
 import { EmptyState, ErrorState, Loading, Screen } from '@/components/screen';
 import { SectionLabel } from '@/components/section-label';
 import { Text } from '@/components/text';
@@ -38,6 +41,13 @@ export default function HomeScreen() {
   const currency = useCurrency();
   const { data: ledger, error, isPending, refetch } = useLedger();
   const pull = usePullLogo(refetch);
+  // A brand-new account opens first-time setup once; anyone with history never sees it.
+  const setupDone = useOnboardingStore((st) => st.setupDone);
+  useEffect(() => {
+    if (!ledger || setupDone) return;
+    if (needsSetup(ledger)) router.push('/setup');
+    else useOnboardingStore.setState({ setupDone: true });
+  }, [ledger, setupDone]);
   const { data: notifications } = useNotifications();
 
   const bar = (
