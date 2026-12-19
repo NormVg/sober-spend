@@ -59,11 +59,7 @@
           <h2>Split it without the maths.</h2>
           <p>Scan a friend once. Add the bill. Shares to the paisa.</p>
           <div class="pair">
-            <AppPass
-              eyebrow="Scan to connect"
-              name="Aman Rao"
-              code="U-AMAN42"
-              class="pass" />
+            <AppPass eyebrow="Scan to connect" name="Aman Rao" code="U-AMAN42" class="pass" />
             <ReceiptCard class="card">
               <p class="slip-head">Food · Goa trip</p>
               <p class="slip-title">Dinner at the shack</p>
@@ -86,18 +82,25 @@
           <p class="tier">Owed</p>
           <h2>One number per person.</h2>
           <p>Every trip, flat and dinner with someone, down to one balance.</p>
-          <ul class="people">
-            <li v-for="f in PEOPLE" :key="f.name">
-              <AppAvatar :name="f.name" :size="40" class="av" />
-              <span class="who">{{ f.name }}</span>
-              <span class="why">{{ f.why }}</span>
-              <span class="num" :class="f.amount > 0 ? 'owed' : 'owe'">
-                {{ f.amount > 0 ? 'owes you' : 'you owe' }} ₹{{
-                  Math.abs(f.amount).toLocaleString('en-IN')
-                }}
-              </span>
-            </li>
-          </ul>
+          <ReceiptCard class="card">
+            <p class="slip-head">People · net</p>
+            <ul class="people">
+              <li v-for="f in PEOPLE" :key="f.name">
+                <AppAvatar :name="f.name" :size="36" class="av" />
+                <span class="who">{{ f.name }}</span>
+                <span class="why">{{ f.why }}</span>
+                <span class="num" :class="f.amount > 0 ? 'owed' : 'owe'">
+                  {{ f.amount > 0 ? 'owes you' : 'you owe' }} ₹{{
+                    Math.abs(f.amount).toLocaleString('en-IN')
+                  }}
+                </span>
+              </li>
+            </ul>
+            <p class="slip-foot">
+              <span class="num big">₹2,950</span> ·
+              <span class="owed">coming to you in all</span>
+            </p>
+          </ReceiptCard>
         </section>
 
         <section ref="c3" class="chapter" data-tier="3">
@@ -550,9 +553,8 @@ h2 {
 
 .people {
   list-style: none;
-  margin: 0;
+  margin: 0 0 4px;
   padding: 0;
-  max-width: 480px;
 }
 .people li {
   display: grid;
@@ -560,6 +562,7 @@ h2 {
   grid-template-rows: auto auto;
   column-gap: 14px;
   align-items: center;
+  border-bottom-style: dashed !important;
   padding: 14px 0;
   border-bottom: 1px solid var(--hair);
 }
@@ -568,8 +571,8 @@ h2 {
 }
 .people .who {
   grid-column: 2;
-  font-weight: 800;
-  font-size: 22px;
+  font-weight: 700;
+  font-size: 18px;
 }
 .people .why {
   grid-row: 2;
@@ -581,7 +584,7 @@ h2 {
   grid-row: 1 / 3;
   grid-column: 3;
   align-self: center;
-  font-size: 17px;
+  font-size: 16px;
 }
 
 .chat {
@@ -776,5 +779,11 @@ a:focus-visible,
   .cta {
     transition: none;
   }
+}
+</style>
+
+<style scoped>
+.people li:last-child {
+  border-bottom: 0;
 }
 </style>
