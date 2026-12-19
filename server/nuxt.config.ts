@@ -117,6 +117,7 @@ export default defineNuxtConfig({
     '/dmca': { prerender: true },
     // The public site: static HTML for search and AI crawlers.
     '/about': { prerender: true },
+    '/ai': { prerender: true },
     '/investors': { isr: 3600 },
     '/blog/**': { prerender: true },
     '/sitemap.xml': { prerender: true },

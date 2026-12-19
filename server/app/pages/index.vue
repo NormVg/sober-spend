@@ -139,6 +139,7 @@
               Send them a reminder?
             </p>
           </div>
+          <NuxtLink to="/ai" class="more-link">How to connect it →</NuxtLink>
         </section>
       </div>
     </div>
@@ -607,6 +608,12 @@ h2 {
   font-size: 16px;
 }
 
+.more-link {
+  display: inline-block;
+  margin-top: 18px;
+  color: var(--fg);
+  font-weight: 600;
+}
 .chat {
   max-width: 460px;
   display: grid;

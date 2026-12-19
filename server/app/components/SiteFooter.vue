@@ -3,6 +3,7 @@
     <div class="wrap footer-top">
       <nav aria-label="Footer">
         <NuxtLink to="/about">About</NuxtLink>
+        <NuxtLink to="/ai">AI connector</NuxtLink>
         <NuxtLink to="/blog">Guides</NuxtLink>
         <NuxtLink to="/investors">Investors</NuxtLink>
         <NuxtLink to="/privacy">Privacy policy</NuxtLink>

@@ -9,6 +9,7 @@ export const PAGES: { path: string; title: string; updated: string }[] = [
     updated: '2026-12-19',
   },
   { path: '/about', title: 'What is Sober Spend?', updated: '2026-12-19' },
+  { path: '/ai', title: 'Sober Spend in Claude and ChatGPT', updated: '2026-12-19' },
   { path: '/investors', title: 'Sober Spend for investors', updated: '2026-12-19' },
   { path: '/blog', title: 'Guides', updated: '2026-12-19' },
   ...ARTICLES.map((a) => ({ path: `/blog/${a.slug}`, title: a.title, updated: a.updated })),

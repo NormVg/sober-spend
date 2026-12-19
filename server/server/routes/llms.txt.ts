@@ -22,6 +22,7 @@ export default defineEventHandler((event) => {
 ## Pages
 - [Home](${SITE_URL}/)
 - [What is Sober Spend?](${SITE_URL}/about)
+- [AI connector for Claude and ChatGPT](${SITE_URL}/ai)
 - [For investors](${SITE_URL}/investors)
 - [Guides](${SITE_URL}/blog)
 
