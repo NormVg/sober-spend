@@ -4,7 +4,7 @@ import { z } from 'zod';
 import { pairBalance, shareOf } from '#domain/balances';
 import { CATEGORIES, type Ledger } from '#domain/types';
 
-import { addExpense, deleteExpense, settleUp } from './actions';
+import { addExpense, deleteExpense, expenseToPayment, settleUp } from './actions';
 import { APP_URL } from './env';
 import { loadLedger } from './ledger';
 import { limit } from './rate-limit';
@@ -16,7 +16,52 @@ import { limit } from './rate-limit';
  * Amounts go in and come out in major units (2400 or 99.5), in whatever currency the app shows.
  */
 
-export const WRITE_TOOLS = new Set(['add_expense', 'settle_up', 'delete_expense']);
+export const WRITE_TOOLS = new Set([
+  'add_expense',
+  'settle_up',
+  'delete_expense',
+  'expense_to_payment',
+]);
+
+/** What the connector tells an AI app before its first call. Simplified Technical English. */
+const INSTRUCTIONS = `Sober Spend is a personal money tracker with bill splitting. This connector gives you the ledger of one person: the person who approved this connection. In these rules, "the user" is that person.
+
+Rules:
+1. Amounts go in and come out in major units (2400 or 99.5), in the currency that the app shows. Use at most two decimal places.
+2. You can name people and groups as the user says them ("Aman", "Goa trip", "me"). Ids also work.
+3. A positive balance means that the person owes the user. A negative balance means that the user owes the person.
+4. Before you add, record, change or delete something, tell the user what you will do. Delete only after the user agrees.
+5. This connector does not move money. It only records what the user tells you.
+6. The user's budget, wishlist and subscriptions are private to the app. This connector cannot read them.
+7. For questions about the app itself (what it is, what it can do, where to get it), use about_sober_spend.`;
+
+/** The app, in its own words, for about_sober_spend. Same facts as the README. */
+const ABOUT = {
+  name: 'Sober Spend',
+  tagline: 'All your money, yours and shared.',
+  what_it_is:
+    'A personal money tracker with bill splitting for friends. Your own spending comes first. Splitting is there when you share something.',
+  what_you_can_do: [
+    'Track what you spend by kind (food, travel, bills, fun and more), with a monthly budget that only you see.',
+    'Split a bill with friends or a group, equally or in exact shares.',
+    'See one balance per person, across every group and every direct expense.',
+    'Record money that you gave or got (a loan, a repayment) without counting it as spending.',
+    'Settle up with a UPI payment: scan a shop or a friend, pay in your UPI app, and the app records it.',
+    'Add friends and join groups by scanning a QR code or opening a link.',
+    'Keep a wishlist of things to buy later, and track subscriptions that renew every month or year.',
+    'Ask Claude or ChatGPT about your tab, and add expenses by chat, through this connector.',
+  ],
+  privacy:
+    'Friends see your name and photo, never your email. They see only what you share with them. Your budget, wishlist and subscriptions are only for you.',
+  get_it: {
+    web: `${APP_URL}/app`,
+    android:
+      'https://github.com/NormVg/sober-spend/releases/latest/download/sober-spend-android.apk',
+    website: APP_URL,
+  },
+  this_connector:
+    'It reads balances, expenses, payments, groups and people, and it can add an expense, record a payment, change an expense into a payment, and delete an expense that the user added.',
+};
 
 /** A tool's answer: readable JSON for the model, or the app's own message when something's wrong. */
 type Answer = { content: { type: 'text'; text: string }[]; isError?: boolean };
@@ -102,7 +147,7 @@ export function ledgerServer(me: string): McpServer {
     {
       name: 'sober-spend',
       title: 'Sober Spend',
-      version: '1.0.0',
+      version: '1.1.0',
       websiteUrl: 'https://soberspend.taohq.org',
       // What AI apps show beside the connector: the app icon, as a crisp SVG and a PNG.
       icons: [
@@ -116,18 +161,33 @@ export function ledgerServer(me: string): McpServer {
     },
     // The tool list never changes, so clients have nothing to listen for: saying so keeps them
     // from holding a stream open on a serverless function until it times out.
-    { capabilities: { tools: { listChanged: false } } },
+    { capabilities: { tools: { listChanged: false } }, instructions: INSTRUCTIONS },
   );
   const read = { readOnlyHint: true, destructiveHint: false, openWorldHint: false } as const;
+
+  server.registerTool(
+    'about_sober_spend',
+    {
+      title: 'About Sober Spend',
+      description:
+        'Gives facts about the Sober Spend app: what it is, what it can do, how it keeps data private, and where to get it. Use this tool when the user asks about the app itself. This tool does not read the ledger.',
+      inputSchema: z.object({}),
+      annotations: read,
+    },
+    () => run(async () => ABOUT),
+  );
 
   server.registerTool(
     'get_balances',
     {
       title: 'Balances',
       description:
-        'One balance per person: what each friend owes you (positive) or you owe them (negative), netted across every group and direct expense, with the per-group breakdown. Amounts are in major units.',
+        'Gives one balance for each person, across all groups and direct expenses. A positive balance means that the person owes the user. A negative balance means that the user owes the person. Each balance also shows the amount for each group.',
       inputSchema: z.object({
-        person: z.string().optional().describe('Only this person (name or id).'),
+        person: z
+          .string()
+          .optional()
+          .describe('Name or id. Give it to get the balance of one person only.'),
       }),
       annotations: read,
     },
@@ -163,7 +223,7 @@ export function ledgerServer(me: string): McpServer {
     {
       title: 'Expenses',
       description:
-        'Expenses you can see, newest first: yours, your groups’, and ones that involve you. Filter by month, group, person or category. Each has what you paid and your share.',
+        "Lists the expenses that the user can see, newest first. These are the expenses of the user, of the user's groups, and the expenses that include the user. You can filter by month, group, person or category. Each expense shows who paid and the share of each person. This tool does not list payments. Use list_payments for payments.",
       inputSchema: z.object({
         month: z
           .string()
@@ -216,7 +276,8 @@ export function ledgerServer(me: string): McpServer {
     'list_groups',
     {
       title: 'Groups',
-      description: 'Your groups, who is in each, and where you stand in each one.',
+      description:
+        'Lists the groups of the user. Each group shows its members and the balance of the user in that group.',
       inputSchema: z.object({}),
       annotations: read,
     },
@@ -246,7 +307,7 @@ export function ledgerServer(me: string): McpServer {
     {
       title: 'People',
       description:
-        'Everyone you can split with: your friends and the people in your groups, with their ids.',
+        'Lists the friends of the user, with their ids and the groups that they share with the user. The user can split only with friends and with members of the same group.',
       inputSchema: z.object({}),
       annotations: read,
     },
@@ -269,7 +330,7 @@ export function ledgerServer(me: string): McpServer {
     {
       title: 'My code',
       description:
-        'Your friend code and link. Anyone who opens the link (or scans your QR in the app) is added as your friend.',
+        'Gives the friend code and the friend link of the user. A person who opens the link, or scans the QR code in the app, becomes a friend of the user.',
       inputSchema: z.object({}),
       annotations: read,
     },
@@ -289,7 +350,7 @@ export function ledgerServer(me: string): McpServer {
     {
       title: 'Add an expense',
       description:
-        'Adds an expense and splits it. By default it splits equally between you and `split_with`; give `exact_shares` to set some shares exactly (the rest is split equally, and everything must add up to the amount). In a group, everyone must be a member; outside a group, only friends.',
+        'Adds an expense and splits it. By default, the user and the people in split_with get equal shares. To set some shares, give exact_shares. The remaining amount is split equally. All shares must add up to the amount. In a group, all people must be members of the group. Outside a group, all people must be friends of the user. For money that the user lent or borrowed, use settle_up, not this tool.',
       inputSchema: z.object({
         description: z
           .string()
@@ -358,7 +419,7 @@ export function ledgerServer(me: string): McpServer {
     {
       title: 'Settle up',
       description:
-        'Records a repayment between you and one person: "i_paid" if you paid them, "they_paid" if they paid you. It only records it; no money moves.',
+        'Records money between the user and one person: a repayment, a loan, or money that the user gave or got. Use "i_paid" when the user paid the person. Use "they_paid" when the person paid the user. This tool does not move money. It only records the payment. A payment changes balances but does not count as spending.',
       inputSchema: z.object({
         person: z.string().describe('Name or id.'),
         amount: z.number().positive().describe('In major units.'),
@@ -396,7 +457,7 @@ export function ledgerServer(me: string): McpServer {
     {
       title: 'Delete an expense',
       description:
-        'Deletes an expense you added, for everyone in it. It cannot be undone, so confirm with the person first. Get the id from list_expenses.',
+        'Deletes an expense for all the people in it. Only the person who added the expense can delete it. You cannot undo this. Before you delete, get the agreement of the user. Get the id from list_expenses.',
       inputSchema: z.object({ expense_id: z.string().min(1) }),
       annotations: {
         readOnlyHint: false,
@@ -409,6 +470,80 @@ export function ledgerServer(me: string): McpServer {
       run(async () => {
         const gone = await deleteExpense(me, expense_id);
         return { deleted: gone.description, amount: major(gone.amountMinor) };
+      }),
+  );
+
+  server.registerTool(
+    'list_payments',
+    {
+      title: 'Payments',
+      description:
+        'Lists the payments that include the user, newest first: repayments, loans, and money that the user gave or got. Payments change balances but do not count as spending. You can filter by month or person.',
+      inputSchema: z.object({
+        month: z
+          .string()
+          .regex(/^\d{4}-\d{2}$/, 'Use YYYY-MM.')
+          .optional()
+          .describe('Calendar month, YYYY-MM.'),
+        person: z
+          .string()
+          .optional()
+          .describe('Name or id. Give it to get payments with this person only.'),
+        limit: z.number().int().min(1).max(200).optional().describe('Default 50.'),
+      }),
+      annotations: read,
+    },
+    ({ month, person, limit }) =>
+      run(async () => {
+        const ledger = await loadLedger(me);
+        const personId = person ? personIn(ledger, person) : undefined;
+        const list = ledger.settlements
+          .filter(
+            (s) =>
+              (s.fromId === me || s.toId === me) &&
+              (!month || s.createdAt.startsWith(month)) &&
+              (!personId || s.fromId === personId || s.toId === personId),
+          )
+          .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+        return {
+          total_found: list.length,
+          payments: list.slice(0, limit ?? 50).map((s) => ({
+            id: s.id,
+            date: s.createdAt.slice(0, 10),
+            from: nameOf(ledger, s.fromId),
+            to: nameOf(ledger, s.toId),
+            amount: major(s.amountMinor),
+            note: s.note ?? null,
+            group: groupName(ledger, s.groupId),
+          })),
+        };
+      }),
+  );
+
+  server.registerTool(
+    'expense_to_payment',
+    {
+      title: 'Change an expense into a payment',
+      description:
+        'Changes an expense into a payment, for money that was a loan or a repayment and not spending. The expense must be between two people, and one person must have paid it all for the other. Only the person who added the expense can change it. Balances stay the same. Only spending changes. Before you change it, get the agreement of the user. Get the id from list_expenses.',
+      inputSchema: z.object({ expense_id: z.string().min(1) }),
+      annotations: {
+        readOnlyHint: false,
+        destructiveHint: false,
+        idempotentHint: false,
+        openWorldHint: false,
+      },
+    },
+    ({ expense_id }) =>
+      run(async () => {
+        const ledger = await loadLedger(me);
+        const s = await expenseToPayment(me, expense_id);
+        return {
+          changed_to_payment: s.note ?? null,
+          from: nameOf(ledger, s.fromId),
+          to: nameOf(ledger, s.toId),
+          amount: major(s.amountMinor),
+        };
       }),
   );
 

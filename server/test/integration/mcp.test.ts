@@ -169,4 +169,49 @@ describe('the AI connector', () => {
     expect(people.map((p) => p.id)).toEqual([asha]);
     expect(answer.net).toBe(people[0]?.balance);
   });
+
+  it('says what the app is, without reading the ledger', async () => {
+    const about = json(await callTool(dev, 'about_sober_spend', {}));
+    expect(about).toMatchObject({
+      name: 'Sober Spend',
+      tagline: 'All your money, yours and shared.',
+    });
+    expect(JSON.stringify(about)).not.toContain('Dev Menon');
+  });
+
+  it('turns a loan saved as an expense into a payment, keeping the balance', async () => {
+    const before = json(await callTool(asha, 'get_balances', { person: 'bina' })).net;
+    const loan = json(
+      await callTool(asha, 'add_expense', {
+        description: 'Lent for the cab',
+        amount: 300,
+        category: 'other',
+        split_with: ['bina'],
+        include_me: false,
+      }),
+    );
+    expect(await callTool(bina, 'expense_to_payment', { expense_id: loan.id })).toEqual({
+      isError: true,
+      text: 'Only the person who added it can change it.',
+    });
+    expect(json(await callTool(asha, 'expense_to_payment', { expense_id: loan.id }))).toEqual({
+      changed_to_payment: 'Lent for the cab',
+      from: 'you',
+      to: 'Bina Shah',
+      amount: 300,
+    });
+    expect(json(await callTool(asha, 'get_balances', { person: 'bina' })).net).toBe(
+      (before as number) + 300,
+    );
+    const paid = json(await callTool(bina, 'list_payments', { person: 'asha' }));
+    expect(paid.payments).toContainEqual(
+      expect.objectContaining({
+        from: 'Asha Rao',
+        to: 'you',
+        amount: 300,
+        note: 'Lent for the cab',
+      }),
+    );
+    expect((await loadLedger(asha)).expenses.some((e) => e.id === loan.id)).toBe(false);
+  });
 });
