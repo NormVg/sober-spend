@@ -6,10 +6,12 @@
         <span>sober<i>.</i>spend</span>
       </NuxtLink>
       <nav aria-label="Main">
-        <NuxtLink to="/#inside" class="hide-sm">What’s inside</NuxtLink>
-        <NuxtLink to="/#case" class="hide-sm">The case</NuxtLink>
+        <NuxtLink to="/#inside" class="hide-sm">Features</NuxtLink>
+        <NuxtLink to="/ai" class="hide-xs">Ask AI</NuxtLink>
         <NuxtLink to="/blog">Guides</NuxtLink>
-        <NuxtLink to="/app" class="pill">Open the app</NuxtLink>
+        <NuxtLink to="/about" class="hide-sm">About</NuxtLink>
+        <NuxtLink to="/investors" class="hide-sm">Investors</NuxtLink>
+        <NuxtLink to="/app" class="pill">Open&nbsp;<span class="hide-xs">the&nbsp;</span>app</NuxtLink>
       </nav>
     </header>
 
@@ -103,8 +105,12 @@ nav {
   font-weight: 600;
 }
 nav a {
+  white-space: nowrap;
   color: var(--fg);
   text-decoration: none;
+}
+nav a.router-link-active:not(.pill) {
+  color: var(--rasp);
 }
 nav a:not(.pill):hover {
   text-decoration: underline;
@@ -128,10 +134,19 @@ a:focus-visible {
     display: none;
   }
   nav {
-    gap: 16px;
+    gap: 14px;
+    font-size: 14px;
+  }
+  .pill {
+    padding: 0 12px;
   }
   .mark {
     font-size: 18px;
+  }
+}
+@media (max-width: 420px) {
+  .hide-xs {
+    display: none;
   }
 }
 </style>
