@@ -26,7 +26,9 @@ export async function deleteAccount() {
   queryClient.clear();
 }
 
+/** Ends the session on the server and on this phone. Throws, in words, if it couldn't. */
 export async function signOut() {
-  await authClient.signOut();
+  const { error } = await authClient.signOut();
+  if (error) throw new Error(error.message || 'Check your connection and try again.');
   queryClient.clear();
 }

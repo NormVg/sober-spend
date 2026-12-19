@@ -1,13 +1,14 @@
 import Constants from 'expo-constants';
 import * as Clipboard from 'expo-clipboard';
 import { router } from 'expo-router';
-import type { ReactNode } from 'react';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { useState, type ReactNode } from 'react';
+import { Modal, ScrollView, StyleSheet, View } from 'react-native';
 
 import { confirmAction, showError } from '@/components/dialog';
 import { useLedger } from '@/api';
 import { Avatar } from '@/components/avatar';
 import { Icon, type IconName } from '@/components/icon';
+import { LogoLoader } from '@/components/logo-loader';
 import { PressableScale } from '@/components/motion';
 import { Screen } from '@/components/screen';
 import { Segmented } from '@/components/segmented';
@@ -34,6 +35,7 @@ export default function SettingsScreen() {
   const { data: ledger } = useLedger();
   const currency = useCurrencySetting();
   const sounds = useFeedbackStore((s) => s.sounds);
+  const [leaving, setLeaving] = useState(false);
   const me = ledger?.me;
 
   const confirmSignOut = () =>
@@ -42,7 +44,14 @@ export default function SettingsScreen() {
       message: 'Your tab stays saved. Sign in again any time.',
       confirmLabel: 'Sign out',
       destructive: true,
-      onConfirm: () => void signOut(),
+      onConfirm: () => {
+        // The logo holds the screen until the sign-in page takes over.
+        setLeaving(true);
+        signOut().catch((e: unknown) => {
+          setLeaving(false);
+          showError('Couldn’t sign out', e instanceof Error ? e.message : undefined);
+        });
+      },
     });
 
   const confirmDelete = () =>
@@ -63,6 +72,12 @@ export default function SettingsScreen() {
 
   return (
     <Screen>
+      <Modal visible={leaving} transparent animationType="fade" statusBarTranslucent>
+        <View style={styles.veil}>
+          <LogoLoader size={72} label="Signing out" />
+          <Text variant="bodyStrong">Signing out…</Text>
+        </View>
+      </Modal>
       <TopBar back />
       <ScrollView contentContainerStyle={styles.content}>
         <View>
@@ -261,4 +276,11 @@ const styles = StyleSheet.create({
   rowWords: { flex: 1, gap: 2 },
   rowTitle: { fontFamily: Fonts.semibold, fontSize: 16, lineHeight: 21 },
   about: { textAlign: 'center', marginTop: Spacing.five },
+  veil: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: Spacing.three,
+    backgroundColor: Colors.ink,
+  },
 });
