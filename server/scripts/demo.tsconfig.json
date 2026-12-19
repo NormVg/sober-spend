@@ -1,0 +1,12 @@
+{
+  "compilerOptions": {
+    "baseUrl": "..",
+    "paths": {
+      "#domain/*": ["../src/domain/*"],
+      "h3": ["node_modules/.pnpm/h3@1.15.11/node_modules/h3/dist/index.mjs"]
+    },
+    "module": "esnext",
+    "target": "es2022",
+    "moduleResolution": "bundler"
+  }
+}

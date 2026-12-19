@@ -13,7 +13,8 @@
     "db:migrate": "sh -c 'set -a && . ./.env && drizzle-kit migrate'",
     "start": "node .output/server/index.mjs",
     "db:migrate:prod": "sh -c 'set -a && . ./.env.production.local && drizzle-kit migrate'",
-    "test": "vitest run"
+    "test": "vitest run",
+    "db:demo": "tsx --tsconfig scripts/demo.tsconfig.json scripts/demo-seed.ts"
   },
   "dependencies": {
     "@better-auth/cimd": "1.7.30",

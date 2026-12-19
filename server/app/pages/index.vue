@@ -146,6 +146,29 @@
       </div>
     </div>
 
+    <section class="screens" aria-labelledby="screens-h">
+      <div class="screens-head">
+        <p class="kicker">Inside the app</p>
+        <h2 id="screens-h">The real thing, screen by screen.</h2>
+      </div>
+      <div class="marquee">
+        <ul class="track">
+          <li
+            v-for="(sc, i) in [...SCREENS, ...SCREENS]"
+            :key="i"
+            :aria-hidden="i >= SCREENS.length">
+            <img
+              :src="`/screens/${sc.file}.webp`"
+              :alt="sc.alt"
+              width="390"
+              height="844"
+              loading="lazy" />
+            <p>{{ sc.name }}</p>
+          </li>
+        </ul>
+      </div>
+    </section>
+
     <section id="case" class="case" aria-labelledby="case-h">
       <div class="case-in">
         <p class="kicker">For founders and investors</p>
@@ -201,6 +224,45 @@ useSiteSeo({
 });
 
 const { androidUrl, githubRepo } = useRuntimeConfig().public;
+/** Real screens of the web app, from a demo account with made-up people. */
+const SCREENS = [
+  {
+    file: 'home',
+    name: 'Your month',
+    alt: 'Home: this month’s spending, ₹26,879, with each expense below.',
+  },
+  {
+    file: 'people',
+    name: 'One balance per person',
+    alt: 'People: Riya, Zoya, Kabir and Aman, each with one balance.',
+  },
+  {
+    file: 'add',
+    name: 'Add in seconds',
+    alt: 'Add an expense: amount, who it’s split with, and its kind.',
+  },
+  {
+    file: 'groups',
+    name: 'Trips and flats',
+    alt: 'Groups: Goa trip and Flat 302, with what you get back.',
+  },
+  {
+    file: 'subs',
+    name: 'Subscriptions',
+    alt: 'Subscriptions: Netflix, gym and phone plan, ₹2,498 a month.',
+  },
+  {
+    file: 'wish',
+    name: 'Wishlist',
+    alt: 'Wishlist: running shoes and a monsoon trek, ₹19,999 in all.',
+  },
+  {
+    file: 'code',
+    name: 'Scan to connect',
+    alt: 'Your code: a QR pass friends scan to split or pay.',
+  },
+  { file: 'you', name: 'You', alt: 'You: your pass, name and UPI ID.' },
+];
 const { data: releases } = await useFetch<Release[]>('/api/releases', { default: () => [] });
 const latest = computed(() => releases.value.find((r) => r.apkUrl) ?? null);
 const downloadUrl = computed(() => latest.value?.apkUrl ?? androidUrl ?? '');
@@ -268,6 +330,78 @@ onBeforeUnmount(() => watcher?.disconnect());
   --hairline-mid: #6a5660;
   --hairline-lo: #3a2c32;
   --hairline-stroke: 1.15;
+}
+
+/* Screens marquee */
+.screens {
+  margin-top: 96px;
+  overflow: hidden;
+}
+.screens-head {
+  max-width: var(--max);
+  margin: 0 auto 36px;
+  padding: 0 var(--pad);
+}
+.screens-head h2 {
+  font-weight: 800;
+  font-variation-settings: 'opsz' 96;
+  font-size: clamp(32px, 5vw, 56px);
+  letter-spacing: -0.03em;
+  line-height: 1;
+  margin: 0;
+}
+.marquee {
+  mask: linear-gradient(90deg, #0000, #000 6%, #000 94%, #0000);
+}
+.track {
+  display: flex;
+  gap: 28px;
+  width: max-content;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  animation: slide 60s linear infinite;
+}
+.marquee:hover .track {
+  animation-play-state: paused;
+}
+.track li {
+  width: 230px;
+  flex: none;
+}
+.track img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 28px;
+  border: 1px solid var(--hair);
+}
+.track p {
+  margin: 14px 0 0;
+  font-weight: 600;
+  font-size: 13px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+  text-align: center;
+}
+@keyframes slide {
+  to {
+    transform: translateX(calc(-50% - 14px));
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .track {
+    animation: none;
+  }
+  .marquee {
+    overflow-x: auto;
+  }
+}
+@media (max-width: 860px) {
+  .track li {
+    width: 180px;
+  }
 }
 
 /* Story: figure pinned beside the chapters */
