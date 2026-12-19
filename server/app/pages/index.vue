@@ -1,1144 +1,777 @@
 <template>
-  <main>
-    <!-- Hero: the receipt prints; the one line that matters lands under it. -->
-    <section class="wrap hero">
-      <div class="hero-copy">
-        <p class="label">Your money, in one place</p>
-        <h1>Know your money.<br /><span class="keep">Split it with friends.</span></h1>
-        <p class="lede">
-          Your own tab, month by month. When you share a bill, Sober Spend keeps one honest number
-          per person across every trip, flat and dinner.
-        </p>
-        <div class="ctas">
-          <a href="/app" class="btn btn-primary">Open in your browser</a>
-          <a href="#get" class="btn btn-quiet">Get the app</a>
+  <div class="home">
+    <!-- The tiffin rides beside the story; each chapter opens its tier. -->
+    <div class="story">
+      <aside class="carrier" aria-label="A tiffin carrier: one tier for each kind of money">
+        <div class="carrier-inner">
+          <HairlineFigure
+            ref="tiffin"
+            name="tiffin"
+            :tour="false"
+            label="A four-tier tiffin carrier. Each tier holds one kind of money: spent, shared, owed and planned.">
+            <span class="tier-name">{{ tierLabel }}</span>
+          </HairlineFigure>
         </div>
-      </div>
+      </aside>
 
-      <ClientOnly
-        ><SpikeFigure /><template #fallback><div class="spike-hold" /></template
-      ></ClientOnly>
-    </section>
-
-    <!-- How it works: the steps, and the split itself, live. -->
-    <section ref="howEl" class="wrap split how" :class="{ in: howIn }">
-      <div class="copy">
-        <p class="label reveal">How it works</p>
-        <h2 class="reveal" style="--d: 60ms">Track. Split. Settle.</h2>
-        <ol class="steps">
-          <li
-            v-for="(step, i) in steps"
-            :key="step.title"
-            class="reveal"
-            :style="{ '--d': `${140 + i * 70}ms` }">
-            <span class="step num">{{ i + 1 }}</span>
-            <div>
-              <h3>{{ step.title }}</h3>
-              <p>{{ step.body }}</p>
-            </div>
-          </li>
-        </ol>
-      </div>
-      <ClientOnly>
-        <HairlineFigure
-          class="split-fig reveal"
-          style="--d: 120ms"
-          name="split"
-          label="A ₹1,000 bill cut into equal slices. Move along it to split it more ways.">
-          <template #default="{ code }">
-            <div class="shares">
-              <div class="shares-head">
-                <span class="label">Dinner · ₹1,000</span>
-                <span class="label shares-ways">{{ ways(code) }} ways</span>
-              </div>
-              <!-- Six seats, always: the card keeps its height from two ways to six. -->
-              <div class="chips">
-                <span
-                  v-for="(who, i) in SEATS"
-                  :key="who"
-                  class="chip"
-                  :class="{ mine: i === 0, out: i >= ways(code) }">
-                  <span class="chip-who">{{ who }}</span>
-                  <span class="num">{{
-                    i < ways(code) ? `₹${sharesOf(ways(code))[i]}` : 'not in'
-                  }}</span>
-                </span>
-              </div>
-              <p class="shares-sum"><span class="pip" /> Adds up to ₹1,000.00, to the paisa.</p>
-            </div>
-          </template>
-        </HairlineFigure>
-        <template #fallback><div class="split-hold" /></template>
-      </ClientOnly>
-    </section>
-
-    <!-- One balance per person: point at a friend and their groups fold into one number. -->
-    <section ref="peopleEl" class="wrap split" :class="{ in: peopleIn }">
-      <div class="copy">
-        <p class="label reveal">Shared money</p>
-        <h2 class="reveal" style="--d: 60ms">One number per person.</h2>
-        <p class="reveal" style="--d: 120ms">
-          Split bills without the clutter. Riya is up ₹1,130 on the Goa trip and down ₹280 on the
-          flat. You don’t have to do that maths: she owes you ₹850, full stop. Point at a friend and
-          watch their groups fold into one.
-        </p>
-      </div>
-      <ClientOnly>
-        <HairlineFigure
-          class="fig reveal"
-          style="--d: 120ms"
-          name="net"
-          label="A column for each friend on a ledger line: what they owe you stands above it, what you owe hangs below. Pointing at a friend folds their column into one block.">
-          <template #default="{ code }">
-            <div class="cap">
-              <div class="cap-head">
-                <span class="label">{{ friend(code).name }}</span>
-                <span class="label faint"
-                  >{{ friend(code).parts.length }}
-                  {{ friend(code).parts.length === 1 ? 'group' : 'groups' }}</span
-                >
-              </div>
-              <ul class="cap-lines">
-                <li v-for="[where, amount] in friend(code).parts" :key="where" class="leader">
-                  <span class="muted">{{ where }}</span>
-                  <span class="dots" />
-                  <span class="num" :style="{ color: tone(amount) }"
-                    >{{ amount < 0 ? '−' : '+' }}₹{{ inr(Math.abs(amount)) }}</span
-                  >
-                </li>
-              </ul>
-              <div class="cap-total">
-                <span class="small" :style="{ color: tone(netOf(code)) }">{{
-                  note(netOf(code))
-                }}</span>
-                <span
-                  class="num cap-num"
-                  :style="{ color: netOf(code) ? tone(netOf(code)) : 'var(--muted)' }"
-                  ><span class="sym">₹</span>{{ inr(Math.abs(netOf(code))) }}</span
-                >
-              </div>
-            </div>
-          </template>
-        </HairlineFigure>
-        <template #fallback><div class="split-hold" /></template>
-      </ClientOnly>
-    </section>
-
-    <!-- The pass: a camera finds it, and you're connected. -->
-    <section ref="passEl" class="wrap split reverse" :class="{ in: passIn }">
-      <div class="copy">
-        <p class="label reveal">Connect</p>
-        <h2 class="reveal" style="--d: 60ms">Scan, don’t search.</h2>
-        <p class="reveal" style="--d: 120ms">
-          Your code is a ticket. A friend points their camera at it and you’re in each other’s tab.
-          Groups work the same way: one scan and you’ve joined the trip.
-        </p>
-      </div>
-      <div class="pass-wrap reveal" style="--d: 100ms" @pointermove="tilt" @pointerleave="untilt">
-        <div class="pass" :style="passTilt">
-          <div class="pass-top">
-            <span class="pass-eyebrow">Scan to split with</span>
-            <span class="pass-name">Asha Verma</span>
-            <div class="pass-qr">
-              <QrArt />
-              <span class="scan" aria-hidden="true" />
-            </div>
+      <div class="chapters">
+        <section ref="heroEl" class="hero" data-tier="-1">
+          <h1>
+            <span class="l1">All your money,</span>
+            <span class="l2">yours and shared.</span>
+          </h1>
+          <p class="lede">Spending, splits, loans, subscriptions. One app, one tab.</p>
+          <div class="actions">
+            <a :href="downloadUrl" class="cta cta-ink">Get it for Android</a>
+            <NuxtLink to="/app" class="cta cta-line">Use it in your browser</NuxtLink>
           </div>
-          <div class="pass-tear" aria-hidden="true" />
-          <button
-            type="button"
-            class="pass-stub"
-            :aria-label="`Code ${code}, copy it`"
-            @click="copy">
-            <span class="pass-code num">{{ code }}</span>
-            <span class="pass-hint">{{ copied ? 'copied' : 'tap to copy' }}</span>
-          </button>
-        </div>
-        <p class="found" aria-hidden="true">
-          <span class="avatar" style="background: #3b2a22; color: #ffb36b">A</span>
-          <span><strong>Asha added.</strong> You’re in each other’s tab.</span>
-        </p>
-      </div>
-    </section>
-
-    <!-- Personal tab: the month, day by day. -->
-    <section ref="tabEl" class="wrap split" :class="{ in: tabIn }">
-      <div class="copy">
-        <p class="label reveal">Your tab</p>
-        <h2 class="reveal" style="--d: 60ms">Your own month, first.</h2>
-        <p class="reveal" style="--d: 120ms">
-          Everything you spend, alone or with friends, adds up to one number for the month, day by
-          day, so you can see where it went.
-        </p>
-        <div class="month-total reveal" style="--d: 180ms">
-          <span class="label">December so far</span>
-          <span class="num month-num"
-            ><span class="sym">₹</span><GlideNum :value="18240" :go="tabIn" :duration="1100"
-          /></span>
-          <span class="muted small">23 receipts · ₹1,400 a day</span>
-        </div>
-      </div>
-      <ClientOnly>
-        <HairlineFigure
-          class="fig reveal"
-          style="--d: 120ms"
-          name="month"
-          label="December laid flat, a tile a day. Each day so far carries its receipts, stacked as tall as they cost. Pointing at a day lifts its stack.">
-          <template #default="{ code }">
-            <div class="cap">
-              <div class="cap-head">
-                <span class="label">{{ dayTitle(dayOf(code)) }}</span>
-                <span class="label faint">{{ dayCount(dayOf(code)) }}</span>
-              </div>
-              <ul class="cap-lines">
-                <li v-for="([what, amount], i) in dayLines(dayOf(code))" :key="i" class="leader">
-                  <span :class="what ? 'muted' : 'faint'">{{ what || ' ' }}</span>
-                  <span v-if="amount" class="dots" />
-                  <span v-if="amount" class="num">₹{{ inr(amount) }}</span>
-                </li>
-              </ul>
-              <div class="cap-total">
-                <span class="small muted">{{
-                  dayOf(code) > TODAY ? 'still to come' : 'that day'
-                }}</span>
-                <span class="num cap-num"
-                  ><span class="sym">₹</span>{{ inr(dayTotal(dayOf(code))) }}</span
-                >
-              </div>
-            </div>
-          </template>
-        </HairlineFigure>
-        <template #fallback><div class="split-hold" /></template>
-      </ClientOnly>
-    </section>
-
-    <!-- In your AI app: the connector. -->
-    <section ref="aiEl" class="wrap split reverse" :class="{ in: aiIn }">
-      <div class="copy">
-        <p class="label reveal">In your AI app</p>
-        <h2 class="reveal" style="--d: 60ms">Ask Claude where your money went.</h2>
-        <p class="reveal" style="--d: 120ms">
-          Add Sober Spend as a connector in Claude, ChatGPT or any app that speaks MCP. Sign in with
-          Google, choose what it may do, then ask about your month, or paste a bill and have it
-          split.
-        </p>
-        <div class="connector reveal" style="--d: 180ms">
-          <span class="label">Connector address</span>
-          <div class="addr">
-            <code>{{ MCP_URL }}</code>
-            <button type="button" class="btn btn-quiet addr-copy" @click="copyAddr">
-              {{ addrCopied ? 'Copied' : 'Copy' }}
-            </button>
-          </div>
-          <div class="add-to">
-            <a class="btn btn-primary" href="/claude" target="_blank" rel="noopener"
-              >Add to Claude</a
-            >
-            <a
-              class="btn btn-quiet"
-              href="/chatgpt"
-              target="_blank"
-              rel="noopener"
-              @click="copyAddr"
-              >Add to ChatGPT</a
-            >
-          </div>
-          <p class="add-note">
-            ChatGPT: the address is copied; paste it under Settings → Connectors → Create.
+          <p class="fine">
+            Free · Sign in with Google<span v-if="latest"> · v{{ latest.version }}</span>
           </p>
-        </div>
-      </div>
-      <div class="paper chat reveal" style="--d: 100ms">
-        <p class="turn">
-          <span class="label">You</span>
-          What did I spend on food this month?
-        </p>
-        <div class="perf" />
-        <p class="turn answer">
-          <span class="label">Claude · Sober Spend</span>
-          ₹4,820 across 12 food expenses. Your biggest was the Goa dinner at ₹1,200. Riya still owes
-          you <span class="num owed">₹1,650</span>.
-        </p>
-      </div>
-    </section>
+        </section>
 
-    <!-- Get it. The ticket carries the download and, torn off below, the releases. -->
-    <section id="get" class="wrap get">
-      <div class="paper get-paper">
-        <p class="label">Get Sober Spend</p>
-        <h2>Free. Sign in with Google.</h2>
-        <p class="lead">
-          Works in the browser on any phone, iPhone included. Same app, same account.
-        </p>
-        <div class="ctas">
-          <a href="/app" class="btn btn-primary">Open in your browser</a>
-          <a v-if="downloadUrl" :href="downloadUrl" class="btn btn-quiet" rel="noopener">
-            Download for Android
-          </a>
-        </div>
-        <p class="fine-print">
-          <span v-if="latest">
-            Android {{ latest.version }} · {{ size(latest.apkSize) }} APK, straight from GitHub.
-          </span>
-          <span v-else-if="!downloadUrl">Android app coming soon.</span>
-          <span>On iPhone, tap Share, then Add to Home Screen.</span>
-        </p>
-
-        <template v-if="releases.length">
-          <div class="perf" aria-hidden="true" />
-          <div class="releases">
-            <div class="releases-head">
-              <p class="label">Releases</p>
-              <a :href="releasesPage" rel="noopener" class="releases-all">
-                All releases <span aria-hidden="true">→</span>
-              </a>
+        <section id="inside" ref="c0" class="chapter" data-tier="0">
+          <p class="tier">Spent</p>
+          <h2>Know your month.</h2>
+          <p>Every rupee by kind, against a budget only you see.</p>
+          <ReceiptCard class="card">
+            <p class="slip-head">December so far</p>
+            <p class="slip-total">₹18,240</p>
+            <div class="bar" aria-hidden="true">
+              <span
+                v-for="k in KINDS"
+                :key="k.name"
+                :style="{ flex: k.amount, background: k.color }" />
             </div>
-            <a
-              v-for="release in releases.slice(0, 4)"
-              :key="release.tag"
-              class="release"
-              :href="release.apkUrl ?? release.url"
-              rel="noopener">
-              <span class="release-tag">{{ release.tag }}</span>
-              <span class="release-get" aria-hidden="true">
-                {{ release.apkUrl ? 'Download' : 'View' }} →
-              </span>
-              <span class="release-meta">
-                <template v-if="release.apkSize">{{ size(release.apkSize) }} · </template>
-                {{ date(release.publishedAt) }}
-                <template v-if="release.prerelease"> · preview</template>
-              </span>
-            </a>
+            <ul class="lines">
+              <li v-for="k in KINDS" :key="k.name">
+                <span><b :style="{ background: k.color }" />{{ k.name }}</span>
+                <i />
+                <span class="num">₹{{ k.amount.toLocaleString('en-IN') }}</span>
+              </li>
+            </ul>
+            <p class="slip-foot"><span class="owed">₹6,760 left</span> of your ₹25,000 budget</p>
+          </ReceiptCard>
+        </section>
+
+        <section ref="c1" class="chapter" data-tier="1">
+          <p class="tier">Shared</p>
+          <h2>Split it without the maths.</h2>
+          <p>Scan a friend once. Add the bill. Shares to the paisa.</p>
+          <div class="pair">
+            <AppPass
+              eyebrow="Aman’s code · scan to connect"
+              name="Aman Rao"
+              code="U-AMAN42"
+              class="pass" />
+            <ReceiptCard class="card">
+              <p class="slip-head">Food · Goa trip</p>
+              <p class="slip-title">Dinner at the shack</p>
+              <ul class="lines">
+                <li v-for="p in SPLIT" :key="p.who">
+                  <span>{{ p.who }}</span>
+                  <i />
+                  <span class="num">₹1,200</span>
+                </li>
+              </ul>
+              <p class="slip-foot">
+                <span class="num big">₹3,600</span> · you paid, so
+                <span class="owed">Aman and Riya owe you ₹2,400</span>
+              </p>
+            </ReceiptCard>
           </div>
-        </template>
+        </section>
+
+        <section ref="c2" class="chapter" data-tier="2">
+          <p class="tier">Owed</p>
+          <h2>One number per person.</h2>
+          <p>Every trip, flat and dinner with someone, down to one balance.</p>
+          <ul class="people">
+            <li v-for="f in PEOPLE" :key="f.name">
+              <AppAvatar :name="f.name" :size="40" class="av" />
+              <span class="who">{{ f.name }}</span>
+              <span class="why">{{ f.why }}</span>
+              <span class="num" :class="f.amount > 0 ? 'owed' : 'owe'">
+                {{ f.amount > 0 ? 'owes you' : 'you owe' }} ₹{{
+                  Math.abs(f.amount).toLocaleString('en-IN')
+                }}
+              </span>
+            </li>
+          </ul>
+        </section>
+
+        <section ref="c3" class="chapter" data-tier="3">
+          <p class="tier">Planned</p>
+          <h2>See what’s coming.</h2>
+          <p>Subscriptions before they renew. Things you want, before you buy.</p>
+          <div class="pair">
+            <ReceiptCard small>
+              <p class="slip-head">Subscriptions</p>
+              <ul class="lines">
+                <li><span>Netflix</span><i /><span class="num">₹649</span></li>
+                <li><span>Gym</span><i /><span class="num">₹1,500</span></li>
+                <li><span>Phone plan</span><i /><span class="num">₹349</span></li>
+              </ul>
+              <p class="slip-foot">₹2,498 a month · 1 due</p>
+            </ReceiptCard>
+            <ReceiptCard small>
+              <p class="slip-head">Wishlist</p>
+              <ul class="lines">
+                <li><span>Running shoes</span><i /><span class="num">₹7,999</span></li>
+                <li><span>Monsoon trek</span><i /><span class="num">₹12,000</span></li>
+              </ul>
+              <p class="slip-foot">₹19,999 to save</p>
+            </ReceiptCard>
+          </div>
+        </section>
+
+        <section id="ask" ref="c4" class="chapter" data-tier="4">
+          <p class="tier">Ask</p>
+          <h2>Then just ask.</h2>
+          <p>Ask Claude or ChatGPT about your tab. Add expenses by chat.</p>
+          <div class="chat">
+            <p class="q">Who owes me?</p>
+            <p class="a">
+              Aman owes you <span class="owed">₹2,400</span>, Riya <span class="owed">₹850</span>.
+              Send them a reminder?
+            </p>
+          </div>
+        </section>
+      </div>
+    </div>
+
+    <section id="case" class="case" aria-labelledby="case-h">
+      <div class="case-in">
+        <p class="kicker">For founders and investors</p>
+        <h2 id="case-h">Money apps are a chore. Ours isn’t.</h2>
+        <div class="thesis">
+          <div>
+            <h3>The gap</h3>
+            <p>Money apps today are cluttered and slow. Every small thing takes too many taps.</p>
+          </div>
+          <div>
+            <h3>The wedge</h3>
+            <p>Every split invites a friend. Your own month brings you back daily.</p>
+          </div>
+          <div>
+            <h3>The edge</h3>
+            <p>Already live in Claude and ChatGPT. Next, it pays.</p>
+          </div>
+        </div>
+
+        <NuxtLink to="/investors" class="cta cta-ink">Read the full case</NuxtLink>
       </div>
     </section>
-  </main>
+
+    <section id="get" class="get" aria-labelledby="get-h">
+      <h2 id="get-h">Start your tab.</h2>
+      <p>Free. Sign in with Google, on Android or in your browser.</p>
+      <div class="actions">
+        <a :href="downloadUrl" class="cta cta-ink">
+          Download for Android<span v-if="latest?.apkSize" class="size">{{
+            size(latest.apkSize)
+          }}</span>
+        </a>
+        <NuxtLink to="/app" class="cta cta-line">Open the web app</NuxtLink>
+        <a :href="releasesPage" class="quiet">All releases</a>
+      </div>
+    </section>
+  </div>
 </template>
 
 <script setup lang="ts">
 import type { Release } from '~~/shared/types/release';
 
+definePageMeta({ layout: 'site' });
+useSiteSeo({
+  title: 'Sober Spend: expense tracker and bill splitter for India',
+  description:
+    'Track what you spend, split bills with friends, settle up over UPI, and ask Claude or ChatGPT about your money. Free on Android and the web.',
+  path: '/',
+  jsonLd: [appJsonLd(), orgJsonLd()],
+});
+
 const { androidUrl, githubRepo } = useRuntimeConfig().public;
-
-/* The download: the newest release with an APK, or the stable GitHub address while it loads. */
 const { data: releases } = await useFetch<Release[]>('/api/releases', { default: () => [] });
-const releasesPage = `https://github.com/${githubRepo}/releases`;
-const latest = computed(() => releases.value.find((release) => release.apkUrl) ?? null);
+const latest = computed(() => releases.value.find((r) => r.apkUrl) ?? null);
 const downloadUrl = computed(() => latest.value?.apkUrl ?? androidUrl ?? '');
-const size = (bytes: number | null) => (bytes ? `${(bytes / 1_048_576).toFixed(1)} MB` : '');
-/** UTC keeps the server's render and the browser's hydration on the same date. */
-const date = (iso: string) =>
-  iso
-    ? new Intl.DateTimeFormat('en-IN', {
-        day: 'numeric',
-        month: 'short',
-        year: 'numeric',
-        timeZone: 'UTC',
-      }).format(new Date(iso))
-    : '';
+const releasesPage = `https://github.com/${githubRepo}/releases`;
+const size = (bytes: number | null) => (bytes ? `${(bytes / 1_048_576).toFixed(0)} MB` : '');
 
-/* How it works */
-const howEl = ref<HTMLElement | null>(null);
-const howIn = useInView(howEl);
-const steps = [
-  {
-    title: 'Add what you spend',
-    body: 'Your own tab, day by day, with every expense tagged by kind.',
-  },
-  {
-    title: 'Split when you’re with friends',
-    body: 'Scan their code, add the bill, and everyone’s share is worked out.',
-  },
-  { title: 'Settle up', body: 'Pay however you like, then record it. One balance per person.' },
+const KINDS = [
+  { name: 'Food', amount: 6200, color: '#E07A1F' },
+  { name: 'Travel', amount: 4010, color: '#3E6FD8' },
+  { name: 'Bills', amount: 2190, color: '#B8901A' },
+  { name: 'Fun', amount: 1460, color: '#C2407A' },
+  { name: 'Other', amount: 4380, color: '#7A6870' },
 ];
-const SEATS = ['you', 'Aman', 'Riya', 'Kabir', 'Meera', 'Dev'];
-/** The figure reads out "4 ways"; at rest it's split three ways. */
-const ways = (code: string) => Number.parseInt(code, 10) || 3;
-/** ₹1,000 in paise split n ways, the leftover paise going one each to the first shares. */
-function sharesOf(n: number) {
-  const total = 100000;
-  const base = Math.floor(total / n);
-  const extra = total - base * n;
-  return Array.from({ length: n }, (_, i) => ((base + (i < extra ? 1 : 0)) / 100).toFixed(2));
-}
-
-/* People: the same balances the figure draws (public/hairline/net.js). */
-const peopleEl = ref<HTMLElement | null>(null);
-const peopleIn = useInView(peopleEl);
-type Friend = { name: string; parts: [string, number][] };
-const FRIENDS: Record<string, Friend> = {
-  aman: { name: 'Aman', parts: [['Goa trip', 2400]] },
-  riya: {
-    name: 'Riya',
-    parts: [
-      ['Goa trip', 1130],
-      ['Flat', -280],
-    ],
-  },
-  kabir: { name: 'Kabir', parts: [['Flat', -320]] },
-  meera: {
-    name: 'Meera',
-    parts: [
-      ['Movies', 600],
-      ['Dinner', -600],
-    ],
-  },
-};
-/** At rest the figure lights Riya: the column that nets. */
-const friend = (code: string): Friend => FRIENDS[code] ?? FRIENDS.riya!;
-const netOf = (code: string) => friend(code).parts.reduce((s, [, v]) => s + v, 0);
-const note = (v: number) => (v > 0 ? 'owes you' : v < 0 ? 'you owe' : 'settled up');
-const tone = (v: number) => (v > 0 ? 'var(--owed)' : v < 0 ? 'var(--owe)' : 'var(--muted)');
-
-/* Pass */
-const passEl = ref<HTMLElement | null>(null);
-const passIn = useInView(passEl);
-const code = 'U-7KQ2MX';
-const copied = ref(false);
-async function copy() {
-  try {
-    await navigator.clipboard.writeText(code);
-    copied.value = true;
-    setTimeout(() => (copied.value = false), 1600);
-  } catch (error) {
-    console.error('[pass] Couldn’t copy the code', error);
-  }
-}
-/** The ticket leans a few degrees toward the pointer. */
-const passTilt = ref<Record<string, string>>({});
-function tilt(e: PointerEvent) {
-  if (e.pointerType !== 'mouse' || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-  const r = (e.currentTarget as HTMLElement).getBoundingClientRect();
-  const x = (e.clientX - r.left) / r.width - 0.5;
-  const y = (e.clientY - r.top) / r.height - 0.5;
-  passTilt.value = { transform: `perspective(900px) rotateY(${x * 10}deg) rotateX(${-y * 8}deg)` };
-}
-const untilt = () => (passTilt.value = {});
-
-/* Your tab: the same days the figure stacks (public/hairline/month.js). */
-const tabEl = ref<HTMLElement | null>(null);
-const tabIn = useInView(tabEl);
-const TODAY = 13;
-const DAYS: [string, number][][] = [
-  [
-    ['Electricity', 1140],
-    ['Coffee', 90],
-  ],
-  [['Groceries', 860]],
-  [],
-  [
-    ['Movie night', 640],
-    ['Popcorn', 210],
-  ],
-  [
-    ['Dinner at the shack', 1200],
-    ['Cab to the airport', 280],
-    ['Beach shack', 540],
-  ],
-  [
-    ['Scooter rental', 1600],
-    ['Fuel', 300],
-    ['Lunch', 720],
-  ],
-  [['Hotel share', 3400]],
-  [
-    ['Groceries', 1180],
-    ['Coffee', 30],
-  ],
-  [
-    ['Internet', 999],
-    ['Lunch', 260],
-  ],
-  [['Pharmacy', 340]],
-  [
-    ['Birthday gift', 1500],
-    ['Drinks', 900],
-  ],
-  [
-    ['Brunch', 480],
-    ['Books', 620],
-  ],
-  [
-    ['Groceries', 921],
-    ['Coffee', 30],
-  ],
+const SPLIT = [{ who: 'You' }, { who: 'Aman' }, { who: 'Riya' }];
+const PEOPLE = [
+  { name: 'Aman', why: 'Goa trip', amount: 2400 },
+  { name: 'Riya', why: 'Goa trip, the flat', amount: 850 },
+  { name: 'Kabir', why: 'Cab home', amount: -300 },
 ];
-const WEEK = ['Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun', 'Mon']; // the 1st is a Tuesday
-/** The figure reads out the day ("07"); at rest it lights today. */
-const dayOf = (code: string) => Number.parseInt(code, 10) || TODAY;
-const dayTitle = (d: number) => `${WEEK[(d - 1) % 7]} ${d} Dec${d === TODAY ? ' · today' : ''}`;
-const receipts = (d: number) => DAYS[d - 1] ?? [];
-const dayTotal = (d: number) => receipts(d).reduce((s, [, v]) => s + v, 0);
-const dayCount = (d: number) => {
-  const n = receipts(d).length;
-  return d > TODAY ? '' : `${n} ${n === 1 ? 'receipt' : 'receipts'}`;
-};
-/** Always three lines, so the caption keeps its height from day to day. */
-const dayLines = (d: number): [string, number][] => {
-  const r = receipts(d);
-  const first: [string, number] = [
-    d > TODAY ? 'Nothing yet.' : r.length ? '' : 'Nothing spent.',
-    0,
-  ];
-  const lines = r.length ? [...r] : [first];
-  while (lines.length < 3) lines.push(['', 0]);
-  return lines;
-};
 
-/* In your AI app */
-const aiEl = ref<HTMLElement | null>(null);
-const aiIn = useInView(aiEl);
-const MCP_URL = 'https://soberspend.taohq.org/mcp';
-const addrCopied = ref(false);
-async function copyAddr() {
-  try {
-    await navigator.clipboard.writeText(MCP_URL);
-    addrCopied.value = true;
-    setTimeout(() => (addrCopied.value = false), 1600);
-  } catch (error) {
-    console.error('[connector] Couldn’t copy the address', error);
-  }
-}
+/** What the label under the tiffin says for each chapter. */
+const TIER_NAMES = ['Spent', 'Shared', 'Owed', 'Planned', 'Ask'];
+const current = ref(-1);
+const tierLabel = computed(() => (current.value < 0 ? '' : (TIER_NAMES[current.value] ?? '')));
 
-useHead({ title: 'Sober Spend — track your money, split with friends' });
+/* Scroll opens the tier for the chapter in view: the figure's own tiers, in viewBox points. */
+const TIER_AT: [number, number][] = [
+  [200, 276],
+  [200, 246],
+  [200, 216],
+  [200, 187],
+  [200, 187],
+];
+const tiffin = ref<{ point: (at: [number, number] | null) => void } | null>(null);
+const heroEl = ref<HTMLElement | null>(null);
+const c0 = ref<HTMLElement | null>(null);
+const c1 = ref<HTMLElement | null>(null);
+const c2 = ref<HTMLElement | null>(null);
+const c3 = ref<HTMLElement | null>(null);
+const c4 = ref<HTMLElement | null>(null);
+let watcher: IntersectionObserver | null = null;
+
+onMounted(() => {
+  watcher = new IntersectionObserver(
+    (entries) => {
+      for (const e of entries) {
+        if (!e.isIntersecting) continue;
+        const t = Number((e.target as HTMLElement).dataset.tier);
+        current.value = t;
+        tiffin.value?.point(t < 0 ? null : (TIER_AT[t] ?? null));
+      }
+    },
+    { rootMargin: '-45% 0px -45% 0px' },
+  );
+  for (const el of [heroEl, c0, c1, c2, c3, c4]) if (el.value) watcher.observe(el.value);
+});
+onBeforeUnmount(() => watcher?.disconnect());
 </script>
 
 <style scoped>
-/* ---------- Hero ---------- */
-.hero {
+.home :deep(.hl-stage) {
+  --hairline-plate: #0b0909;
+  --hairline-hi: #ffd3de;
+  --hairline-edge: #b8a3ab;
+  --hairline-mid: #6a5660;
+  --hairline-lo: #3a2c32;
+  --hairline-stroke: 1.15;
+}
+
+/* Story: figure pinned beside the chapters */
+.story {
   display: grid;
-  grid-template-columns: 1.05fr 0.95fr;
-  gap: clamp(32px, 6vw, 88px);
-  align-items: center;
-  padding-top: clamp(24px, 6vw, 72px);
-  padding-bottom: clamp(8px, 2vw, 24px);
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr);
+  gap: clamp(24px, 5vw, 80px);
+  padding: 0 var(--pad);
+  max-width: var(--max);
+  margin: 0 auto;
+  overflow-x: clip;
+}
+.carrier {
+  order: 2;
+}
+.carrier-inner {
+  position: sticky;
+  top: 72px;
+  height: calc(100vh - 72px);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+.carrier :deep(.hl) {
+  width: 120%;
+  margin-left: -10%;
+}
+/* Scrolling opens the tiers; a resting mouse must not fight it. */
+.carrier :deep(.hl-stage) {
+  pointer-events: none;
+  cursor: default;
+}
+.tier-name {
+  font-family: var(--display);
+  font-weight: 600;
+  font-size: 13px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+  display: block;
+  text-align: center;
+  margin-top: 4px;
+}
+.chapters {
+  order: 1;
+}
+
+.hero {
+  min-height: calc(100vh - 72px);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 40px 0 80px;
+}
+.kicker,
+.tier {
+  font-family: var(--display);
+  font-weight: 600;
+  font-size: 13px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin: 0 0 16px;
 }
 h1 {
-  margin: 14px 0 22px;
+  margin: 0;
   font-weight: 800;
-  font-size: clamp(48px, 7.4vw, 96px);
-  line-height: 0.98;
-  letter-spacing: -0.05em;
-  color: var(--text);
-  text-wrap: balance;
+  font-variation-settings:
+    'opsz' 96,
+    'wdth' 75;
+  font-size: clamp(56px, 8.6vw, 132px);
+  line-height: 0.86;
+  letter-spacing: -0.035em;
 }
-.keep {
-  color: var(--blush);
+h1 span {
+  display: block;
+}
+h1 .l2 {
+  font-weight: 300;
+  color: var(--rasp);
 }
 .lede {
   max-width: 34ch;
-  margin: 0 0 32px;
-  color: var(--muted);
-  font-size: clamp(18px, 1.6vw, 21px);
-  text-wrap: pretty;
+  font-size: clamp(18px, 1.5vw, 21px);
+  line-height: 1.5;
+  margin: 32px 0 0;
 }
-.ctas {
+.actions {
   display: flex;
   flex-wrap: wrap;
   gap: 12px;
+  margin-top: 36px;
 }
-
-.spike-hold {
-  aspect-ratio: 5 / 4;
-  width: 100%;
-  max-width: 520px;
-}
-.muted {
+.quiet {
+  align-self: center;
+  margin-left: 8px;
   color: var(--muted);
+  font-size: 15px;
 }
-.small {
-  font-size: 14px;
+.quiet:hover {
+  color: var(--fg);
 }
-.sym {
-  font-size: 0.45em;
-  color: var(--muted);
-  margin-right: 4px;
-  vertical-align: 0.15em;
-  letter-spacing: 0;
+/* The shared footer: closer to the page above it. */
+.ss :deep(.footer) {
+  margin-top: 112px;
 }
-
-/* ---------- Motion: sections arrive when they scroll in (only with script: html.motion) ---------- */
-.motion .reveal {
-  opacity: 0;
-  transform: translateY(14px);
+.actions > * {
+  flex: 0 0 auto;
+  width: auto;
 }
-.in .reveal {
-  opacity: 1;
-  transform: none;
-  transition:
-    opacity 600ms var(--ease) var(--d, 0ms),
-    transform 600ms var(--ease) var(--d, 0ms);
+.actions.center {
+  justify-content: center;
 }
-
-/* ---------- How ---------- */
-.steps {
-  display: grid;
-  gap: 22px;
-  margin: 30px 0 0;
-  padding: 0;
-  list-style: none;
-}
-.steps li {
-  display: grid;
-  grid-template-columns: 36px 1fr;
-  gap: 16px;
-  align-items: start;
-}
-.step {
-  display: inline-grid;
-  place-items: center;
-  width: 36px;
-  height: 36px;
-  border-radius: 50%;
-  border: 1.5px solid var(--faint);
-  color: var(--blush);
+.cta {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 52px;
+  padding: 0 24px;
+  border-radius: 999px;
+  font-weight: 700;
   font-size: 16px;
+  text-decoration: none;
+  transition: transform 110ms ease-out;
 }
-.steps h3 {
-  margin: 4px 0;
+.cta:active {
+  transform: scale(0.97);
+}
+.cta-ink {
+  background: var(--fg);
+  color: var(--bg);
+}
+.cta-line {
+  border: 1.5px solid var(--fg);
+  color: var(--fg);
+}
+.cta-blush {
+  background: var(--bg);
+  color: var(--fg);
+}
+.size {
+  font-weight: 500;
+  font-size: 13px;
+  opacity: 0.7;
+}
+.fine {
+  font-size: 14px;
+  color: var(--muted);
+  margin-top: 18px;
+}
+.fine a {
+  color: inherit;
+}
+
+/* Chapters */
+.chapter {
+  min-height: 92vh;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 60px 0;
+  border-top: 1px solid var(--hair);
+}
+h2 {
+  margin: 0 0 18px;
   font-weight: 800;
-  font-size: 22px;
+  font-variation-settings:
+    'opsz' 96,
+    'wdth' 80;
+  font-size: clamp(40px, 5vw, 72px);
+  line-height: 0.95;
   letter-spacing: -0.03em;
 }
-.steps p {
-  margin: 0;
+.chapter > p:not(.tier) {
+  max-width: 44ch;
+  font-size: 18px;
+  line-height: 1.55;
+  margin: 0 0 32px;
+}
+
+/* Paper */
+.slip-head {
+  font-family: var(--display);
+  font-weight: 600;
+  font-size: 13px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
   color: var(--muted);
-  font-size: 17px;
+  margin: 0 0 8px;
 }
-.split-fig,
-.split-hold {
-  max-width: 560px;
-  width: 100%;
-  justify-self: center;
+.slip-title {
+  font-weight: 800;
+  font-size: 24px;
+  letter-spacing: -0.02em;
+  margin: 0 0 14px;
 }
-.split-hold {
-  aspect-ratio: 5 / 4;
+.slip-total {
+  font-weight: 800;
+  font-size: 56px;
+  letter-spacing: -0.04em;
+  line-height: 1;
+  margin: 0 0 16px;
 }
-.shares {
-  margin: 4px auto 0;
-  max-width: 440px;
-  padding: 18px 22px;
-  border-radius: 20px;
-  background: var(--surface);
-}
-.shares-head {
+.bar {
   display: flex;
-  justify-content: space-between;
-}
-.shares-ways {
-  color: var(--blush);
-}
-.chips {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 8px;
-  margin-top: 14px;
-}
-.chip {
-  display: grid;
   gap: 2px;
-  min-width: 0;
-  padding: 8px 12px;
-  border-radius: 12px;
-  background: var(--surface-high);
-  box-shadow: inset 0 0 0 1.5px transparent;
-  transition:
-    background-color 200ms var(--ease),
-    box-shadow 200ms var(--ease);
+  height: 10px;
+  border-radius: 5px;
+  overflow: hidden;
+  margin-bottom: 16px;
 }
-/* A seat outside the split: an empty outline, so it reads as "not at this table". */
-.chip.out {
-  background: transparent;
-  outline: 1px dashed var(--faint);
-  outline-offset: -1px;
+.lines {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  gap: 8px;
 }
-.chip.out .chip-who {
-  color: var(--faint);
+.lines li {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: baseline;
+  gap: 8px;
+  font-size: 16px;
 }
-.chip.out .num {
-  color: var(--faint);
-  font-weight: 600;
-  font-size: 14px;
-}
-.chip.mine {
-  box-shadow: inset 0 0 0 1.5px var(--blush);
-}
-.chip-who {
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--muted);
-}
-.chip .num {
-  font-size: 17px;
-  line-height: 22px;
-}
-.shares-sum {
-  display: flex;
+.lines li > span:first-child {
+  display: inline-flex;
   align-items: center;
   gap: 8px;
-  margin: 14px 0 0;
-  color: var(--owed);
-  font-weight: 700;
-  font-size: 14px;
 }
-.pip {
+.lines b {
   width: 8px;
   height: 8px;
   border-radius: 50%;
-  background: var(--owed);
+  display: inline-block;
 }
-
-/* ---------- Feature splits ---------- */
-.split {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  gap: clamp(32px, 6vw, 96px);
-  align-items: center;
-  padding-top: clamp(64px, 9vw, 128px);
+.lines i {
+  border-bottom: 1.5px dotted var(--hair);
+  transform: translateY(-4px);
 }
-.split.reverse .copy {
-  order: 2;
+.num {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
 }
-h2 {
-  margin: 12px 0 16px;
+.num.big {
+  font-family: var(--display);
   font-weight: 800;
-  font-size: clamp(36px, 4.6vw, 60px);
-  line-height: 1.02;
-  letter-spacing: -0.045em;
-  text-wrap: balance;
+  font-size: 22px;
 }
-.copy p:not(.label) {
-  max-width: 40ch;
-  margin: 0;
-  color: var(--muted);
-  font-size: 19px;
-  text-wrap: pretty;
-}
-
-/* The pass: the app's blush ticket — QR on the paper, a torn line with punched notches, the stub. */
-.pass-wrap {
-  display: grid;
-  place-items: center;
-}
-.pass {
-  --notch: 24px;
-  transition: transform 280ms var(--ease);
-  will-change: transform;
-  width: min(360px, 100%);
-  border-radius: 30px;
-  background: var(--blush);
-  color: var(--ink);
-}
-.pass-top {
-  display: grid;
-  gap: 4px;
-  padding: 28px 28px 22px;
-}
-.pass-eyebrow {
-  font-weight: 600;
-  font-size: 12px;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  color: var(--rule);
-}
-.pass-name {
-  font-weight: 800;
-  font-size: 40px;
-  line-height: 1.05;
-  letter-spacing: -0.045em;
-}
-.pass-qr {
-  position: relative;
-  width: 72%;
-  margin: 22px auto 4px;
-}
-/* A camera finding the code: a raspberry line sweeps it, then the friend is added. */
-.scan {
-  position: absolute;
-  left: -6%;
-  right: -6%;
-  top: 0;
-  height: 3px;
-  border-radius: 3px;
-  background: var(--rule);
-  opacity: 0;
-}
-.in .scan {
-  animation: scan 5.2s var(--ease) 600ms infinite;
-}
-@keyframes scan {
-  0% {
-    top: 0;
-    opacity: 0;
-  }
-  6% {
-    opacity: 1;
-  }
-  38% {
-    top: 100%;
-    opacity: 1;
-  }
-  44%,
-  100% {
-    top: 100%;
-    opacity: 0;
-  }
-}
-.found {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  width: min(360px, 100%);
-  margin: 22px 0 0;
-  padding: 10px 16px 10px 10px;
-  border-radius: 999px;
-  background: var(--surface);
-  color: var(--muted);
+.slip-foot {
+  margin: 16px 0 0;
+  padding-top: 14px;
+  border-top: 1px dashed var(--hair);
   font-size: 15px;
-  opacity: 0;
-  transform: translateY(6px);
-}
-.found strong {
-  color: var(--text);
-}
-.in .found {
-  animation: found 5.2s var(--ease) 600ms infinite;
-}
-@keyframes found {
-  0%,
-  40% {
-    opacity: 0;
-    transform: translateY(6px);
-  }
-  46%,
-  88% {
-    opacity: 1;
-    transform: none;
-  }
-  95%,
-  100% {
-    opacity: 0;
-    transform: translateY(-4px);
-  }
-}
-/* The tear: a raspberry dashed line between two punched notches (holes in the page's ink). */
-.pass-tear {
-  position: relative;
-  height: var(--notch);
-  margin: 0;
-  background: repeating-linear-gradient(90deg, var(--rule) 0 9px, transparent 9px 16px) center /
-    calc(100% - var(--notch) * 1.6) 2px no-repeat;
-}
-.pass-tear::before,
-.pass-tear::after {
-  content: '';
-  position: absolute;
-  top: 0;
-  width: var(--notch);
-  height: var(--notch);
-  border-radius: 50%;
-  background: var(--ink);
-}
-.pass-tear::before {
-  left: calc(var(--notch) / -2);
-}
-.pass-tear::after {
-  right: calc(var(--notch) / -2);
-}
-.pass-stub {
-  display: grid;
-  justify-items: center;
-  gap: 6px;
-  width: 100%;
-  padding: 22px 0 26px;
-  border: 0;
-  background: none;
-  color: inherit;
-  font: inherit;
-  cursor: pointer;
-  border-radius: 0 0 30px 30px;
-  transition: opacity 110ms var(--ease);
-}
-.pass-stub:active {
-  opacity: 0.6;
-}
-.pass-code {
-  font-size: 40px;
-  letter-spacing: 0.06em;
-}
-.pass-hint {
-  font-weight: 600;
-  font-size: 14px;
-  color: var(--rule);
-}
-
-/* A Hairline figure with its caption: a small slip under the drawing, a fixed height so
-   the section never jumps as the pointer moves. */
-.fig {
-  max-width: 560px;
-  width: 100%;
-  justify-self: center;
-}
-.cap {
-  margin: 4px auto 0;
-  max-width: 440px;
-  padding: 18px 22px 20px;
-  border-radius: 20px;
-  background: var(--surface);
-}
-.cap-head {
-  display: flex;
-  justify-content: space-between;
-  gap: 12px;
-}
-.cap-head .label:first-child {
-  color: var(--blush);
-}
-.faint {
-  color: var(--faint);
-}
-.cap-lines {
-  display: grid;
-  align-content: start;
-  gap: 6px;
-  min-height: 84px;
-  margin: 14px 0 0;
-  padding: 0;
-  list-style: none;
-}
-.cap-lines li {
-  display: flex;
-  align-items: baseline;
-  gap: 10px;
-  line-height: 24px;
-}
-.cap-lines .dots {
-  flex: 1;
-  align-self: flex-end;
-  margin-bottom: 7px;
-}
-.cap-lines .num {
-  font-size: 17px;
-}
-.cap-total {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  margin-top: 10px;
-  padding-top: 12px;
-  border-top: 1px dashed var(--faint);
-}
-.cap-num {
-  font-size: 34px;
-  line-height: 1;
-  letter-spacing: -0.045em;
-}
-.month-total {
-  display: grid;
-  gap: 4px;
-  margin-top: 32px;
-}
-.month-num {
-  font-size: clamp(52px, 6vw, 76px);
-  line-height: 1;
-  letter-spacing: -0.05em;
-  color: var(--blush);
-}
-
-/* In your AI app: the address to paste, and one exchange on a slip. */
-.connector {
-  display: grid;
-  gap: 8px;
-  margin-top: 28px;
-}
-.addr {
-  display: flex;
-  min-width: 0;
-  align-items: center;
-  gap: 10px;
-  max-width: 460px;
-  padding: 6px 6px 6px 18px;
-  border-radius: 999px;
-  background: var(--surface);
-}
-.addr code {
-  flex: 1;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font: inherit;
-  font-weight: 700;
-  color: var(--blush);
-}
-.add-to {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin-top: 10px;
-}
-.add-note {
-  margin: 0;
-  font-size: 14px;
   color: var(--muted);
-}
-.addr-copy {
-  height: 42px;
-  padding: 0 18px;
-  border: 0;
-  cursor: pointer;
-  font-size: 15px;
-  background: var(--surface-high);
-}
-.chat {
-  max-width: 460px;
-  width: 100%;
-  justify-self: center;
-}
-.turn {
-  display: grid;
-  gap: 6px;
-  margin: 0;
-  font-size: 19px;
-  font-weight: 600;
-  text-wrap: pretty;
-}
-.turn.answer {
-  color: var(--muted);
-  font-weight: 500;
 }
 .owed {
   color: var(--owed);
+  font-weight: 600;
 }
-
-/* ---------- Get ---------- */
-.get {
-  padding-top: clamp(72px, 10vw, 140px);
+.owe {
+  color: var(--owe);
+  font-weight: 600;
 }
-.get-paper {
-  --paper: var(--surface);
-  padding: clamp(32px, 5vw, 56px);
-  text-align: center;
+.card {
+  max-width: 440px;
 }
-.get-paper h2 {
-  margin-top: 8px;
+.pass {
+  max-width: 280px;
 }
-.get-paper .lead {
-  max-width: 34ch;
-  margin: 0 auto 30px;
-  color: var(--muted);
-  font-size: 19px;
-  text-wrap: balance;
-}
-.get-paper .ctas {
-  justify-content: center;
-}
-/* On paper, the quiet button needs a surface that isn't the paper itself. */
-.get-paper .btn-quiet {
-  background: var(--surface-high);
-}
-.get-paper .btn-quiet:hover {
-  background: #2d2328;
-}
-.fine-print {
+.pair {
   display: grid;
-  gap: 2px;
-  margin: 22px auto 0;
-  color: var(--faint);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  max-width: 560px;
+}
+/* The QR ticket keeps its own width beside the receipt. */
+.pair:has(.pass) {
+  grid-template-columns: 260px minmax(0, 1fr);
+  max-width: 680px;
+  align-items: start;
+}
+.receipt.small .lines li {
   font-size: 14px;
-  text-wrap: balance;
 }
 
-/* The releases, torn off under the ticket. */
-.releases {
-  width: 100%;
-  max-width: 560px;
-  margin: 2px auto 0;
-  text-align: left;
+.people {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  max-width: 480px;
 }
-.releases-head {
+.people li {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  grid-template-rows: auto auto;
+  column-gap: 14px;
+  align-items: center;
+  padding: 14px 0;
+  border-bottom: 1px solid var(--hair);
+}
+.people .av {
+  grid-row: 1 / 3;
+}
+.people .who {
+  grid-column: 2;
+  font-weight: 800;
+  font-size: 22px;
+}
+.people .why {
+  grid-row: 2;
+  grid-column: 2;
+  font-size: 14px;
+  color: var(--muted);
+}
+.people .num {
+  grid-row: 1 / 3;
+  grid-column: 3;
+  align-self: center;
+  font-size: 17px;
+}
+
+.chat {
+  max-width: 460px;
+  display: grid;
+  gap: 10px;
+}
+.chat p {
+  margin: 0;
+  padding: 14px 18px;
+  border-radius: 18px;
+  font-size: 16px;
+  line-height: 1.5;
+}
+.chat .q {
+  justify-self: end;
+  background: var(--fg);
+  color: var(--bg);
+  font-weight: 600;
+  border-bottom-right-radius: 4px;
+}
+.chat .a {
+  background: var(--paper);
+  border: 1px solid var(--hair);
+  border-bottom-left-radius: 4px;
+}
+
+/* The case */
+.case {
+  background: #140e11;
+  color: var(--fg);
+  border-top: 1px solid var(--hair);
+  padding: 112px 0;
+}
+.case-in {
+  max-width: var(--max);
+  margin: 0 auto;
+  padding: 0 var(--pad);
+}
+.case h2 {
+  max-width: 18ch;
+  font-size: clamp(40px, 5.4vw, 80px);
+}
+.thesis {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 36px;
+  margin: 56px 0 80px;
+}
+.thesis h3,
+.built-h {
+  font-family: var(--display);
+  font-weight: 600;
+  font-size: 13px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin: 0 0 12px;
+}
+.built-h small {
+  margin-left: 10px;
+  padding: 2px 8px;
+  border: 1px solid #6b4a56;
+  border-radius: 999px;
+  color: #c9a6b2;
+  letter-spacing: 0.06em;
+}
+.thesis p {
+  font-size: 17px;
+  line-height: 1.6;
+  margin: 0;
+  color: #f3c9d4;
+}
+.facts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0;
+  margin: 0 0 80px;
+  border-top: 1px solid #4a3540;
+}
+.facts div {
+  padding: 24px 24px 0 0;
+}
+.facts dt {
+  font-weight: 800;
+  font-variation-settings:
+    'opsz' 96,
+    'wdth' 75;
+  font-size: clamp(48px, 5vw, 76px);
+  line-height: 1;
+  letter-spacing: -0.03em;
+}
+.facts dd {
+  margin: 10px 0 0;
+  font-size: 15px;
+  line-height: 1.45;
+  color: #c9a6b2;
+}
+.bets {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 36px;
+  margin: 0 0 28px;
+  padding-top: 24px;
+  border-top: 1px solid #4a3540;
+}
+.bets p {
+  margin: 0;
+  font-size: 17px;
+  line-height: 1.5;
+  color: #c9a6b2;
+}
+.bets .bet {
+  font-weight: 800;
+  font-variation-settings: 'opsz' 96;
+  font-size: clamp(28px, 3vw, 44px);
+  line-height: 1.05;
+  letter-spacing: -0.03em;
+  color: var(--fg);
+  margin-bottom: 10px;
+}
+.next {
+  list-style: none;
+  padding: 0;
+  margin: 0 0 56px;
   display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 16px;
-  padding-bottom: 10px;
-  border-bottom: 1px solid var(--hairline);
+  flex-wrap: wrap;
+  gap: 10px;
 }
-.releases-head .label {
+.next li {
+  padding: 10px 16px;
+  border: 1px solid #6b4a56;
+  border-radius: 999px;
+  font-size: 15px;
+}
+
+/* Get it */
+.get {
+  max-width: var(--max);
+  margin: 0 auto;
+  padding: 112px var(--pad) 0;
+}
+.get h2 {
+  font-size: clamp(40px, 5vw, 72px);
+}
+.get > p {
+  font-size: 18px;
+  color: var(--muted);
   margin: 0;
 }
-.releases-all {
-  font-size: 14px;
-  font-weight: 600;
-  color: var(--muted);
-  text-decoration: none;
-  white-space: nowrap;
-}
-.releases-all:hover {
-  color: var(--text);
-}
-.release {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  gap: 2px 16px;
-  padding: 12px 0;
-  border-bottom: 1px solid var(--hairline);
-  text-decoration: none;
-}
-.release:last-of-type {
-  padding-bottom: 2px;
-  border-bottom: 0;
-}
-.release-tag {
-  font-weight: 700;
-  letter-spacing: -0.01em;
-  color: var(--text);
-}
-.release-meta {
-  grid-column: 1;
-  color: var(--faint);
-  font-size: 14px;
-  font-variant-numeric: tabular-nums;
-}
-.release-get {
-  grid-column: 2;
-  grid-row: 1 / span 2;
-  align-self: center;
-  color: var(--blush);
-  font-size: 14px;
-  font-weight: 600;
-  white-space: nowrap;
-}
-.release:hover .release-tag {
-  color: var(--blush);
-}
-.release:hover .release-get {
-  color: var(--text);
+
+a:focus-visible,
+.cta:focus-visible {
+  outline: 2px solid var(--rasp);
+  outline-offset: 3px;
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .in .scan {
-    animation: none;
+/* Phones: the tiffin sits at the top of the screen, small, and still opens as you read. */
+@media (max-width: 860px) {
+  .top nav a:not(.pill) {
+    display: none;
   }
-  .in .found {
-    animation: none;
-    opacity: 1;
-    transform: none;
+  .story {
+    grid-template-columns: 1fr;
+    gap: 0;
   }
-}
-
-/* ---------- Small screens ---------- */
-@media (max-width: 880px) {
-  .hero,
-  .split {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .split.reverse .copy {
+  .carrier {
     order: 0;
   }
-  .how ol {
+  .carrier-inner {
+    position: static;
+    height: auto;
+    width: min(300px, 80vw);
+    margin: 8px auto 0;
+  }
+  .hero {
+    min-height: 0;
+    padding: 36px 0 56px;
+  }
+  .chapter {
+    min-height: 0;
+    padding: 56px 0;
+  }
+  .pair,
+  .bets,
+  .thesis,
+  .facts {
     grid-template-columns: 1fr;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cta {
+    transition: none;
   }
 }
 </style>

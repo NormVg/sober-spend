@@ -59,7 +59,8 @@
     <p>
       You can connect Sober Spend to an AI app such as Claude or ChatGPT. Nothing is shared until
       you sign in from that app and approve it. Once you do, that app can read your balances, groups
-      and expenses, and, if you allowed it, add expenses and record payments for you, under the same
+      and expenses, your budget, wishlist and subscriptions, and, if you allowed it, add expenses,
+      record payments and change your budget, wishlist and subscriptions for you, under the same
       rules as the Sober Spend app. What the AI app does with what it reads is covered by its own
       privacy policy. You can disconnect it in the AI app at any time; deleting your account also
       ends its access.

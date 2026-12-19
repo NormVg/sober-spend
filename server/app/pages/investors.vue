@@ -1,0 +1,202 @@
+<template>
+  <div class="doc">
+    <p class="kicker">For founders and investors</p>
+    <h1>Money apps are a chore. Ours isn’t.</h1>
+
+    <div class="thesis">
+      <ReceiptCard small>
+        <p class="kicker">The gap</p>
+        <p>Money apps today are cluttered and slow. Every small thing takes too many taps.</p>
+      </ReceiptCard>
+      <ReceiptCard small>
+        <p class="kicker">The wedge</p>
+        <p>Every split invites a friend. Your own month brings you back daily.</p>
+      </ReceiptCard>
+      <ReceiptCard small>
+        <p class="kicker">The edge</p>
+        <p>Already live in Claude and ChatGPT. Next, it pays.</p>
+      </ReceiptCard>
+    </div>
+
+    <h2>Live today</h2>
+    <dl class="facts">
+      <div>
+        <dt>v{{ version }}</dt>
+        <dd>Live on Android and the web</dd>
+      </div>
+      <div>
+        <dt>2</dt>
+        <dd>AI apps it already works in: Claude and ChatGPT</dd>
+      </div>
+    </dl>
+
+    <h2>Where it goes next</h2>
+    <div class="bets">
+      <div>
+        <p class="bet">A UPI app of its own.</p>
+        <p>Pay from Sober Spend. Every payment lands on your tab by itself.</p>
+      </div>
+      <div>
+        <p class="bet">Payments by your AI agent.</p>
+        <p>Agents pay through Sober Spend, inside limits you set.</p>
+      </div>
+    </div>
+    <ul class="next">
+      <li>iPhone app</li>
+      <li>Shared budgets for trips and flats</li>
+    </ul>
+
+    <div class="actions">
+      <a :href="contactHref" class="cta">Talk to us</a>
+      <NuxtLink to="/" class="link">See the product</NuxtLink>
+    </div>
+  </div>
+</template>
+
+<script setup lang="ts">
+import type { Release } from '~~/shared/types/release';
+
+definePageMeta({ layout: 'site' });
+const { legalEmail } = useRuntimeConfig().public;
+const contactHref = legalEmail ? `mailto:${legalEmail}` : 'https://taohq.org';
+const { data: releases } = await useFetch<Release[]>('/api/releases', { default: () => [] });
+const version = computed(() => releases.value.find((r) => r.apkUrl)?.version ?? '1.0.7');
+
+useSiteSeo({
+  title: 'Sober Spend for investors',
+  description:
+    'Sober Spend: a money app for India that people enjoy using, live on Android, the web, Claude and ChatGPT. Next: a UPI app of its own, and payments by AI agents.',
+  path: '/investors',
+  jsonLd: [
+    orgJsonLd(),
+    breadcrumbJsonLd([
+      { name: 'Home', path: '/' },
+      { name: 'Investors', path: '/investors' },
+    ]),
+  ],
+});
+</script>
+
+<style scoped>
+.doc {
+  max-width: var(--max);
+  margin: 0 auto;
+  padding: 56px var(--pad) 0;
+}
+.kicker {
+  font-weight: 600;
+  font-size: 13px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin: 0 0 12px;
+}
+h1 {
+  max-width: 16ch;
+  font-weight: 800;
+  font-variation-settings: 'opsz' 96;
+  font-size: clamp(40px, 7vw, 84px);
+  line-height: 0.98;
+  letter-spacing: -0.035em;
+  margin: 0 0 48px;
+}
+h2 {
+  font-weight: 600;
+  font-size: 13px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin: 72px 0 0;
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--hair);
+}
+p {
+  font-size: 18px;
+  line-height: 1.55;
+  margin: 0;
+}
+.thesis {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+}
+.facts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin: 0;
+}
+.facts div {
+  padding: 24px 24px 0 0;
+}
+dt {
+  font-weight: 800;
+  font-variation-settings: 'opsz' 96;
+  font-size: clamp(48px, 6vw, 76px);
+  line-height: 1;
+  letter-spacing: -0.03em;
+}
+dd {
+  margin: 10px 0 0;
+  font-size: 16px;
+  color: var(--muted);
+}
+.bets {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 36px;
+  padding-top: 24px;
+}
+.bets p:not(.bet) {
+  color: var(--muted);
+}
+.bet {
+  font-weight: 800;
+  font-variation-settings: 'opsz' 96;
+  font-size: clamp(28px, 3.4vw, 44px);
+  line-height: 1.05;
+  letter-spacing: -0.03em;
+  margin-bottom: 10px !important;
+}
+.next {
+  list-style: none;
+  padding: 0;
+  margin: 28px 0 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.next li {
+  padding: 10px 16px;
+  border: 1px solid var(--hair);
+  border-radius: 999px;
+  font-size: 15px;
+}
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  align-items: center;
+  margin-top: 56px;
+}
+.cta {
+  display: inline-flex;
+  align-items: center;
+  min-height: 48px;
+  padding: 0 22px;
+  border-radius: 999px;
+  background: var(--fg);
+  color: var(--bg);
+  font-weight: 700;
+  text-decoration: none;
+}
+.link {
+  color: var(--fg);
+}
+@media (max-width: 760px) {
+  .thesis,
+  .facts,
+  .bets {
+    grid-template-columns: 1fr;
+  }
+}
+</style>

@@ -1,2 +1,21 @@
-User-Agent: *
-Disallow:
+# Search and AI crawlers are welcome on the public site.
+User-agent: *
+Allow: /
+Disallow: /app
+Disallow: /authorize
+Disallow: /api/
+
+User-agent: GPTBot
+Allow: /
+User-agent: OAI-SearchBot
+Allow: /
+User-agent: ClaudeBot
+Allow: /
+User-agent: Claude-SearchBot
+Allow: /
+User-agent: PerplexityBot
+Allow: /
+User-agent: Google-Extended
+Allow: /
+
+Sitemap: https://soberspend.taohq.org/sitemap.xml

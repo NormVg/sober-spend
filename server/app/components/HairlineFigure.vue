@@ -11,7 +11,9 @@
  * the figure once it scrolls near, plays its tour until a hand arrives, and hands the figure's
  * read-out to the slot as `code` ("rest" when nothing is under the pointer).
  */
-const props = defineProps<{ name: string; label: string }>();
+const props = withDefaults(defineProps<{ name: string; label: string; tour?: boolean }>(), {
+  tour: true,
+});
 
 type Handle = { set: (v: number) => void; destroy: () => void };
 type Read = { textContent: string | null };
@@ -84,12 +86,28 @@ async function start() {
     },
   };
   const handle = figure.mount({ stage: el, svg, read }, figure.range[1]);
-  const lap = HL.tour(el, figure.tour ?? HL.LAP);
+  const lap = props.tour ? HL.tour(el, figure.tour ?? HL.LAP) : null;
   cleanup = () => {
-    lap.stop();
+    lap?.stop();
     handle.destroy();
   };
 }
+
+/** Points at a viewBox point for the page (scroll-driven figures), or lets go with null. */
+function point(at: [number, number] | null) {
+  const el = stage.value;
+  if (!el) return;
+  const r = el.getBoundingClientRect();
+  if (!at) return el.dispatchEvent(new PointerEvent('pointerleave', { pointerType: 'mouse' }));
+  el.dispatchEvent(
+    new PointerEvent('pointermove', {
+      pointerType: 'mouse',
+      clientX: r.left + (at[0] / 400) * r.width,
+      clientY: r.top + (at[1] / 320) * r.height,
+    }),
+  );
+}
+defineExpose({ point });
 
 onMounted(() => {
   if (!stage.value) return;

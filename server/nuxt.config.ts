@@ -1,3 +1,4 @@
+import { ARTICLES } from './shared/content/articles';
 import { fileURLToPath } from 'node:url';
 
 const domain = fileURLToPath(new URL('../src/domain', import.meta.url));
@@ -114,6 +115,12 @@ export default defineNuxtConfig({
     '/delete-account': { prerender: true },
     '/terms': { prerender: true },
     '/dmca': { prerender: true },
+    // The public site: static HTML for search and AI crawlers.
+    '/about': { prerender: true },
+    '/investors': { isr: 3600 },
+    '/blog/**': { prerender: true },
+    '/sitemap.xml': { prerender: true },
+    '/llms.txt': { prerender: true },
     // The pages AI apps send you to: rendered in the browser, never indexed.
     '/authorize/**': { ssr: false, headers: { 'x-robots-tag': 'noindex' } },
     // Quick links for adding the connector. Claude opens its "Add custom connector" dialog
@@ -145,7 +152,11 @@ export default defineNuxtConfig({
   alias: { '#domain': domain },
   nitro: {
     alias: { '#domain': domain },
-    prerender: { ignore: ['/app'] },
+    prerender: {
+      ignore: ['/app'],
+      // Every guide, so each one is a static page; the list lives in shared/content.
+      routes: ['/blog', ...ARTICLES.map((a) => `/blog/${a.slug}`)],
+    },
     // Functions run in Singapore, beside the database (Neon, ap-southeast-1): a query from
     // Washington crossed the Pacific twice. Nitro copies `functions` into each function's
     // .vc-config.json; its top-level `regions` is for edge functions only, and a vercel.json

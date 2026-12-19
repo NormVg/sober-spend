@@ -148,9 +148,9 @@ export default function AiScreen() {
 
         <SectionLabel>What it can see</SectionLabel>
         <Text variant="meta" style={styles.fine}>
-          Your expenses, balances, groups and friends. Never your budget or wishlist. It adds,
-          records payments or deletes only if you allowed that when signing in. To disconnect,
-          remove Sober Spend in Claude’s or ChatGPT’s settings.
+          Your expenses, balances, groups, friends, budget, wishlist and subscriptions. It changes
+          things only if you allowed that when signing in. To disconnect, remove Sober Spend in
+          Claude’s or ChatGPT’s settings.
         </Text>
       </ScrollView>
     </Screen>

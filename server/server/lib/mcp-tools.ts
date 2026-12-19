@@ -1,13 +1,19 @@
 import { McpServer } from '@modelcontextprotocol/server';
 import { z } from 'zod';
 
-import { pairBalance, shareOf } from '#domain/balances';
+import { monthRange, pairBalance, shareOf, spentBy } from '#domain/balances';
 import { CATEGORIES, type Ledger } from '#domain/types';
 
+import { eq } from 'drizzle-orm';
+
+import { db } from '../db/client';
+import { user } from '../db/auth-schema';
 import { addExpense, deleteExpense, expenseToPayment, settleUp } from './actions';
 import { APP_URL } from './env';
 import { loadLedger } from './ledger';
 import { limit } from './rate-limit';
+import { createSubscription, deleteSubscription, listSubscriptions } from './subscriptions';
+import { addWish, listWishlist, removeWish, WishInput } from './wishlist';
 
 /**
  * The AI connector's tools (served at /mcp, see server/routes/mcp.ts). Each runs as the person
@@ -21,6 +27,11 @@ export const WRITE_TOOLS = new Set([
   'settle_up',
   'delete_expense',
   'expense_to_payment',
+  'set_budget',
+  'add_wish',
+  'remove_wish',
+  'add_subscription',
+  'delete_subscription',
 ]);
 
 /** What the connector tells an AI app before its first call. Simplified Technical English. */
@@ -32,7 +43,7 @@ Rules:
 3. A positive balance means that the person owes the user. A negative balance means that the user owes the person.
 4. Before you add, record, change or delete something, tell the user what you will do. Delete only after the user agrees.
 5. This connector does not move money. It only records what the user tells you.
-6. The user's budget, wishlist and subscriptions are private to the app. This connector cannot read them.
+6. The budget, wishlist and subscriptions belong to the user only. Friends cannot see them. You can read and change them for the user. Use get_my_plan to read them.
 7. For questions about the app itself (what it is, what it can do, where to get it), use about_sober_spend.`;
 
 /** The app, in its own words, for about_sober_spend. Same facts as the README. */
@@ -52,7 +63,7 @@ const ABOUT = {
     'Ask Claude or ChatGPT about your tab, and add expenses by chat, through this connector.',
   ],
   privacy:
-    'Friends see your name and photo, never your email. They see only what you share with them. Your budget, wishlist and subscriptions are only for you.',
+    'Friends see your name and photo, never your email. They see only what you share with them. Your budget, wishlist and subscriptions are only for you and the AI apps you connect.',
   get_it: {
     web: `${APP_URL}/app`,
     android:
@@ -60,7 +71,7 @@ const ABOUT = {
     website: APP_URL,
   },
   this_connector:
-    'It reads balances, expenses, payments, groups and people, and it can add an expense, record a payment, change an expense into a payment, and delete an expense that the user added.',
+    'It reads balances, expenses, payments, groups and people, and it can add an expense, record a payment, change an expense into a payment, and delete an expense that the user added. It also reads and changes the budget, the wishlist and the subscriptions.',
 };
 
 /** A tool's answer: readable JSON for the model, or the app's own message when something's wrong. */
@@ -544,6 +555,156 @@ export function ledgerServer(me: string): McpServer {
           to: nameOf(ledger, s.toId),
           amount: major(s.amountMinor),
         };
+      }),
+  );
+
+  server.registerTool(
+    'get_my_plan',
+    {
+      title: 'Budget, subscriptions and wishlist',
+      description:
+        'Gives the monthly budget of the user, the spending of this month, the subscriptions and the wishlist. Only the user and you can see this data. Friends cannot see it.',
+      inputSchema: z.object({}),
+      annotations: read,
+    },
+    () =>
+      run(async () => {
+        const ledger = await loadLedger(me);
+        const budget = ledger.users[me]?.monthlyBudgetMinor ?? null;
+        const spent = spentBy(me, ledger.expenses, monthRange());
+        const [subs, wishes] = await Promise.all([listSubscriptions(me), listWishlist(me)]);
+        return {
+          budget: budget === null ? null : major(budget),
+          spent_this_month: major(spent),
+          left: budget === null ? null : major(budget - spent),
+          subscriptions: subs.map((x) => ({
+            id: x.id,
+            name: x.name,
+            amount: major(x.amountMinor),
+            every: x.every,
+            next_on: x.nextOn,
+            category: x.category,
+            paused: x.paused,
+          })),
+          wishlist: wishes.map((w) => ({
+            id: w.id,
+            name: w.name,
+            price: w.priceMinor === null ? null : major(w.priceMinor),
+            link: w.link,
+          })),
+        };
+      }),
+  );
+
+  const write = {
+    readOnlyHint: false,
+    destructiveHint: false,
+    idempotentHint: false,
+    openWorldHint: false,
+  } as const;
+
+  server.registerTool(
+    'set_budget',
+    {
+      title: 'Set the monthly budget',
+      description:
+        'Sets the monthly budget of the user. Give null to remove the budget. Before you set it, tell the user the amount.',
+      inputSchema: z.object({ amount: z.number().positive().max(10_000_000).nullable() }),
+      annotations: { ...write, idempotentHint: true },
+    },
+    ({ amount }) =>
+      run(async () => {
+        await limit('write', me);
+        const value = amount === null ? null : toMinor(amount);
+        await db.update(user).set({ monthlyBudgetMinor: value }).where(eq(user.id, me));
+        return { budget: amount };
+      }),
+  );
+
+  server.registerTool(
+    'add_wish',
+    {
+      title: 'Add to the wishlist',
+      description:
+        'Adds an item to the wishlist of the user. The price and the link are optional. The link must start with http or https.',
+      inputSchema: z.object({
+        name: z.string().min(1),
+        price: z.number().positive().optional(),
+        link: z.string().optional(),
+      }),
+      annotations: write,
+    },
+    ({ name, price, link }) =>
+      run(async () => {
+        await limit('write', me);
+        const input = WishInput.parse({
+          name,
+          priceMinor: price === undefined ? null : toMinor(price),
+          link: link ?? null,
+        });
+        const w = await addWish(me, input);
+        return { added: w.name, id: w.id };
+      }),
+  );
+
+  server.registerTool(
+    'remove_wish',
+    {
+      title: 'Remove from the wishlist',
+      description:
+        'Removes an item from the wishlist. Get the id from get_my_plan. Before you remove it, get the agreement of the user.',
+      inputSchema: z.object({ wish_id: z.string().min(1) }),
+      annotations: { ...write, destructiveHint: true },
+    },
+    ({ wish_id }) =>
+      run(async () => {
+        await removeWish(me, wish_id);
+        return { removed: wish_id };
+      }),
+  );
+
+  server.registerTool(
+    'add_subscription',
+    {
+      title: 'Add a subscription',
+      description:
+        'Adds a subscription that renews every month or every year. next_on is the next renewal date, as YYYY-MM-DD. Each renewal becomes an expense of the user on that date.',
+      inputSchema: z.object({
+        name: z.string().min(1),
+        amount: z.number().positive(),
+        every: z.enum(['month', 'year']),
+        next_on: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Use YYYY-MM-DD.'),
+        category: z.enum(CATEGORIES).default('bills'),
+      }),
+      annotations: write,
+    },
+    ({ name, amount, every, next_on, category }) =>
+      run(async () => {
+        await limit('write', me);
+        const x = await createSubscription(me, {
+          name,
+          amountMinor: toMinor(amount),
+          every,
+          nextOn: next_on,
+          category,
+        });
+        return { added: x.name, id: x.id, next_on: x.nextOn };
+      }),
+  );
+
+  server.registerTool(
+    'delete_subscription',
+    {
+      title: 'Delete a subscription',
+      description:
+        'Deletes a subscription. Expenses from earlier renewals stay. Get the id from get_my_plan. Before you delete it, get the agreement of the user.',
+      inputSchema: z.object({ subscription_id: z.string().min(1) }),
+      annotations: { ...write, destructiveHint: true },
+    },
+    ({ subscription_id }) =>
+      run(async () => {
+        const x = await deleteSubscription(me, subscription_id);
+        return { deleted: x.name };
       }),
   );
 

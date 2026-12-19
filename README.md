@@ -99,8 +99,8 @@ spent this month.
 
 ## Your privacy
 
-- **Your budget, wishlist and subscriptions are yours.** Friends never see them, and neither does
-  your AI app.
+- **Your budget, wishlist and subscriptions are yours.** Friends never see them. AI apps you
+  connect can read and change them for you.
 - **Friends see only what you share:** the expenses and payments between you.
 - **Sign in with Google.** Sober Spend never sees your Google password.
 - **Delete your account any time** from Settings. Your personal data goes with it.
