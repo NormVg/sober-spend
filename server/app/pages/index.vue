@@ -60,7 +60,7 @@
           <p>Scan a friend once. Add the bill. Shares to the paisa.</p>
           <div class="pair">
             <AppPass
-              eyebrow="Aman’s code · scan to connect"
+              eyebrow="Scan to connect"
               name="Aman Rao"
               code="U-AMAN42"
               class="pass" />
@@ -537,9 +537,12 @@ h2 {
 }
 /* The QR ticket keeps its own width beside the receipt. */
 .pair:has(.pass) {
-  grid-template-columns: 260px minmax(0, 1fr);
-  max-width: 680px;
-  align-items: start;
+  grid-template-columns: minmax(0, 1fr);
+  max-width: 420px;
+  gap: 28px;
+}
+.pair .pass {
+  width: 280px;
 }
 .receipt.small .lines li {
   font-size: 14px;
