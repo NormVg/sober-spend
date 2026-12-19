@@ -335,6 +335,7 @@ onBeforeUnmount(() => watcher?.disconnect());
 /* Screens marquee */
 .screens {
   margin-top: 96px;
+  padding-bottom: 112px;
   overflow: hidden;
 }
 .screens-head {
@@ -377,7 +378,7 @@ onBeforeUnmount(() => watcher?.disconnect());
   border: 1px solid var(--hair);
 }
 .track p {
-  margin: 14px 0 0;
+  margin: 18px 0 0;
   font-weight: 600;
   font-size: 13px;
   letter-spacing: 0.08em;
