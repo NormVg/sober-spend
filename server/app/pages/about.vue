@@ -15,6 +15,10 @@
       money they share with friends lives in a different app, a spreadsheet, or a chat thread.
     </p>
     <p>
+      The fix is simple: pay through Sober Spend. Scan the QR here, save, and your UPI app opens to
+      pay. That is about the same taps as paying directly, and the expense is already on your month.
+    </p>
+    <p>
       Sober Spend puts both in one place: your own spending first, and splitting when you share
       something. Your share of a bill counts as your spending; the rest shows as owed to you.
     </p>

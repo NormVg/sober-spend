@@ -20,7 +20,7 @@
             <span class="l1">All your money,</span>
             <span class="l2">yours and shared.</span>
           </h1>
-          <p class="lede">Spending, splits, loans, subscriptions. One app, one tab.</p>
+          <p class="lede">Pay the way you already do. Tracking comes with it.</p>
           <div class="actions">
             <a :href="downloadUrl" class="cta cta-ink">Get it for Android</a>
             <NuxtLink to="/app" class="cta cta-line">Use it in your browser</NuxtLink>
@@ -33,7 +33,9 @@
         <section id="inside" ref="c0" class="chapter" data-tier="0">
           <p class="tier">Spent</p>
           <h2>Know your month.</h2>
-          <p>Every rupee by kind, against a budget only you see.</p>
+          <p>
+            Scan to pay here, and it’s tracked. Every rupee by kind, against a budget only you see.
+          </p>
           <ReceiptCard class="card">
             <p class="slip-head">December so far</p>
             <p class="slip-total">₹18,240</p>
@@ -151,7 +153,10 @@
         <div class="thesis">
           <div>
             <h3>The gap</h3>
-            <p>Money apps today are cluttered and slow. Every small thing takes too many taps.</p>
+            <p>
+              Tracking money is extra work after you pay, so people stop. Here it happens as you
+              pay.
+            </p>
           </div>
           <div>
             <h3>The wedge</h3>

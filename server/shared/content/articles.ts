@@ -529,6 +529,12 @@ const MORE: Record<string, { blocks: Block[]; faq?: { q: string; a: string }[] }
   'splitwise-alternative-india': {
     blocks: [
       {
+        h2: 'Tracking in the same taps as paying',
+        p: [
+          'Most trackers fail because you have to write things down after you pay. In Sober Spend you scan the shop’s UPI QR, check the amount and kind, save, and your UPI app opens to take your PIN. That is about the same taps as paying directly, and the expense is already recorded.',
+        ],
+      },
+      {
         h2: 'A week in Sober Spend',
         p: [
           'Monday, you buy groceries for ₹840 and split them with your flatmate. ₹420 counts as your spending; ₹420 shows as owed to you.',
@@ -568,6 +574,12 @@ const MORE: Record<string, { blocks: Block[]; faq?: { q: string; a: string }[] }
   'sober-spend-vs-splitwise': {
     blocks: [
       {
+        h2: 'Tracking in the same taps as paying',
+        p: [
+          'Most trackers fail because you have to write things down after you pay. In Sober Spend you scan the shop’s UPI QR, check the amount and kind, save, and your UPI app opens to take your PIN. That is about the same taps as paying directly, and the expense is already recorded.',
+        ],
+      },
+      {
         h2: 'The real difference: whose money comes first',
         p: [
           'A bill splitter starts from the group: who paid, who owes. Your own month is not its job.',
@@ -597,6 +609,12 @@ const MORE: Record<string, { blocks: Block[]; faq?: { q: string; a: string }[] }
   },
   'expense-tracker-vs-bill-splitter': {
     blocks: [
+      {
+        h2: 'Tracking in the same taps as paying',
+        p: [
+          'Most trackers fail because you have to write things down after you pay. In Sober Spend you scan the shop’s UPI QR, check the amount and kind, save, and your UPI app opens to take your PIN. That is about the same taps as paying directly, and the expense is already recorded.',
+        ],
+      },
       {
         h2: 'Who needs which',
         table: {
@@ -629,6 +647,12 @@ const MORE: Record<string, { blocks: Block[]; faq?: { q: string; a: string }[] }
   },
   'best-expense-tracker-apps-india': {
     blocks: [
+      {
+        h2: 'Tracking in the same taps as paying',
+        p: [
+          'Most trackers fail because you have to write things down after you pay. In Sober Spend you scan the shop’s UPI QR, check the amount and kind, save, and your UPI app opens to take your PIN. That is about the same taps as paying directly, and the expense is already recorded.',
+        ],
+      },
       {
         h2: 'What we looked for',
         list: [
@@ -782,6 +806,12 @@ const MORE: Record<string, { blocks: Block[]; faq?: { q: string; a: string }[] }
   },
   'track-upi-spending': {
     blocks: [
+      {
+        h2: 'Tracking in the same taps as paying',
+        p: [
+          'Most trackers fail because you have to write things down after you pay. In Sober Spend you scan the shop’s UPI QR, check the amount and kind, save, and your UPI app opens to take your PIN. That is about the same taps as paying directly, and the expense is already recorded.',
+        ],
+      },
       {
         h2: 'Where UPI money usually goes',
         list: [

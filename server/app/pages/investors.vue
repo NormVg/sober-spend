@@ -6,7 +6,7 @@
     <div class="thesis">
       <ReceiptCard small>
         <p class="kicker">The gap</p>
-        <p>Money apps today are cluttered and slow. Every small thing takes too many taps.</p>
+        <p>Tracking is extra work after you pay, so people stop. Here it happens as you pay.</p>
       </ReceiptCard>
       <ReceiptCard small>
         <p class="kicker">The wedge</p>
@@ -16,6 +16,53 @@
         <p class="kicker">The edge</p>
         <p>Already live in Claude and ChatGPT. Next, it pays.</p>
       </ReceiptCard>
+    </div>
+
+    <h2>The core idea</h2>
+    <p class="big">Track every payment in about the same taps as just paying.</p>
+    <ReceiptCard class="taps">
+      <table>
+        <thead>
+          <tr>
+            <th scope="col">Pay in a UPI app</th>
+            <th scope="col">Pay through Sober Spend</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Open the app</td>
+            <td>Open Sober Spend</td>
+          </tr>
+          <tr>
+            <td>Scan the QR</td>
+            <td>Scan the QR</td>
+          </tr>
+          <tr>
+            <td>Enter the amount</td>
+            <td>Enter the amount, pick a kind, save</td>
+          </tr>
+          <tr>
+            <td>Enter your PIN</td>
+            <td>Your UPI app opens. Enter your PIN</td>
+          </tr>
+          <tr>
+            <td class="dim">Nothing recorded</td>
+            <td class="owed">Tracked, split if shared</td>
+          </tr>
+        </tbody>
+      </table>
+    </ReceiptCard>
+    <div class="cols">
+      <p>
+        People quit expense trackers because writing things down after paying is extra work. Here
+        the record is made while you pay, so it stays complete without reading SMS or linking a
+        bank.
+      </p>
+      <p>
+        A complete record is what makes the rest work: a budget you can trust, balances with
+        friends, and an AI that can answer “how did I do this month?”. As a UPI app of its own, the
+        extra taps go to zero.
+      </p>
     </div>
 
     <h2>The problem</h2>
@@ -167,6 +214,45 @@ p {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 16px;
+}
+.big {
+  font-weight: 800;
+  font-variation-settings: 'opsz' 96;
+  font-size: clamp(26px, 3.6vw, 40px);
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+  margin: 24px 0;
+  max-width: 22ch;
+}
+.taps {
+  padding: 0 0 24px;
+  overflow-x: auto;
+  max-width: 760px;
+}
+.taps table {
+  width: 100%;
+  border-collapse: collapse;
+}
+.taps th,
+.taps td {
+  text-align: left;
+  padding: 12px 18px;
+  border-bottom: 1px dashed var(--hair);
+  font-size: 16px;
+}
+.taps th {
+  font-weight: 600;
+  font-size: 13px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.dim {
+  color: var(--muted);
+}
+.owed {
+  color: var(--owed);
+  font-weight: 700;
 }
 .cols {
   display: grid;
