@@ -46,8 +46,8 @@
             <td>Your UPI app opens. Enter your PIN</td>
           </tr>
           <tr>
-            <td class="dim">Nothing recorded</td>
-            <td class="owed">Tracked, split if shared</td>
+            <td class="dim">A line in a payment list</td>
+            <td class="owed">On your month, by kind, split if shared</td>
           </tr>
         </tbody>
       </table>
