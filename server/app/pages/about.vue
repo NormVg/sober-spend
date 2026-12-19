@@ -9,53 +9,63 @@
       </p>
     </ReceiptCard>
 
+    <h2>Why it exists</h2>
+    <p>
+      Most people pay for almost everything by UPI now, but nothing shows them their month. And the
+      money they share with friends lives in a different app, a spreadsheet, or a chat thread.
+    </p>
+    <p>
+      Sober Spend puts both in one place: your own spending first, and splitting when you share
+      something. Your share of a bill counts as your spending; the rest shows as owed to you.
+    </p>
+
     <h2>What it does</h2>
+    <div class="feats">
+      <ReceiptCard v-for="f in FEATURES" :key="f.k" small>
+        <p class="kicker">{{ f.k }}</p>
+        <p class="ft">{{ f.t }}</p>
+        <p class="fd">{{ f.d }}</p>
+      </ReceiptCard>
+    </div>
+
+    <h2>How it works</h2>
+    <ol class="steps">
+      <li><b>Sign in with Google</b> on Android or in your browser.</li>
+      <li><b>Set a monthly budget</b> if you want one. Only you see it.</li>
+      <li>
+        <b>Add friends by QR code.</b> Each account and group has one; scanning it connects you.
+      </li>
+      <li><b>Add what you spend,</b> or scan a shop’s UPI QR, save it, and pay in your UPI app.</li>
+      <li><b>Settle up</b> when a balance is worth paying. The amount is filled in for you.</li>
+    </ol>
+
+    <h2>Your privacy</h2>
     <ul>
-      <li><b>Spent:</b> your month by category, against a budget only you see.</li>
-      <li><b>Shared:</b> split bills with friends and groups, to the paisa.</li>
-      <li><b>Owed:</b> one balance per person; money you lend or borrow.</li>
-      <li><b>Planned:</b> subscriptions and a wishlist.</li>
-      <li><b>Ask:</b> connect Claude or ChatGPT to your tab.</li>
+      <li>Friends see only the expenses and payments between you.</li>
+      <li>Friends see your name and photo, never your email.</li>
+      <li>
+        Your budget, wishlist and subscriptions are only for you, and for AI apps you choose to
+        connect.
+      </li>
+      <li>Sign-in is through Google, so Sober Spend never sees your password.</li>
+      <li>It does not read your SMS or link to your bank.</li>
     </ul>
 
     <h2>Quick facts</h2>
     <ReceiptCard class="facts">
       <dl>
-        <div>
-          <dt>Price</dt>
-          <dd>Free</dd>
-        </div>
-        <div>
-          <dt>Platforms</dt>
-          <dd>Android app, web app (works on iPhone in Safari)</dd>
-        </div>
-        <div>
-          <dt>Sign in</dt>
-          <dd>Google</dd>
-        </div>
-        <div>
-          <dt>Currencies</dt>
-          <dd>Indian rupee, US dollar</dd>
-        </div>
-        <div>
-          <dt>Payments</dt>
-          <dd>UPI, through the UPI app you already use</dd>
-        </div>
-        <div>
-          <dt>AI</dt>
-          <dd>Claude and ChatGPT, through a connector you approve</dd>
-        </div>
-        <div>
-          <dt>Made by</dt>
-          <dd>TaoHQ</dd>
+        <div v-for="f in FACTS" :key="f[0]">
+          <dt>{{ f[0] }}</dt>
+          <dd>{{ f[1] }}</dd>
         </div>
       </dl>
     </ReceiptCard>
 
-    <h2>Who it is for</h2>
-    <p>
-      Anyone who shares rent, trips or dinners with friends and wants to know their own month too.
-    </p>
+    <h2>Questions</h2>
+    <details v-for="f in FAQ" :key="f.q" class="faq">
+      <summary>{{ f.q }}</summary>
+      <p>{{ f.a }}</p>
+    </details>
 
     <div class="actions">
       <NuxtLink to="/" class="cta">Get the app</NuxtLink>
@@ -66,6 +76,59 @@
 
 <script setup lang="ts">
 definePageMeta({ layout: 'site' });
+
+const FEATURES = [
+  { k: 'Spent', t: 'Your month', d: 'Spending by category, against a budget only you see.' },
+  {
+    k: 'Shared',
+    t: 'Split bills',
+    d: 'With friends or groups, equal or exact shares, to the paisa.',
+  },
+  {
+    k: 'Owed',
+    t: 'One number per person',
+    d: 'Every group and loan with someone, as one balance.',
+  },
+  { k: 'Paid', t: 'UPI built in', d: 'Scan any UPI QR, pay in your UPI app, and it is recorded.' },
+  { k: 'Lent', t: 'Gave and got', d: 'Loans and paybacks, recorded without counting as spending.' },
+  {
+    k: 'Planned',
+    t: 'Subscriptions',
+    d: 'What renews and when. Each renewal lands on your month.',
+  },
+  {
+    k: 'Wanted',
+    t: 'Wishlist',
+    d: 'Things you want, with what is left of your budget beside them.',
+  },
+  { k: 'Ask', t: 'Claude and ChatGPT', d: 'Ask about your money, or add expenses by chat.' },
+];
+const FACTS = [
+  ['Price', 'Free'],
+  ['Platforms', 'Android app, web app (works on iPhone in Safari)'],
+  ['Sign in', 'Google'],
+  ['Currencies', 'Indian rupee, US dollar'],
+  ['Payments', 'UPI, through the UPI app you already use'],
+  ['AI', 'Claude and ChatGPT, through a connector you approve'],
+  ['Made by', 'TaoHQ'],
+];
+const FAQ = [
+  { q: 'Is Sober Spend free?', a: 'Yes, on Android and the web.' },
+  { q: 'Is there an iPhone app?', a: 'Not yet. The web app works in Safari on iPhone.' },
+  {
+    q: 'Does it move my money?',
+    a: 'No. Payments happen in your own UPI app. Sober Spend records them.',
+  },
+  {
+    q: 'Do my friends need an account?',
+    a: 'Yes, to split with them. They can sign in on the web without installing anything.',
+  },
+  {
+    q: 'Can I delete my account?',
+    a: 'Yes, from the app or from the delete-account page. Your data is removed.',
+  },
+];
+
 useSiteSeo({
   title: 'What is Sober Spend? | Expense tracker and bill splitter',
   description:
@@ -74,6 +137,7 @@ useSiteSeo({
   jsonLd: [
     appJsonLd(),
     orgJsonLd(),
+    faqJsonLd(FAQ),
     breadcrumbJsonLd([
       { name: 'Home', path: '/' },
       { name: 'About', path: '/about' },
@@ -161,7 +225,49 @@ dd {
 .link {
   color: var(--fg);
 }
+.feats {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+.feats .kicker {
+  font-size: 12px;
+  margin-bottom: 6px;
+}
+.ft {
+  font-weight: 800;
+  font-size: 20px;
+  margin: 0 0 4px;
+}
+.fd {
+  font-size: 15px;
+  line-height: 1.5;
+  color: var(--muted);
+  margin: 0;
+}
+.steps li {
+  margin: 10px 0;
+}
+.faq {
+  border-bottom: 1px solid var(--hair);
+  padding: 12px 0;
+}
+summary {
+  font-weight: 700;
+  font-size: 18px;
+  cursor: pointer;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+}
+.faq p {
+  margin: 4px 0 0;
+  color: var(--muted);
+}
 @media (max-width: 520px) {
+  .feats {
+    grid-template-columns: 1fr;
+  }
   dl div {
     grid-template-columns: 1fr;
     gap: 2px;

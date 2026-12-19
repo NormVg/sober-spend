@@ -66,14 +66,14 @@ body.ss-body {
 .top {
   position: sticky;
   top: 0;
-  z-index: 5;
+  z-index: 100;
+  isolation: isolate;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 16px;
   padding: 14px max(var(--pad), calc((100% - var(--max)) / 2 + var(--pad)));
-  background: color-mix(in srgb, var(--bg) 92%, transparent);
-  backdrop-filter: blur(8px);
+  background: var(--bg);
   border-bottom: 1px solid var(--hair);
 }
 .mark {
