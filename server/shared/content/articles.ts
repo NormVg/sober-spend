@@ -24,7 +24,7 @@ export type Article = {
 
 const UPDATED = '2026-12-19';
 
-export const ARTICLES: Article[] = [
+const BASE: Article[] = [
   {
     slug: 'splitwise-alternative-india',
     kind: 'Comparison',
@@ -523,5 +523,383 @@ export const ARTICLES: Article[] = [
     ],
   },
 ];
+
+/** The longer part of each guide: worked examples, mistakes, and more questions. */
+const MORE: Record<string, { blocks: Block[]; faq?: { q: string; a: string }[] }> = {
+  'splitwise-alternative-india': {
+    blocks: [
+      {
+        h2: 'A week in Sober Spend',
+        p: [
+          'Monday, you buy groceries for ₹840 and split them with your flatmate. ₹420 counts as your spending; ₹420 shows as owed to you.',
+          'Wednesday, you pay ₹180 for chai and snacks at a stall by scanning its UPI QR in Sober Spend. The expense is saved as Food, and your UPI app opens to pay.',
+          'Saturday, dinner with three friends comes to ₹3,600. You add it at the table, split equally. Each friend now owes you ₹900.',
+          'By Sunday, the People tab shows one number per friend, and your month shows what you actually spent: your shares, not the full bills you paid.',
+        ],
+      },
+      {
+        h2: 'What stays private',
+        list: [
+          'Friends see only the expenses and payments between you.',
+          'Your budget, subscriptions and wishlist are visible only to you, and to AI apps you choose to connect.',
+          'Friends see your name and photo, never your email.',
+        ],
+      },
+      {
+        h2: 'What it does not do yet',
+        list: [
+          'There is no iPhone app yet. iPhone users can use the web app in Safari.',
+          'It does not read your bank SMS or link to your bank account. You add or scan what you spend.',
+          'Currencies are Indian rupee and US dollar, chosen once for the whole app.',
+        ],
+      },
+    ],
+    faq: [
+      {
+        q: 'Can I import my Splitwise history?',
+        a: 'Not automatically. Add each friend’s current balance as one expense or payment, and start fresh from there.',
+      },
+      {
+        q: 'Is my data safe?',
+        a: 'You sign in with Google, so Sober Spend never sees your password. Friends see only what you share with them.',
+      },
+    ],
+  },
+  'sober-spend-vs-splitwise': {
+    blocks: [
+      {
+        h2: 'The real difference: whose money comes first',
+        p: [
+          'A bill splitter starts from the group: who paid, who owes. Your own month is not its job.',
+          'Sober Spend starts from you. Every expense, shared or not, lands on your month by category. Splitting is there when you share something, and your share is what counts as your spending.',
+        ],
+      },
+      {
+        h2: 'Same dinner, two views',
+        p: [
+          'You pay ₹3,600 for dinner with Aman and Riya. In a group splitter, the record is: Aman and Riya owe you ₹1,200 each.',
+          'In Sober Spend, the same record also adds ₹1,200 of Food to your month, against your budget. One entry answers both “who owes me?” and “where did my money go?”.',
+        ],
+      },
+      {
+        h2: 'Paying back',
+        p: [
+          'In Sober Spend, Settle up fills in what you owe and hands the payment to your UPI app. The payment is recorded when you confirm it, and the balance goes to zero.',
+        ],
+      },
+    ],
+    faq: [
+      {
+        q: 'Which one is better for a trip?',
+        a: 'Both handle group trips. Pick Sober Spend if you also want the trip to show on your own monthly spending.',
+      },
+    ],
+  },
+  'expense-tracker-vs-bill-splitter': {
+    blocks: [
+      {
+        h2: 'Who needs which',
+        table: {
+          head: ['You…', 'You need'],
+          rows: [
+            ['Live alone and rarely split', 'An expense tracker'],
+            ['Go on one group trip a year', 'A bill splitter for that trip'],
+            ['Share a flat, or eat out with friends weekly', 'Both, in one app'],
+            ['Lend money to friends often', 'Both, plus a way to record loans'],
+          ],
+        },
+      },
+      {
+        h2: 'Three mistakes that break your numbers',
+        list: [
+          'Counting the full bill you paid as your spending, when most of it is owed back.',
+          'Counting a friend paying you back as income.',
+          'Counting money you lent as an expense. A loan is not spending.',
+        ],
+      },
+      {
+        h2: 'How Sober Spend handles each',
+        list: [
+          'Splits: only your share counts toward your month.',
+          'Paybacks: recorded as payments, which change balances, not spending.',
+          'Loans: recorded as money you gave, owed to you, outside your spending.',
+        ],
+      },
+    ],
+  },
+  'best-expense-tracker-apps-india': {
+    blocks: [
+      {
+        h2: 'What we looked for',
+        list: [
+          'Speed: how many taps it takes to add one expense.',
+          'Fit for India: rupees, UPI, and how people here actually pay.',
+          'Honest numbers: whether shared bills inflate your spending.',
+          'Privacy: what the app reads, and who else sees it.',
+        ],
+      },
+      {
+        h2: 'Manual or automatic?',
+        p: [
+          'Some trackers read bank SMS and fill in spending for you. Others, like Sober Spend, record what you add or scan.',
+          'Automatic tracking saves typing but needs access to your messages, and can miss cash and split bills. Manual tracking takes a few seconds per expense, and you stay aware of each one.',
+        ],
+      },
+      {
+        h2: 'If you share costs',
+        p: [
+          'Most trackers count what left your account. If you paid for a group dinner, that overstates your month. An app with splits built in counts only your share.',
+        ],
+      },
+    ],
+    faq: [
+      {
+        q: 'Do I need an app at all?',
+        a: 'A spreadsheet works if you keep it up. Apps win on speed: adding an expense at the moment you pay is what keeps the record complete.',
+      },
+    ],
+  },
+  'best-bill-splitting-apps': {
+    blocks: [
+      {
+        h2: 'What matters in a bill splitter',
+        list: [
+          'Unequal splits: someone skipped dessert, someone ordered more.',
+          'One balance per person across every group you share.',
+          'Settling up easily, ideally with the way you already pay.',
+          'Your friends will actually use it: free and quick to join.',
+        ],
+      },
+      {
+        h2: 'Apps vs a spreadsheet',
+        p: [
+          'A shared sheet works for one trip with careful people. It breaks when one person forgets an entry, or when balances run across several groups. Apps keep one running number per person for you.',
+        ],
+      },
+      {
+        h2: 'Where Sober Spend fits',
+        p: [
+          'Use it if you are in India, pay with UPI, and also want to see your own month. Friends join by scanning your QR code.',
+        ],
+      },
+    ],
+  },
+  'how-to-split-bills-with-friends': {
+    blocks: [
+      {
+        h2: 'A worked example',
+        p: [
+          'Dinner for four is ₹2,750. Split equally, that is ₹687.50 each. Sober Spend works in paise, so the shares add up to exactly ₹2,750, with any leftover paisa going to one person.',
+          'If Kabir only had a drink worth ₹250, use exact shares: Kabir ₹250, and the other three ₹833.33, ₹833.33 and ₹833.34.',
+        ],
+      },
+      {
+        h2: 'Rules that keep friendships intact',
+        list: [
+          'Write it down the same day. Memory gets generous in your own favour.',
+          'Agree on equal by default; exact shares only when the gap is large.',
+          'Settle when the balance is worth a payment, not after every coffee.',
+          'Whoever paid adds it, so nobody adds the same bill twice.',
+        ],
+      },
+      {
+        h2: 'Tips, taxes and service charge',
+        p: [
+          'Add the final amount you paid, including tax and tip. Split it the same way as the food.',
+        ],
+      },
+    ],
+    faq: [
+      {
+        q: 'What if a friend never settles?',
+        a: 'Their balance stays visible to both of you. One clear number is easier to bring up than a list of old bills.',
+      },
+    ],
+  },
+  'split-rent-with-flatmates': {
+    blocks: [
+      {
+        h2: 'Splitting rent by room size',
+        p: [
+          'Rent is ₹45,000 for three rooms of 150, 120 and 120 square feet. Total area is 390. The big room pays 150 ÷ 390 of the rent, ₹17,308; the two others pay ₹13,846 each.',
+          'Add the rent as one expense with these exact shares.',
+        ],
+      },
+      {
+        h2: 'The deposit',
+        p: [
+          'Record the security deposit as money each flatmate gave the person who paid the landlord. It shows as owed, not as spending, until it comes back.',
+        ],
+      },
+      {
+        h2: 'When someone moves out',
+        steps: [
+          'Settle their balance first.',
+          'Return their share of the deposit, and record it as a payment.',
+          'Add the new flatmate to the group by QR code.',
+        ],
+      },
+    ],
+    faq: [
+      {
+        q: 'Should groceries go in the same group?',
+        a: 'Yes, if you share them. Leave out people who do not eat in, using exact shares or by unticking them.',
+      },
+    ],
+  },
+  'split-trip-expenses': {
+    blocks: [
+      {
+        h2: 'A three-day Goa trip',
+        table: {
+          head: ['Cost', 'Paid by', 'Split between'],
+          rows: [
+            ['Villa, ₹18,000', 'You', 'All four'],
+            ['Scooters, ₹2,400', 'Aman', 'All four'],
+            ['Dinner at the shack, ₹3,600', 'You', 'You, Aman, Riya'],
+            ['Parasailing, ₹4,000', 'Riya', 'Riya, Kabir'],
+          ],
+        },
+        p: [
+          'At the end, each person sees one balance. Nobody needs to work out who owes whom across twelve bills.',
+        ],
+      },
+      {
+        h2: 'Before you leave',
+        list: [
+          'Create the group and have everyone scan its QR code.',
+          'Decide whether shared transport and stays split equally.',
+          'If one person books everything, add each booking as it is paid.',
+        ],
+      },
+      {
+        h2: 'Cash on the trip',
+        p: [
+          'Add cash payments like any other expense. The app records who paid; it does not need to know how.',
+        ],
+      },
+    ],
+  },
+  'track-upi-spending': {
+    blocks: [
+      {
+        h2: 'Where UPI money usually goes',
+        list: [
+          'Food: tea stalls, delivery, restaurants.',
+          'Travel: autos, cabs, metro top-ups.',
+          'Shopping: small stores, online orders.',
+          'Bills: phone, electricity, rent.',
+        ],
+        p: ['Payments under ₹200 are easy to forget and add up fastest.'],
+      },
+      {
+        h2: 'Set a budget you can see',
+        p: [
+          'Set a monthly budget in Sober Spend. Your month shows what you spent by category and what is left. The budget is private: friends never see it.',
+        ],
+      },
+      {
+        h2: 'Review once a week',
+        steps: [
+          'Open your month on Sunday.',
+          'Look at the biggest category.',
+          'Pick one thing to cut next week.',
+        ],
+      },
+    ],
+    faq: [
+      {
+        q: 'Which UPI apps work with it?',
+        a: 'On Android, Sober Spend hands the payment to the UPI app you choose from those installed on your phone.',
+      },
+    ],
+  },
+  'track-subscriptions': {
+    blocks: [
+      {
+        h2: 'Renewals become expenses',
+        p: [
+          'When a subscription renews, it is added to your month as an expense, so your spending stays complete without typing it again.',
+        ],
+      },
+      {
+        h2: 'Shared plans',
+        p: [
+          'If you share a family plan, link the subscription to a group. Each renewal is split with the group like any other expense.',
+        ],
+      },
+    ],
+  },
+  'ask-chatgpt-or-claude-about-your-spending': {
+    blocks: [
+      {
+        h2: 'What it can do',
+        list: [
+          'Read balances, expenses, payments, groups and people.',
+          'Add expenses and record payments.',
+          'Read and change your budget, wishlist and subscriptions.',
+          'Delete only expenses you added, after asking you.',
+        ],
+      },
+      {
+        h2: 'How access works',
+        p: [
+          'The connector uses sign-in with Google and your approval. You choose read-only access, or read and write. You can remove it any time in Claude or ChatGPT settings.',
+        ],
+      },
+      {
+        h2: 'It does not move money',
+        p: ['The connector records what you tell it. It does not send payments.'],
+      },
+    ],
+  },
+  'settle-up-over-upi': {
+    blocks: [
+      {
+        h2: 'Paying back part of it',
+        p: [
+          'Change the amount before you pay. The balance drops by what you paid, and the rest stays owed.',
+        ],
+      },
+      {
+        h2: 'When a friend pays you',
+        p: ['Record it as a payment you got. Their balance with you goes down by that amount.'],
+      },
+      {
+        h2: 'Why the app asks you to confirm',
+        p: [
+          'UPI apps do not tell other apps whether a payment went through. So Sober Spend records the payment, and you delete it if the payment failed.',
+        ],
+      },
+    ],
+  },
+  'lend-money-to-friends': {
+    blocks: [
+      {
+        h2: 'Loan or split?',
+        table: {
+          head: ['Situation', 'Record it as'],
+          rows: [
+            ['You paid for a dinner you also ate', 'An expense, split'],
+            ['You sent a friend ₹2,000 for their rent', 'Money you gave'],
+            ['A friend paid you back', 'A payment you got'],
+            ['You paid a friend’s cab home', 'Money you gave'],
+          ],
+        },
+      },
+      {
+        h2: 'Getting it back',
+        p: [
+          'The friend’s balance shows what they owe across loans and shared bills. When they pay you, record it and the balance goes down.',
+        ],
+      },
+    ],
+  },
+};
+
+export const ARTICLES: Article[] = BASE.map((a) => {
+  const m = MORE[a.slug];
+  return m ? { ...a, blocks: [...a.blocks, ...m.blocks], faq: [...a.faq, ...(m.faq ?? [])] } : a;
+});
 
 export const articleBySlug = (slug: string) => ARTICLES.find((a) => a.slug === slug);
