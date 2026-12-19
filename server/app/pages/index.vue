@@ -540,12 +540,32 @@ h2 {
 }
 /* The QR ticket keeps its own width beside the receipt. */
 .pair:has(.pass) {
-  grid-template-columns: minmax(0, 1fr);
-  max-width: 420px;
-  gap: 28px;
+  display: block;
+  position: relative;
+  max-width: 560px;
+}
+/* The receipt, with the friend's pass pinned across its corner. */
+.pair:has(.pass) .card {
+  width: min(330px, 100%);
 }
 .pair .pass {
+  position: absolute;
+  top: 36px;
+  right: -70px;
   width: 280px;
+  transform: rotate(4deg) scale(0.68);
+  transform-origin: top right;
+  z-index: 1;
+}
+@media (max-width: 860px) {
+  .pair:has(.pass) .card {
+    width: 100%;
+  }
+  .pair .pass {
+    position: static;
+    transform: none;
+    margin-bottom: 20px;
+  }
 }
 .receipt.small .lines li {
   font-size: 14px;
